@@ -15,7 +15,7 @@ unnecessary baggage:
 
 - Native Quarkus integration (CDI, JTA, JAX-RS)
 - No Spring runtime dependencies
-- Built-in exception mapper for sa-token exceptions (`SaTokenExceptionMapper` → HTTP 401)
+- Ddd4j `R` errors with HTTP 401 for missing or invalid sessions and HTTP 403 for insufficient roles or permissions
 - Annotation-based permission control (`@SaCheckPermission`, `@SaCheckRole`)
 - Distributed session support
 - Multi-tenant token isolation
@@ -64,10 +64,10 @@ public class MySecurityConfig {
 ```java
 @ApplicationScoped
 public class MySecurityConfig {
-    @Inject SaTokenSubjectProvider provider;  // from ddd4j-quarkus-auth-satoken
+    @Inject SubjectProvider provider;  // from ddd4j-quarkus-auth-satoken
 
     public Subject currentSubject() {
-        return provider.getCurrentSubject();
+        return provider.getSubject();
     }
 }
 ```
@@ -89,14 +89,23 @@ spring.security.user.password=xxx
 **New** `application.properties`:
 
 ```properties
-# sa-token config (added)
-sa-token.token-name=Authorization
-sa-token.timeout=2592000
-sa-token.active-timeout=-1
-sa-token.is-concurrent=true
-sa-token.is-share=true
-sa-token.token-style=uuid
+ddd4j.auth.satoken.enabled=true
+ddd4j.auth.satoken.annotation-interceptor-enabled=true
+ddd4j.auth.satoken.token-namespace=my-service
+ddd4j.auth.satoken.login-type=user
+ddd4j.auth.satoken.token-ttl-seconds=7200
+ddd4j.auth.satoken.active-timeout-seconds=-1
+ddd4j.auth.satoken.authentication-mode=session
 ```
+
+The example reads tokens from the `my-service-token` header by default. Supply a CDI
+`SaTokenConfig` for native options such as token prefix, cookie reading, or token style.
+Provide a `SubjectDataProvider` CDI bean so Sa-Token permission checks can read the logged-in
+principal's application roles and permissions. An explicit `StpInterface` bean takes precedence.
+
+For distributed sessions, provide a Redis-backed `SaTokenDao` and its serializer as CDI beans.
+Use worker-thread REST endpoints, such as a resource annotated with `@Blocking`, when the DAO
+performs synchronous I/O.
 
 ### 4. Permission annotations
 

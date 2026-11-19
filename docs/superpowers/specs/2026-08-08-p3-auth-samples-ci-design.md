@@ -172,3 +172,22 @@ ddd4j-quarkus/
 - 实施计划: [`../plans/2026-08-08-p3-auth-samples-ci.md`](../plans/2026-08-08-p3-auth-samples-ci.md)
 - auth/sample backlog 完成计划: [
   `../plans/2026-09-10-p3-auth-samples-completion.md`](../plans/2026-09-10-p3-auth-samples-completion.md)
+
+## Sa-Token P1 装配验收（Quarkus）
+
+当前 JDK 21 维护线复用 Ddd4j 3.0.x 的 Sa-Token 1.46.0 安全配置。应用可选启用
+会话配置，提供 Redis DAO 与 `SubjectDataProvider`，并可显式提供原生 `StpInterface`。
+真实 HTTP 请求中的原生角色和权限检查使用桥接后的授权数据。凭证缺失、无效、
+注销和失效会话上的续期返回 HTTP 401，角色或权限不足返回 HTTP 403。
+错误响应使用 Ddd4j `R` 格式，401 响应不包含原始令牌。
+
+用真实 Redis 验证 JWT Simple 登录、账号体系隔离、Token 映射、Account-Session、
+Token-Session 和 Last-Active。显式续期返回同一 Token 并延长四个键的 TTL，
+注销清理对应键，旧 Token 随后无法鉴权和续期。
+
+Quarkus 从 CDI 自动发现装配，并将 Sa-Token 临时存储绑定到 Vert.x 请求。
+`ddd4j.auth.satoken.enabled=true` 启用会话配置，
+`ddd4j.auth.satoken.annotation-interceptor-enabled=true` 启用 REST 端点注解检查。
+业务可通过 CDI 提供原生 `SaTokenConfig`、`SaTokenDao`、
+`SaJsonTemplate` 和授权数据源。访问同步 Redis DAO 的 REST 端点使用
+Quarkus 工作线程，例如将资源类标记为 `@Blocking`。
