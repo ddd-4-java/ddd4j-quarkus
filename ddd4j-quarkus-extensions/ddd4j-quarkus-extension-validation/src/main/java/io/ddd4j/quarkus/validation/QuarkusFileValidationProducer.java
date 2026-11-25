@@ -1,8 +1,9 @@
 package io.ddd4j.quarkus.validation;
 
-import io.ddd4j.extension.validation.FileContentCheckProvider;
-import io.ddd4j.extension.validation.FileValidationService;
-import io.ddd4j.extension.validation.OfficeFileTypeDetector;
+import io.github.easy4j.validation.provider.FileContentCheckProvider;
+import io.github.easy4j.validation.provider.FileContentCheckStrategy;
+import io.github.easy4j.validation.file.FileValidationService;
+import io.github.easy4j.validation.file.TikaFileTypeDetector;
 import jakarta.enterprise.context.ApplicationScoped;
 import jakarta.enterprise.inject.Instance;
 import jakarta.enterprise.inject.Produces;
@@ -31,6 +32,6 @@ public class QuarkusFileValidationProducer {
     @Singleton
     public FileValidationService fileValidationService(Instance<FileContentCheckProvider> providers) {
         List<FileContentCheckProvider> contentCheckProviders = providers.stream().toList();
-        return new FileValidationService(new OfficeFileTypeDetector(), contentCheckProviders);
+        return new FileValidationService(new TikaFileTypeDetector(), new FileContentCheckStrategy(contentCheckProviders), (file, type) -> true);
     }
 }

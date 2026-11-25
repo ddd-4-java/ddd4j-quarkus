@@ -1,7 +1,7 @@
 package io.ddd4j.quarkus.validation;
 
-import io.ddd4j.extension.validation.FileValidationPolicy;
-import io.ddd4j.extension.validation.FileValidationResult;
+import io.github.easy4j.validation.file.FileValidationPolicy;
+import io.github.easy4j.validation.file.FileValidationResult;
 import jakarta.inject.Inject;
 import jakarta.validation.ConstraintValidator;
 import jakarta.validation.ConstraintValidatorContext;
