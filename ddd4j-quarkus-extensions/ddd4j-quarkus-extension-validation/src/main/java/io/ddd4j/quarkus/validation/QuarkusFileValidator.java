@@ -1,12 +1,14 @@
 package io.ddd4j.quarkus.validation;
 
-import io.ddd4j.extension.validation.FileValidationPolicy;
-import io.ddd4j.extension.validation.FileValidationResult;
-import io.ddd4j.extension.validation.FileValidationService;
+import io.github.easy4j.validation.file.DefaultUploadFile;
+import io.github.easy4j.validation.file.FileValidationPolicy;
+import io.github.easy4j.validation.file.FileValidationResult;
+import io.github.easy4j.validation.file.FileValidationService;
 import jakarta.enterprise.context.ApplicationScoped;
 import jakarta.inject.Inject;
 import org.jboss.resteasy.reactive.multipart.FileUpload;
 
+import java.nio.file.Files;
 import java.util.Objects;
 
 /**
@@ -33,7 +35,9 @@ public class QuarkusFileValidator {
      */
     public FileValidationResult validate(FileUpload fileUpload, FileValidationPolicy policy) {
         Objects.requireNonNull(policy, "policy must not be null");
-        return validationService.validate(Objects.isNull(fileUpload) ? null : new QuarkusFileUploadAdapter(fileUpload),
-                policy);
+        return validationService.validate(
+                Objects.isNull(fileUpload) ? null : new DefaultUploadFile(
+                        fileUpload.name(), fileUpload.fileName(), fileUpload.contentType(), fileUpload.size(),
+                        () -> Files.newInputStream(fileUpload.filePath())), policy);
     }
 }

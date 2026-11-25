@@ -1,6 +1,6 @@
 package io.ddd4j.quarkus.validation;
 
-import io.ddd4j.extension.validation.FileValidationService;
+import io.github.easy4j.validation.file.FileValidationService;
 import io.quarkus.test.junit.QuarkusTest;
 import jakarta.inject.Inject;
 import org.junit.jupiter.api.Test;
