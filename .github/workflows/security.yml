@@ -50,7 +50,7 @@ jobs:
     timeout-minutes: 105
     environment: ddd4j-security-scan
     permissions: {}
-    concurrency: ddd4j-nvd-refresh
+    concurrency: ddd4j-nvd-refresh-${{ github.ref_name }}
     outputs:
       key: ${{ steps.cache.outputs.key }}
     steps:
