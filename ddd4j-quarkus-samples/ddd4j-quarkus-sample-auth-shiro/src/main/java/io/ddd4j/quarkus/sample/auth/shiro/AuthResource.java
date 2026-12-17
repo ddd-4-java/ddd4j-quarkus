@@ -56,7 +56,7 @@ public class AuthResource {
 
         AuthRequest request = AuthRequest.of(userId).setTimeout(7200);
         request.setPrincipal(principal);
-        String token = SubjectKit.login(request);
+        String token = runtime.login(request);
 
         Map<String, Object> result = new HashMap<>();
         result.put("token", token);

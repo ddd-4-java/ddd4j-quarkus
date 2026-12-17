@@ -87,6 +87,12 @@ class AuthJourneyTest {
         }
     }
 
+    @Test
+    void rejectsUnknownDemoAccount() {
+        given().contentType("text/plain").body("unknown").post("/auth/login")
+                .then().statusCode(403);
+    }
+
     private static String login(String userId) {
         return given().contentType("text/plain").body(userId).post("/auth/login")
                 .then().statusCode(200).body("principal.loginId", equalTo(userId))

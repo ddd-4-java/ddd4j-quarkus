@@ -35,7 +35,7 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
  *
  * <p><b>为什么 round-trip 仍有效</b>：{@code TdmqMQClient} 把 publish/subscribe 委托给
  * {@code BrokerPublisher}/{@code BrokerSubscriber} SPI（业务侧腾讯云 SDK 封装），未注入
- * SPI 时回落进程内内存总线（客户端自带，供本地/测试）。本测试走 fallback 路径，验证
+ * SPI 时显式使用三参数构造方法，避免配置中的模拟地址触发原生 Pulsar 连接。验证
  * ddd4j 完整管道：BaseContext 路由 → JSON 序列化 → namespace/topic/tag 物理地址解析 →
  * tag 过滤 → 反射监听，与既有 {@link TdmqQuarkusIntegrationTest}（{@code @QuarkusTest}）
  * 互补——后者依赖 Quarkus runtime，本测试是客户端级裸装配契约。
@@ -107,7 +107,7 @@ class TdmqOfflineFakeCredentialsIntegrationTest {
         TdmqProperties properties = fakeProperties();
         OrderCreatedListener listenerBean = new OrderCreatedListener();
         MQListener listener = listenerDefinition(listenerBean);
-        TdmqMQClient client = new TdmqMQClient(properties);
+        TdmqMQClient client = new TdmqMQClient(null, null, properties);
         try {
             client.init(List.of(listener), properties, new JsonMQEventSerialization(), null);
 
@@ -145,7 +145,7 @@ class TdmqOfflineFakeCredentialsIntegrationTest {
         // 不注册 publisher、不注入共享配置（对齐 boot 的 shouldBackOffWhenBrokerPropertyMismatch）
         TdmqProperties properties = fakeProperties();
         properties.setBroker("other");
-        TdmqMQClient client = new TdmqMQClient(properties);
+        TdmqMQClient client = new TdmqMQClient(null, null, properties);
         try {
             client.init(List.of(), properties, new JsonMQEventSerialization(), null);
             Map<String, Consumer<MQEvent>> publishers = BaseContext.get(MQEvent.MQ_EVENT_PUBLISHER);
@@ -163,7 +163,7 @@ class TdmqOfflineFakeCredentialsIntegrationTest {
         properties.setAutoStartConsumers(false);
         OrderCreatedListener listenerBean = new OrderCreatedListener();
         MQListener listener = listenerDefinition(listenerBean);
-        TdmqMQClient client = new TdmqMQClient(properties);
+        TdmqMQClient client = new TdmqMQClient(null, null, properties);
         try {
             assertThatThrownBy(() -> client.init(List.of(listener), properties,
                     new JsonMQEventSerialization(), null))

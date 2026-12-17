@@ -1,12 +1,20 @@
 package io.ddd4j.quarkus.sample.auth.shiro;
 
+import io.ddd4j.core.auth.AuthRequest;
+import io.ddd4j.core.util.SubjectKit;
 import io.ddd4j.kit.lang.StrKit;
+import jakarta.ws.rs.ForbiddenException;
+import jakarta.ws.rs.WebApplicationException;
+import java.util.Map;
+import java.util.Objects;
+import java.util.UUID;
 import jakarta.annotation.PostConstruct;
 import jakarta.annotation.PreDestroy;
 import jakarta.enterprise.context.ApplicationScoped;
 import jakarta.interceptor.InvocationContext;
 import org.apache.shiro.mgt.DefaultSecurityManager;
 import org.apache.shiro.realm.SimpleAccountRealm;
+import org.apache.shiro.subject.ExecutionException;
 import org.apache.shiro.subject.Subject;
 
 /**
@@ -16,11 +24,28 @@ import org.apache.shiro.subject.Subject;
 @ApplicationScoped
 public class SampleShiroRuntime {
 
+    private final Map<String, String> demoAccounts = Map.of(
+            "alice", UUID.randomUUID().toString(),
+            "bob", UUID.randomUUID().toString());
     private DefaultSecurityManager securityManager;
+
+    /**
+     * 仅限本地演示账号。由服务端为本次进程生成凭据，不接收或返回该凭据。
+     *
+     * @param request 待绑定的会话信息
+     * @return Shiro 会话标识
+     */
+    String login(AuthRequest request) {
+        String credential = demoAccounts.get(String.valueOf(request.getLoginId()));
+        if (Objects.isNull(credential)) {
+            throw new ForbiddenException();
+        }
+        return SubjectKit.login(request.extra("credential", credential));
+    }
 
     @PostConstruct
     void initialize() {
-        securityManager = new DefaultSecurityManager(new SampleRealm());
+        securityManager = new DefaultSecurityManager(new SampleRealm(demoAccounts));
     }
 
     /**
@@ -38,7 +63,14 @@ public class SampleShiroRuntime {
         }
         Subject subject = builder.buildSubject();
         // Shiro execute 使用 SubjectThreadState，在异常路径也会恢复原线程状态。
-        return subject.execute(invocation::proceed);
+        try {
+            return subject.execute(invocation::proceed);
+        } catch (ExecutionException exception) {
+            if (exception.getCause() instanceof WebApplicationException) {
+                throw (WebApplicationException) exception.getCause();
+            }
+            throw exception;
+        }
     }
 
     @PreDestroy
@@ -50,12 +82,11 @@ public class SampleShiroRuntime {
      * 固定演示账号；使用 Shiro 自身的凭证匹配、角色和权限查询。
      */
     private static final class SampleRealm extends SimpleAccountRealm {
-        private SampleRealm() {
-            // 示例沿用 userId 请求体；空凭证只用于固定演示账号，不代表生产认证。
-            addAccount("alice", "", "user");
-            addAccount("bob", "", "user");
-            getUser("alice").addStringPermission("profile:read");
-            getUser("bob").addStringPermission("profile:read");
+        private SampleRealm(Map<String, String> accounts) {
+            accounts.forEach((name, credential) -> {
+                addAccount(name, credential, "user");
+                getUser(name).addStringPermission("profile:read");
+            });
         }
     }
 }
