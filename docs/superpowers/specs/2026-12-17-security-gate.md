@@ -14,3 +14,12 @@ master 不构建 Java。每周一 03:23 UTC 或手动运行 Security gate 时，
 两个 SBOM 中的每个 JAR 均从本次安装仓库按坐标、版本和 classifier 取出。存在 SBOM 哈希时必须匹配。每个 JAR 的 SHA-256 必须出现在扫描报告的主依赖或关联依赖中。纯 POM 只核对安装文件。缺项直接失败，即使 Maven 返回成功也不能放行。
 
 Quarkus Hibernate Validator SPI 仅提供构建项。按已核查的 JAR 指纹移除错误关联的 Hibernate Validator 产品标识，保留 Quarkus 产品标识、验证器实现及全部 CVE。替换 JAR 后须重新核查。禁止按漏洞编号、严重性或整个依赖系列过滤。
+
+## 扩展扫描的整改验收
+
+- 两条维护线统一升级至修复 Vert.x 和 Connector/J 风险的 Quarkus 3.40.2.1，保留各自 JDK 和底座，所有叶子模块继续全量匹配平台 BOM。
+- 对真实受影响的库及内嵌实现进行替换或升级。保留容器和消息回归测试。仅对已证实产品误识别的具体版本按指纹与产品纠偏，保留真实产品、全部 CVE 和严重度门槛。
+
+同一份漏洞库和输入执行两次 Dependency-Check。第一遍不加产品映射，只有明确的 CVSS 拦截才可进入复核。第二遍必须完成原有的 CVSS ≥ 7 校验。两遍都要求每个 JAR 的 SHA-256 在报告内。按原始报告的 SHA-256、文件名、错误产品和适用条件生成本次的 SHA-1 与 CPE 配对。复核后消失的每条结果都必须能在原始报告中解释，未知差异直接失败。新构件、新适用条件须重新核实，禁止直接复制旧指纹。
+
+Testcontainers 2.0.5 固定调用 ZerodepDockerHttpClient。兼容模块保留该二进制入口，交由非内嵌的 Docker Java HttpClient 5 传输处理。RocketMQ 客户端使用独立命名空间内的 Logback，gRPC 传输使用平台 Netty。上游替换这些内嵌依赖后，应在验证 SBOM、真实容器通信和消息收发后移除兼容实现。
