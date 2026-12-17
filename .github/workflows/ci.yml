@@ -14,8 +14,8 @@
 #
 # 版本对齐背景：
 #   feature/4.0.x 解析已发布的 ddd4j.version=3.0.x.20260630-SNAPSHOT。
-#   - feature/3.3.x：quarkus-bom 3.37.4 ↔ ddd4j 2.0.x（Java 17）
-#   - feature/4.0.x：quarkus-bom 3.38.2 ↔ ddd4j 3.0.x（Java 21）
+#   - feature/3.3.x：quarkus-bom 3.40.2.1 ↔ ddd4j 2.0.x（Java 17）
+#   - feature/4.0.x：quarkus-bom 3.40.2.1 ↔ ddd4j 3.0.x（Java 21）
 # ─────────────────────────────────────────────────────────────────────────────
 
 name: Verify ddd4j-quarkus

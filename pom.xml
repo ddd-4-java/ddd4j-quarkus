@@ -33,20 +33,20 @@
 
         <!--
             Quarkus 轨道专用：ddd4j 仓库未管理这些版本。
-            ddd4j 主仓 quarkus-bom 由本仓 dependencies BOM 显式覆盖为 3.38.2，
+            ddd4j 主仓 quarkus-bom 由本仓 dependencies BOM 显式覆盖为 3.40.2.1，
             确保 quarkus-maven-plugin 与运行时版本一致。
             其余 Maven 插件版本由 ddd4j 根 pom 统一管理，本仓库不重复声明。
         -->
-        <quarkus-bom.version>3.38.2</quarkus-bom.version>
+        <quarkus-bom.version>3.40.2.1</quarkus-bom.version>
         <quarkus.build.skip>false</quarkus.build.skip>
         <ddd4j.maven.home>${maven.home}</ddd4j.maven.home>
-        <maven-quarkus-plugin.version>3.38.2</maven-quarkus-plugin.version>
+        <maven-quarkus-plugin.version>3.40.2.1</maven-quarkus-plugin.version>
         <!-- Re-enable the standard JDK doclint inherited from the platform parent. -->
         <additionalparam></additionalparam>
     </properties>
 
     <!--
-         Maven 4 的 <subprojects> 迁移暂缓：Quarkus 3.38.2 与 2026-09-07 的
+         Maven 4 的 <subprojects> 迁移暂缓：Quarkus 3.40.2.1 与 2026-09-07 的
          main 999-SNAPSHOT 均仍使用 Maven 3 WorkspaceLoader，无法解析该标签。
          在 quarkusio/quarkus#52190 完成前保留 Maven 4 兼容的 <modules>，
          避免全部 @QuarkusTest 失效。
@@ -54,6 +54,8 @@
     <modules>
         <module>ddd4j-quarkus-bom</module>
         <module>ddd4j-quarkus-dependencies</module>
+        <module>ddd4j-quarkus-testcontainers-transport</module>
+        <module>ddd4j-quarkus-rocketmq-logging</module>
         <!-- Quarkus 深度适配层：核心运行时已收敛到 io.ddd4j:ddd4j-runtime-quarkus，保留 ddd/auth/data/mq/cache/web 等深度适配模块 -->
         <module>ddd4j-quarkus-ddd</module>
         <!-- 领域聚合（对齐 ddd4j-boot 结构） -->
@@ -74,6 +76,17 @@
         所有继承本根 POM 的模块（web/ddd/auth/extensions/samples 等）在 @QuarkusTest 时
         都需要 junit4，否则构建阶段 NoClassDefFoundError。版本由 ddd4j 仓库统一管理（4.13.2）。
     -->
+    <dependencyManagement>
+        <dependencies>
+            <!-- The aggregator inherits a literal quarkus-core version from ddd4j-parent. -->
+            <dependency>
+                <groupId>io.quarkus</groupId>
+                <artifactId>quarkus-core</artifactId>
+                <version>${quarkus-bom.version}</version>
+            </dependency>
+        </dependencies>
+    </dependencyManagement>
+
     <dependencies>
         <dependency>
             <groupId>junit</groupId>
@@ -88,6 +101,7 @@
         <dependency>
             <groupId>io.quarkus</groupId>
             <artifactId>quarkus-junit</artifactId>
+            <version>${quarkus-bom.version}</version>
             <scope>test</scope>
         </dependency>
         <dependency>

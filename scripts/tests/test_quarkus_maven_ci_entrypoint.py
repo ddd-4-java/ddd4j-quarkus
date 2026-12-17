@@ -42,7 +42,7 @@ class QuarkusMavenCiEntrypointTest(unittest.TestCase):
             self.assertEqual(0, result.returncode, result.stderr)
             original = (root / action).read_text()
             calls = list(re.finditer(r"\./mvnw-quarkus\b", original))
-            self.assertEqual(4, len(calls))
+            self.assertEqual(5, len(calls))
             for call in calls:
                 with self.subTest(offset=call.start()):
                     (root / action).write_text(original[:call.start()] + "./mvnw" + original[call.end():])

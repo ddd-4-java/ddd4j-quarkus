@@ -54,8 +54,8 @@ PR/push 只执行无 secret 的策略测试、Renovate 官方配置验证和 act
 
 | 坐标/分支 | 策略 |
 |---|---|
-| `io.quarkus:*`、`io.quarkus.platform:*` / feature/3.3.x | 固定 3.37.4 |
-| `io.quarkus:*`、`io.quarkus.platform:*` / feature/4.0.x | 固定 3.38.2 |
+| `io.quarkus:*`、`io.quarkus.platform:*` / feature/3.3.x | 固定 3.40.2.1 |
+| `io.quarkus:*`、`io.quarkus.platform:*` / feature/4.0.x | 固定 3.40.2.1 |
 | `io.ddd4j:*` 及子 group | 排除更新，保留各维护线的上游底座及本仓版本 |
 | 其余 | 最新稳定版本，包括 major，不自动合并 |
 

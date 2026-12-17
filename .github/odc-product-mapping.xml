@@ -4,7 +4,7 @@
     <suppress>
         <notes>Quarkus SPI contains three build items, no Hibernate Validator implementation.
         https://github.com/advisories/GHSA-x83m-pf6f-pf9g</notes>
-        <sha1>252f53cd7863347b5b65cbc17fbe4e05824d3936</sha1>
+        <sha1>03ba7e0b75ebad2b40843ac6cb3c47893f563e39</sha1>
         <cpe regex="true">^cpe:/a:hibernate:hibernate-validator(:.*)?$</cpe>
     </suppress>
 </suppressions>

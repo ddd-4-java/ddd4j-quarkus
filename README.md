@@ -57,7 +57,7 @@ P5A_REMOTE_REPO="$(mktemp -d /tmp/ddd4j-p5a-remote.XXXXXX)"
 |-------------------------------------|----------------------------|
 | ddd4j-quarkus revision              | `4.0.x.20260630-SNAPSHOT`  |
 | ddd4j                               | `3.0.x.20260630-SNAPSHOT`  |
-| Quarkus BOM/plugin / Testcontainers | `3.38.2` / `2.0.5`         |
+| Quarkus BOM/plugin / Testcontainers | `3.40.2.1` / `2.0.5`         |
 | Java / Maven                        | `21.0.12.1` / `4.0.0-rc-6` |
 | Maven Model / 聚合                  | `4.1.0` / `modules/module` |
 

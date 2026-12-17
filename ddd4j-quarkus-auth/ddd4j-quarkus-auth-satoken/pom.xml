@@ -16,6 +16,12 @@
     </description>
 
     <dependencies>
+        <dependency>
+            <groupId>io.ddd4j.quarkus</groupId>
+            <artifactId>ddd4j-quarkus-testcontainers-transport</artifactId>
+            <version>${revision}</version>
+            <scope>test</scope>
+        </dependency>
         <!-- ddd4j auth sa-token 纯 Java 实现 -->
         <dependency>
             <groupId>io.ddd4j</groupId>

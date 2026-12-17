@@ -1,0 +1,387 @@
+{
+  "1e784d73fa13177738d8d554063f8b940b4c5f6dd1e2610619eb06b13a1fc757": {
+    "file": "ddd4j-cache-3.0.x.20260630-SNAPSHOT.jar",
+    "products": {
+      "redisson:redisson": "Adapter, not the Redisson implementation. The actual library is scanned independently."
+    }
+  },
+  "d1e6530eebd9896c645cec3a6f6bc96ed8834e158ac6818b503f43e610b84d3b": {
+    "file": "ddd4j-data-mybatis-3.0.x.20260630-SNAPSHOT.jar",
+    "products": {
+      "mybatis:mybatis": "Extension only. MyBatis is separately inventoried and scanned."
+    }
+  },
+  "ade8c3d144394700ec32a39264daa61c04c2164b32c257a51f92197f9f5331d5": {
+    "file": "ddd4j-quarkus-rocketmq-logging-4.0.x.20260630-SNAPSHOT.jar (shaded: io.github.aliyunmq:rocketmq-logback-extensions:1.0.1)",
+    "products": {
+      "apache:rocketmq": "Logback converters and appenders only. No RocketMQ server."
+    }
+  },
+  "d76542efc61631ff23dcf0790edfe5bb02eea286d4f974a80f3d2be38cb90cd0": {
+    "file": "grpc-netty-1.81.0.jar",
+    "products": {
+      "netty:netty": "Unshaded transport. Netty modules are separately inventoried and scanned."
+    }
+  },
+  "50f97eb800c2e888faa237a06f5a0ef445faed5567f994dac0c2b9d278a9ad20": {
+    "file": "junit-jupiter-api-6.1.0.jar",
+    "products": {
+      "1e:platform": "JUnit Java test library, not 1E endpoint software."
+    }
+  },
+  "555d6cf20fa1710884dd01b86cc5785397ba73e21ada2d4b784f5f1a14dcafc4": {
+    "file": "junit-jupiter-api-6.1.3.jar",
+    "products": {
+      "1e:platform": "JUnit Java test library, not 1E endpoint software."
+    }
+  },
+  "ea707b9647084619a0fc911cefb25037540d58b2800f8ead1fc6a2baf58b1da5": {
+    "file": "junit-jupiter-engine-6.1.0.jar",
+    "products": {
+      "1e:platform": "JUnit Java test library, not 1E endpoint software."
+    }
+  },
+  "414559e78bbfa3bdb2eab009ac3ab1e22369ac31117c270a0bd666da115c5c6c": {
+    "file": "junit-jupiter-engine-6.1.3.jar",
+    "products": {
+      "1e:platform": "JUnit Java test library, not 1E endpoint software."
+    }
+  },
+  "b987eea3205185a76f3659a39e67503cb7b682d8b7be03be4b9f92b710f0eec0": {
+    "file": "junit-jupiter-params-6.1.0.jar",
+    "products": {
+      "1e:platform": "JUnit Java test library, not 1E endpoint software."
+    }
+  },
+  "05c51cedba2c06a9770707391e006cee825876937dea580b94a265ce145d4939": {
+    "file": "junit-jupiter-params-6.1.3.jar",
+    "products": {
+      "1e:platform": "JUnit Java test library, not 1E endpoint software."
+    }
+  },
+  "1d9046ab17ec7edafb0bc7945d2e59d7180fff4f28c734b823b51001e769f71b": {
+    "file": "junit-platform-commons-6.1.0.jar",
+    "products": {
+      "1e:platform": "JUnit Java test library, not 1E endpoint software."
+    }
+  },
+  "a4774ae923c109544034aeae7c762cf017fbcdd1342403ba90e0921984b608c3": {
+    "file": "junit-platform-commons-6.1.3.jar",
+    "products": {
+      "1e:platform": "JUnit Java test library, not 1E endpoint software."
+    }
+  },
+  "3fb6be76c26ab0f94fe084e3fd0a39e1d25e22129929a61b29bd80a052b93ea5": {
+    "file": "junit-platform-engine-6.1.0.jar",
+    "products": {
+      "1e:platform": "JUnit Java test library, not 1E endpoint software."
+    }
+  },
+  "21ad7ad3a35beda16387979317be1833a72a71d812f9a66ee4b9a7bafb56334c": {
+    "file": "junit-platform-engine-6.1.3.jar",
+    "products": {
+      "1e:platform": "JUnit Java test library, not 1E endpoint software."
+    }
+  },
+  "0995e6ed244d66196cbda019e2f879504d0b48971edae9cc3dea46a1b31c0377": {
+    "file": "junit-platform-launcher-6.1.0.jar",
+    "products": {
+      "1e:platform": "JUnit Java test library, not 1E endpoint software."
+    }
+  },
+  "1dec64b1fc0b7c47a11302aa5b4d37d8160c041b396e27067709ce775601a7b6": {
+    "file": "junit-platform-launcher-6.1.3.jar",
+    "products": {
+      "1e:platform": "JUnit Java test library, not 1E endpoint software."
+    }
+  },
+  "109b6c65c134fd65a424563c8377510f4d42e278e9fef0961d0450173e65496a": {
+    "file": "kafka-clients-4.2.2.jar",
+    "products": {
+      "apache:kafka": "Consumer group authorization occurs in the broker, not in the Java client."
+    }
+  },
+  "4ec0293bc3751423b203f1d8493251c57c42e73eb6377a6b8560d0974ff0a6df": {
+    "file": "kotlin-stdlib-2.4.10.jar",
+    "products": {
+      "jetbrains:kotlin": "Runtime only. Build cache reader absent. Verify no compiler or Gradle plugin."
+    }
+  },
+  "d91cc77bedb01faaeeb78195509069755535a5f70869d1889b5f6cdc9a670129": {
+    "file": "mica-net-utils-2.0.5.jar",
+    "products": {
+      "utils_project:utils": "Mica Java networking helpers, unrelated to the screenshot_sync utility."
+    }
+  },
+  "ac24d43f123e103828a23a86f092a8709d87d309ad3212e798305654e951a8ce": {
+    "file": "micrometer-registry-prometheus-1.17.1.jar",
+    "products": {
+      "prometheus:prometheus": "Java exporter only, does not implement the Prometheus server."
+    }
+  },
+  "83ba4b403927756e8b436e4965e67207ddbf86c853ec923cb1d69385ed10d3ec": {
+    "file": "mybatis-enhance-annotation-3.0.x.20260630-SNAPSHOT.jar",
+    "products": {
+      "mybatis:mybatis": "Extension only. MyBatis is separately inventoried and scanned."
+    }
+  },
+  "b2bcda137259cf8d8746ee165af31bd6ec564a2970e282356619bad94a24f06e": {
+    "file": "mybatis-enhance-core-3.0.x.20260630-SNAPSHOT.jar",
+    "products": {
+      "mybatis:mybatis": "Extension only. MyBatis is separately inventoried and scanned."
+    }
+  },
+  "eea83eb5c1c8bad9aa2b3cec6eebb2772ec1fbd3cd49a3e9b74ef9f8172b0d86": {
+    "file": "mybatis-enhance-extension-3.0.x.20260630-SNAPSHOT.jar",
+    "products": {
+      "mybatis:mybatis": "Extension only. MyBatis is separately inventoried and scanned."
+    }
+  },
+  "335682c38583e64d611c89d2bfa03c09ca44f768e0a61f81426b012e2cb0a9a2": {
+    "file": "mybatis-plus-enhance-core-3.0.x.20260630-SNAPSHOT.jar",
+    "products": {
+      "mybatis:mybatis": "Extension only. MyBatis is separately inventoried and scanned."
+    }
+  },
+  "84855e8f47ec68959b52d64dc929edddad4c6ac699391ba497f60475ba9bf7de": {
+    "file": "mybatis-plus-enhance-extension-3.0.x.20260630-SNAPSHOT.jar",
+    "products": {
+      "mybatis:mybatis": "Extension only. MyBatis is separately inventoried and scanned."
+    }
+  },
+  "c3828cda85e0b8885819c0f7d17bee061cf9310ccf30c1336d0e8fff86768bcb": {
+    "file": "ons-client-2.0.11.Final.jar (shaded: org.apache.rocketmq:logback-extensions:1.5.24-0)",
+    "products": {
+      "apache:rocketmq": "ONS thin client, telemetry, logging or protocol metadata without RocketMQ management services."
+    }
+  },
+  "cb718be1f803590fe5da24d41f81c01cabc54446d857bd737d1a21f8a7c97d04": {
+    "file": "ons-client-2.0.11.Final.jar (shaded: org.apache.rocketmq:rocketmq-opentelemetry:1.2.0.0)",
+    "products": {
+      "apache:rocketmq": "ONS thin client, telemetry, logging or protocol metadata without RocketMQ management services."
+    }
+  },
+  "f0ba1dc2731d9eb3f4daa7744a7319dfd3b915931ffebec2816152af1fa32683": {
+    "file": "ons-client-2.0.11.Final.jar (shaded: org.apache.rocketmq:rocketmq-proto:5.0.0-alpha12)",
+    "products": {
+      "apache:rocketmq": "ONS thin client, telemetry, logging or protocol metadata without RocketMQ management services."
+    }
+  },
+  "cb5d3ea008616be678b4db50abbc0d7f916b0e34d905a74b59c2629a6961de93": {
+    "file": "ons-client-2.0.11.Final.jar (shaded: org.apache.rocketmq:rocketmq-thin-client:5.0.0-alpha12)",
+    "products": {
+      "apache:rocketmq": "ONS thin client, telemetry, logging or protocol metadata without RocketMQ management services."
+    }
+  },
+  "71d2719ae42be331ed922c73f4aeac859960ca8e648765f1a71a18d0c855169a": {
+    "file": "ons-client-2.0.11.Final.jar (shaded: org.apache.rocketmq:rocketmq-utility:5.0.0-alpha12)",
+    "products": {
+      "apache:rocketmq": "ONS thin client, telemetry, logging or protocol metadata without RocketMQ management services."
+    }
+  },
+  "f4af9195b696375f0ce68af75f8ab4e4759feab74fe1ba57259dbdf0931f01bf": {
+    "file": "ons-client-2.0.11.Final.jar (shaded: org.apache.rocketmq:rocketmq-wrapper-logback-shaded:1.5.24-0)",
+    "products": {
+      "apache:rocketmq": "ONS thin client, telemetry, logging or protocol metadata without RocketMQ management services."
+    }
+  },
+  "d58143928c049233653e6bf1282ff8a767ebdd5e6a82b3f336158c30e40b431d": {
+    "file": "opentelemetry-api-1.62.0.jar",
+    "products": {
+      "opentelemetry:opentelemetry": "Java artifact, require a foreign target runtime on every matched CPE."
+    }
+  },
+  "6b8dbe21aea973896555c65e94de694ff73f788bdf47c712f8b2267a57b5d0d8": {
+    "file": "opentelemetry-api-incubator-1.62.0-alpha.jar",
+    "products": {
+      "opentelemetry:opentelemetry": "Java artifact, require a foreign target runtime on every matched CPE."
+    }
+  },
+  "d6310bebde67d65c1519696728d8604005315ed08ab14071956fc0826fd71815": {
+    "file": "opentelemetry-common-1.62.0.jar",
+    "products": {
+      "opentelemetry:opentelemetry": "Java artifact, require a foreign target runtime on every matched CPE."
+    }
+  },
+  "8ec86c3609222b9b6307bf40154c1f1c288d1f18ada0155409e7797adbdbe517": {
+    "file": "opentelemetry-context-1.62.0.jar",
+    "products": {
+      "opentelemetry:opentelemetry": "Java artifact, require a foreign target runtime on every matched CPE."
+    }
+  },
+  "50f84b5b58048f69bd684ec874413944209995e01c177200555c151dabfe1ec9": {
+    "file": "opentelemetry-exporter-common-1.62.0.jar",
+    "products": {
+      "opentelemetry:opentelemetry": "Java artifact, require a foreign target runtime on every matched CPE."
+    }
+  },
+  "2fa59f0b8b7e6ffbde3dbbafac995fb5191ff00c634bd193aa00093ef2601063": {
+    "file": "opentelemetry-exporter-logging-1.62.0.jar",
+    "products": {
+      "opentelemetry:opentelemetry": "Java artifact, require a foreign target runtime on every matched CPE."
+    }
+  },
+  "acdc6d168b451b6a8979b7f53ccfc46f731b385391662452153edfdb5ef5bdff": {
+    "file": "opentelemetry-exporter-logging-otlp-1.62.0.jar",
+    "products": {
+      "opentelemetry:opentelemetry": "Java artifact, require a foreign target runtime on every matched CPE."
+    }
+  },
+  "59df47fdc4bef6866ed39eb6a04892c68e28d7938eaeaa21801ac5dd2dcb0d65": {
+    "file": "opentelemetry-exporter-otlp-1.62.0.jar",
+    "products": {
+      "opentelemetry:opentelemetry": "Java artifact, require a foreign target runtime on every matched CPE."
+    }
+  },
+  "79eaaaf044df15209ee1461b668f7c93547734a793d6cf6ad5e57290d3f8c0ea": {
+    "file": "opentelemetry-exporter-otlp-common-1.62.0.jar",
+    "products": {
+      "opentelemetry:opentelemetry": "Java artifact, require a foreign target runtime on every matched CPE."
+    }
+  },
+  "af83a79ff0911c2849f7df78325340337c40261b4b1b854fda4f4791b138fad1": {
+    "file": "opentelemetry-exporter-prometheus-1.62.0-alpha.jar",
+    "products": {
+      "prometheus:prometheus": "Java exporter only, does not implement the Prometheus server.",
+      "opentelemetry:opentelemetry": "Java artifact, require a foreign target runtime on every matched CPE."
+    }
+  },
+  "8c9b2c4394543c4f28e0a6c66d16259a1bfaf67a47a689fb001bd9a92dafb6ea": {
+    "file": "opentelemetry-exporter-sender-okhttp-1.62.0.jar",
+    "products": {
+      "opentelemetry:opentelemetry": "Java artifact, require a foreign target runtime on every matched CPE."
+    }
+  },
+  "f4f82a26dc391cd8b9db32046aa6fe01e2d53d9f1f31fc7c7f47ee21b77f2a62": {
+    "file": "opentelemetry-instrumentation-api-2.28.1.jar",
+    "products": {
+      "opentelemetry:opentelemetry": "Java artifact, require a foreign target runtime on every matched CPE."
+    }
+  },
+  "99d421ea0e5a1ca8e45cb67f1d5db7f0e8a718dd55eeb86c1323597e1f10aed3": {
+    "file": "opentelemetry-sdk-1.62.0.jar",
+    "products": {
+      "opentelemetry:opentelemetry": "Java artifact, require a foreign target runtime on every matched CPE."
+    }
+  },
+  "bf9d13df9a50e49a5db664ba8ebfad79f73f03219d2ac6f6709d432f6896eba0": {
+    "file": "opentelemetry-sdk-common-1.62.0.jar",
+    "products": {
+      "opentelemetry:opentelemetry": "Java artifact, require a foreign target runtime on every matched CPE."
+    }
+  },
+  "220c22bcf420faae59b7225c789f572eaa22e7af2304d55508aaf2a3efcfecf8": {
+    "file": "opentelemetry-sdk-extension-autoconfigure-spi-1.62.0.jar",
+    "products": {
+      "opentelemetry:opentelemetry": "Java artifact, require a foreign target runtime on every matched CPE."
+    }
+  },
+  "51c94329bc8e335ed79027d29d49c075c11b91b39e48679edf590e784a392406": {
+    "file": "opentelemetry-sdk-logs-1.62.0.jar",
+    "products": {
+      "opentelemetry:opentelemetry": "Java artifact, require a foreign target runtime on every matched CPE."
+    }
+  },
+  "50b057fbf063f6801f623212f4b51b6a3fefc77837314a1316b2f54894c8b5d4": {
+    "file": "opentelemetry-sdk-metrics-1.62.0.jar",
+    "products": {
+      "opentelemetry:opentelemetry": "Java artifact, require a foreign target runtime on every matched CPE."
+    }
+  },
+  "fb6c0953b229a6da1db813135ae11a621bf9da56b7356c1e93049ed4b088c232": {
+    "file": "opentelemetry-sdk-trace-1.62.0.jar",
+    "products": {
+      "opentelemetry:opentelemetry": "Java artifact, require a foreign target runtime on every matched CPE."
+    }
+  },
+  "636ad7dac093d22fb84bf8d928ef836694f2d63c92d72b3df21b86002e8becef": {
+    "file": "opentelemetry-semconv-1.41.1.jar",
+    "products": {
+      "opentelemetry:opentelemetry": "Java artifact, require a foreign target runtime on every matched CPE."
+    }
+  },
+  "59914287adac506a28d5e8172eed262a22605f3df4d426b9d92f41dae2448185": {
+    "file": "org.eclipse.paho.client.mqttv3-1.2.5.jar",
+    "products": {
+      "eclipse:paho_mqtt": "Paho MQTT Java client. Keep paho_java_client and check foreign target runtime."
+    }
+  },
+  "400621a8f0aac52fab7ec88f492edd356f5a4355caa8f92028f217a8b5e4ac3b": {
+    "file": "protobuf-java-4.35.0.jar",
+    "products": {
+      "google:protobuf": "Python json_format.ParseDict is absent from the Java runtime. Keep protobuf-java."
+    }
+  },
+  "b50a58997314fe1cdd227ecc4b16aab3630f560c3f9d3291b4e6096293cae632": {
+    "file": "quarkus-hibernate-validator-spi-3.38.2.jar",
+    "products": {
+      "hibernate:hibernate-validator": "Quarkus SPI build items only, no Hibernate Validator implementation."
+    }
+  },
+  "02d911d4f7b71f117e4c091d5f3f0ece68b03e84674c5d0cba429ad66ce30848": {
+    "file": "quarkus-hibernate-validator-spi-3.40.2.1.jar",
+    "products": {
+      "hibernate:hibernate-validator": "Quarkus SPI build items only, no Hibernate Validator implementation."
+    }
+  },
+  "2d1ff55147102d4284c6f9c59c06d4288e3a59b1921da01647fef24869cfefc3": {
+    "file": "reactor-netty-core-1.2.18.jar",
+    "products": {
+      "netty:netty": "Unshaded transport. Netty modules are separately inventoried and scanned."
+    }
+  },
+  "1552476f7400d0940dc96652fa2d9f1be0b57e05129414424bfee83b1b073230": {
+    "file": "rocketmq-logback-extensions-1.0.1.jar",
+    "products": {
+      "apache:rocketmq": "Logback converters and appenders only. No RocketMQ server."
+    }
+  },
+  "0e8b7e4bea8999cb47c6ea43a4c7ed5f3d149513e6470653cb4961509a67255c": {
+    "file": "sa-token-redisson-1.46.0.jar",
+    "products": {
+      "redisson:redisson": "Adapter, not the Redisson implementation. The actual library is scanned independently."
+    }
+  },
+  "60271924572564783aed346fe63675762208f5d11bb2798dcf96da0d96dbd3fe": {
+    "file": "scala-java8-compat_3-1.0.0.jar",
+    "products": {
+      "scala-lang:scala": "Java 8 compatibility layer contains no Scala compilation daemon."
+    }
+  },
+  "68c92c5ac1c1b180d86753a3b4b7e213fd46705c91fdffc11e363b9d0cabf52c": {
+    "file": "shiro-extension-core-3.0.x.20260630-SNAPSHOT.jar",
+    "products": {
+      "apache:shiro": "Easy4j extension. Apache Shiro jars are scanned independently."
+    }
+  },
+  "b78d4d1c5906cc75f28c1cb3a6c8244b65874222a677e0720f29276cafde2e2e": {
+    "file": "spring-security-core-7.1.4.jar",
+    "products": {
+      "pivotal_software:spring_security": "Require Spring Framework 7.0.12 and the advisory prerequisite of Framework 5.0.5."
+    }
+  },
+  "0927882aadae5056721a56f260a460598883c150b29aaf4172ddd367170f18d3": {
+    "file": "spring-security-crypto-7.1.4.jar",
+    "products": {
+      "pivotal_software:spring_security": "Require Spring Framework 7.0.12 and the advisory prerequisite of Framework 5.0.5."
+    }
+  },
+  "9fd41da6bb2da054df2ff229932f4cd827f1266f4c82f117d55c600511d424e9": {
+    "file": "spring-security-web-7.1.4.jar",
+    "products": {
+      "pivotal_software:spring_security": "Require Spring Framework 7.0.12 and the advisory prerequisite of Framework 5.0.5."
+    }
+  },
+  "1fafe80953b9b5ef947035b3ee6ae387466f54c401b6f84c6827a1126746d9b5": {
+    "file": "testcontainers-mysql-2.0.5.jar",
+    "products": {
+      "mysql:mysql": "Container control library contains no MySQL server."
+    }
+  },
+  "8dbfb2fda977eb813ed1188ce02f098b8b634910eeab220568d54d6bd5b7ce9f": {
+    "file": "testcontainers-postgresql-2.0.5.jar",
+    "products": {
+      "postgresql:postgresql": "Container control library contains no PostgreSQL server."
+    }
+  }
+}

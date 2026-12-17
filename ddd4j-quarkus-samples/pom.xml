@@ -53,10 +53,10 @@
 
     <dependencyManagement>
         <!--
-            import ddd4j-quarkus-dependencies（含 quarkus-bom 3.38.2 + 轨道覆盖）：
+            import ddd4j-quarkus-dependencies（含 quarkus-bom 3.40.2.1 + 轨道覆盖）：
             samples 直接继承 ddd4j-quarkus 根 POM（其父为 ddd4j 主仓 ddd4j-parent，
             带主仓 quarkus-bom 的依赖管理，如 agroal-api 2.0）。
-            此处显式 import 使 quarkus 3.38.2 轨道版本（如 agroal-api 3.2，
+            此处显式 import 使 quarkus 3.40.2.1 轨道版本（如 agroal-api 3.2，
             含 MultipleAcquisitionAction.LENIENT）在层级上覆盖主仓管理，避免
             @QuarkusTest 启动时 "Cannot convert lenient" 配置转换失败。
         -->

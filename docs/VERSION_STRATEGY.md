@@ -12,7 +12,7 @@ ddd4j-quarkus 采用 **语义化版本线 + 日期戳** 的命名规则：
 {major}.{minor}.x.{yyyymmdd}-SNAPSHOT
 ```
 
-- `{major}.{minor}`：对齐的 Quarkus 主线版本（如 3.3.x 对齐 Quarkus 3.37.x，4.0.x 对齐 Quarkus 3.38.x）
+- `{major}.{minor}`：DDD4J Quarkus 维护线版本，两条线共用修复后的 Quarkus 平台
 - `{yyyymmdd}`：版本线冻结日期（如 20260730 表示 2026-07-30 冻结）
 - `-SNAPSHOT`：快照版本标识
 
@@ -22,11 +22,11 @@ ddd4j-quarkus 采用 **语义化版本线 + 日期戳** 的命名规则：
 
 | ddd4j-quarkus 版本线                        | revision                | quarkus-bom | ddd4j 主仓分支 | ddd4j 主仓 revision     | Java |
 |---------------------------------------------|-------------------------|-------------|----------------|-------------------------|------|
-| feature/3.3.x（对应 ddd4j 2.0.x）           | 3.3.x.20260630-SNAPSHOT | 3.37.4      | feature/2.0.x  | 2.0.x.20260630-SNAPSHOT | 17   |
-| feature/4.0.x（当前分支，对应 ddd4j 3.0.x） | 4.0.x.20260630-SNAPSHOT | 3.38.2      | feature/3.0.x  | 3.0.x.20260730-SNAPSHOT | 21   |
+| feature/3.3.x（对应 ddd4j 2.0.x）           | 3.3.x.20260630-SNAPSHOT | 3.40.2.1      | feature/2.0.x  | 2.0.x.20260630-SNAPSHOT | 17   |
+| feature/4.0.x（当前分支，对应 ddd4j 3.0.x） | 4.0.x.20260630-SNAPSHOT | 3.40.2.1      | feature/3.0.x  | 3.0.x.20260630-SNAPSHOT | 21   |
 
 **注意**：当前分支为 feature/4.0.x（4.0.x 版本线），revision 为 4.0.x.20260630-SNAPSHOT，依赖的 ddd4j 主仓底座为
-feature/3.0.x 的 3.0.x.20260730-SNAPSHOT。
+feature/3.0.x 的 3.0.x.20260630-SNAPSHOT。
 
 ---
 
@@ -34,13 +34,11 @@ feature/3.0.x 的 3.0.x.20260730-SNAPSHOT。
 
 | Quarkus 主线 | quarkus-bom | Hibernate ORM | Agroal | Jackson |
 |--------------|-------------|---------------|--------|---------|
-| 3.37.x       | 3.37.4      | 7.2.x         | 3.1.x  | 2.20.x  |
-| 3.38.x       | 3.38.2      | 7.4.1         | 3.2    | 2.22.0  |
+| 3.40.x       | 3.40.2.1    | 7.4.17.Final  | 3.2.1  | 2.21.8  |
 
 **关键约束**：
 
-- ddd4j 主仓 3.0.x 已迁移到 Jackson 3，ddd4j-quarkus 4.0.x 版本线需要显式钉住 jackson-core/databind 2.22.0 覆盖
-- ddd4j 主仓 2.0.x 使用 Jackson 2，ddd4j-quarkus 3.3.x 版本线无需覆盖
+- 两条线均遵循平台 Jackson 2.21.8 和 annotations 2.21。4.0.x 底座另用 tools.jackson 3.1.10，与该注解版本兼容。
 
 ---
 
@@ -60,9 +58,9 @@ feature/3.0.x 的 3.0.x.20260730-SNAPSHOT。
 
 | 分支          | 目标   | 说明                                                    |
 |---------------|--------|---------------------------------------------------------|
-| feature/3.3.x | 待创建 | 对齐 ddd4j 2.0.x + quarkus-bom 3.37.4（Java 17 维护线） |
+| feature/3.3.x | 维护中 | 对齐 ddd4j 2.0.x + quarkus-bom 3.40.2.1（Java 17 维护线） |
 
-> feature/4.0.x 已创建并作为当前活跃分支（对齐 ddd4j 3.0.x + quarkus-bom 3.38.2）。
+> feature/4.0.x 已创建并作为当前活跃分支（对齐 ddd4j 3.0.x + quarkus-bom 3.40.2.1）。
 
 ---
 

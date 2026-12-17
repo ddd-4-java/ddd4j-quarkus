@@ -58,6 +58,24 @@ runs:
     - name: Stage the exact JARs from both SBOMs
       shell: bash
       run: python3 -B scripts/security_inventory.py
+    - name: Verify unmodified findings and prepare exact product identities
+      shell: bash
+      run: >-
+        python3 -B scripts/security_products.py ./mvnw-quarkus -B -U
+        -Dmaven.repo.local="$DDD4J_QUARKUS_CI_REPO"
+        org.owasp:dependency-check-maven:12.2.2:aggregate
+        -Ddependency-check.skip=false
+        -DautoUpdate=false
+        -DfailOnError=true
+        -DfailBuildOnCVSS=7
+        -DskipTestScope=false
+        -DskipProvidedScope=false
+        -DskipSystemScope=false
+        -DscanDirectory=target/security-inputs
+        -Dformats=HTML,JSON,SARIF
+        -DossindexAnalyzerEnabled=false
+        -DdataDirectory="$RUNNER_TEMP/odc"
+        -Dodc.outputDirectory="$GITHUB_WORKSPACE/target/odc-raw"
     - name: Scan aggregate dependencies (fail on CVSS 7 or higher)
       shell: bash
       run: >-
@@ -72,7 +90,7 @@ runs:
         -DskipProvidedScope=false
         -DskipSystemScope=false
         -DscanDirectory=target/security-inputs
-        -DsuppressionFile="$GITHUB_WORKSPACE/.github/odc-product-mapping.xml"
+        -DsuppressionFile="$GITHUB_WORKSPACE/target/odc-product-mapping.xml"
         -Dformats=HTML,JSON,SARIF
         -DossindexAnalyzerEnabled=false
         -DdataDirectory="$RUNNER_TEMP/odc"

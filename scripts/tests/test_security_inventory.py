@@ -16,7 +16,7 @@ class InventoryTest(unittest.TestCase):
         path = Path(__file__).resolve().parents[2] / ".github/odc-product-mapping.xml"
         rule, = ET.parse(path).getroot()
         self.assertEqual(["notes", "sha1", "cpe"], [n.tag.split("}")[-1] for n in rule])
-        self.assertEqual("252f53cd7863347b5b65cbc17fbe4e05824d3936", rule[1].text)
+        self.assertEqual("03ba7e0b75ebad2b40843ac6cb3c47893f563e39", rule[1].text)
         self.assertEqual("^cpe:/a:hibernate:hibernate-validator(:.*)?$", rule[2].text)
         self.assertEqual({"regex": "true"}, rule[2].attrib)
 

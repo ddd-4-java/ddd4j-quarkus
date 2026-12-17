@@ -1,0 +1,4 @@
+This distribution relocates Logback Classic and Core, SLF4J API and
+AliyunMQ RocketMQ Logback extensions into the RocketMQ client namespace.
+The original Maven coordinates and license files are retained in the archive.
+The repackaging is maintained by the DDD4J Quarkus project.
