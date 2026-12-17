@@ -128,7 +128,8 @@
   "cb718be1f803590fe5da24d41f81c01cabc54446d857bd737d1a21f8a7c97d04": {
     "file": "ons-client-2.0.11.Final.jar (shaded: org.apache.rocketmq:rocketmq-opentelemetry:1.2.0.0)",
     "products": {
-      "apache:rocketmq": "ONS thin client, telemetry, logging or protocol metadata without RocketMQ management services."
+      "apache:rocketmq": "ONS thin client, telemetry, logging or protocol metadata without RocketMQ management services.",
+      "opentelemetry:opentelemetry": "ONS Java telemetry bridge. Require foreign target runtime on every NVD match."
     }
   },
   "f0ba1dc2731d9eb3f4daa7744a7319dfd3b915931ffebec2816152af1fa32683": {

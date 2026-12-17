@@ -44,7 +44,8 @@ class SecurityGateTest(unittest.TestCase):
                 path = "target/sbom/" + scope + "/bom."
                 files[path+"json"] = json.dumps({"bomFormat": "CycloneDX", "components": [{"name": "a", "purl": purl}]})
                 files[path+"xml"] = "<bom><components><component/></components></bom>"
-            files["target/odc-raw/dependency-check-report.json"] = files[prefix + "json"]
+            for stage in ("odc-raw", "odc-intermediate"):
+                files[f"target/{stage}/dependency-check-report.json"] = files[prefix + "json"]
             for name, data in files.items():
                 (base / name).parent.mkdir(parents=True, exist_ok=True)
                 (base / name).write_text(data)
