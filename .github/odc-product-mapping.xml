@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<suppressions xmlns="https://jeremylong.github.io/DependencyCheck/dependency-suppression.1.3.xsd">
+    <!-- Only the false product association is removed. No CVE or CVSS exclusions. -->
+    <suppress>
+        <notes>Quarkus SPI contains three build items, no Hibernate Validator implementation.
+        https://github.com/advisories/GHSA-x83m-pf6f-pf9g</notes>
+        <sha1>9839d9de4a98042185ee82c2132db8ceaac37989</sha1>
+        <cpe regex="true">^cpe:/a:hibernate:hibernate-validator(:.*)?$</cpe>
+    </suppress>
+</suppressions>

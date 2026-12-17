@@ -104,6 +104,7 @@ else
   assert(complete.fetch('needs').sort == jobs.keys.sort - ['complete'] &&
          complete['if'].include?('always()') && complete.fetch('steps').last.fetch('run').include?('all(.[]; .result == "success")'), 'completion')
   commands = action.dig('runs', 'steps').map { |step| step['run'] }.compact
+  assert(commands.delete_at(3).strip == 'python3 -B scripts/security_inventory.py', 'stage all Maven artifacts')
   assert(commands.size == 4, 'expected install, two SBOMs and aggregate scan')
   commands.each do |goal|
     assert(Shellwords.split(goal).first == (four ? './mvnw-quarkus' : './mvnw'), 'wrong Maven entrypoint')
@@ -116,7 +117,7 @@ else
   end
   %w[org.owasp:dependency-check-maven:12.2.2:aggregate -Ddependency-check.skip=false -DautoUpdate=false
      -DfailOnError=true -DfailBuildOnCVSS=7 -DskipTestScope=false -DskipProvidedScope=false
-     -Dformats=HTML,JSON,SARIF -Dodc.outputDirectory=].each do |word|
+     -DskipSystemScope=false -DscanDirectory=target/security-inputs -Dformats=HTML,JSON,SARIF -Dodc.outputDirectory=].each do |word|
     assert(commands.last.split.include?(word) || (word.end_with?('=') && commands.last.include?(word)), "missing #{word}")
   end
   if four

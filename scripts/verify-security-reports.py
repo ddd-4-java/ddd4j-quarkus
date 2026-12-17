@@ -6,6 +6,8 @@ import re
 import xml.etree.ElementTree as ET
 from pathlib import Path
 
+from security_inventory import INVENTORY, verify_coverage
+
 ROOT = Path("target")
 CREDENTIALS = re.compile(
     rb"(?i)https?://[^/\s<>\"@]+:[^/\s<>\"@]+@|<password>|-----BEGIN [^<]*PRIVATE KEY-----"
@@ -42,6 +44,7 @@ for run in sarif["runs"]:
     require(run["tool"]["driver"]["name"] and isinstance(run["results"], list), "SARIF results")
 
 counts = {}
+components = set()
 for scope in ("runtime", "build-test"):
     stem = "sbom/" + scope + "/bom."
     bom = json.loads(read(stem + "json"))
@@ -49,9 +52,13 @@ for scope in ("runtime", "build-test"):
             and bom["components"], scope)
     xml = ET.fromstring(read(stem + "xml"))
     require(xml.tag.split("}")[-1] == "bom" and xml.findall("./{*}components/{*}component"), scope)
+    components.update(c["purl"] for c in bom["components"])
     counts[scope] = len(bom["components"])
 require(counts["build-test"] >= counts["runtime"], "build/test scope")
-manifest = {"sha": os.environ["GITHUB_SHA"], "run": os.getenv("GITHUB_RUN_ID"),
+inventory = json.loads(INVENTORY.read_text())
+require(set(inventory) == components, "SBOM/scan inventory mismatch")
+scanned = verify_coverage(report, inventory)
+manifest = {"scannedJars": scanned, "sha": os.environ["GITHUB_SHA"], "run": os.getenv("GITHUB_RUN_ID"),
             "attempt": os.getenv("GITHUB_RUN_ATTEMPT"), "sha256": hashes,
             "components": counts, "dependencies": len(dependencies)}
 (ROOT / "security-manifest.json").write_text(json.dumps(manifest, indent=2) + "\n")

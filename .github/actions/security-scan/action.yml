@@ -55,6 +55,9 @@ runs:
         -DincludeProvidedScope=true
         -DincludeSystemScope=true
         -Dcyclonedx.skipAttach=true
+    - name: Stage the exact JARs from both SBOMs
+      shell: bash
+      run: python3 -B scripts/security_inventory.py
     - name: Scan aggregate dependencies (fail on CVSS 7 or higher)
       shell: bash
       run: >-
@@ -67,6 +70,9 @@ runs:
         -DfailBuildOnCVSS=7
         -DskipTestScope=false
         -DskipProvidedScope=false
+        -DskipSystemScope=false
+        -DscanDirectory=target/security-inputs
+        -DsuppressionFile="$GITHUB_WORKSPACE/.github/odc-product-mapping.xml"
         -Dformats=HTML,JSON,SARIF
         -DossindexAnalyzerEnabled=false
         -DdataDirectory="$RUNNER_TEMP/odc"
