@@ -42,7 +42,7 @@ jobs:
       contents: read
     strategy:
       fail-fast: false
-      max-parallel: 1
+      max-parallel: 2
       matrix:
         branch: [feature/3.3.x, feature/4.0.x]
     steps:
@@ -71,6 +71,35 @@ jobs:
           done
           jq -e '.conclusion == "success"' <<< "$run"
           gh api "$api/jobs" | jq -e 'any(.jobs[]; .name == "Full security scan" and .conclusion == "success")'
-          gh api "$api/artifacts" | jq -e --arg name "security-reports-$sha-$id-$(jq -r .run_attempt <<< "$run")" \
-            'any(.artifacts[]; .name == $name and .size_in_bytes > 0 and .expired == false)'
+          attempt=$(jq -r .run_attempt <<< "$run")
+          artifact=$(gh api "$api/artifacts" | jq -er --arg name "security-reports-$sha-$id-$attempt" \
+            '.artifacts[] | select(.name == $name and .size_in_bytes > 0 and .expired == false) | .id')
+          [[ "$artifact" =~ ^[0-9]+$ ]]
+          gh api "$repo/actions/artifacts/$artifact/zip" > "$RUNNER_TEMP/reports.zip"
+          python3 - "$RUNNER_TEMP/reports.zip" "$sha" "$id" "$attempt" <<'PY'
+          import hashlib
+          import json
+          import sys
+          import zipfile
+
+          path, sha, run, attempt = sys.argv[1:]
+          reports = {"dependency-check/dependency-check-report." + ext for ext in ("html", "json", "sarif")}
+          reports.update(f"sbom/{scope}/bom.{ext}" for scope in ("runtime", "build-test") for ext in ("json", "xml"))
+          with zipfile.ZipFile(path) as archive:
+              if sorted(archive.namelist()) != sorted(reports | {"security-manifest.json"}):
+                  raise SystemExit("Unexpected security artifact contents")
+              manifest = json.loads(archive.read("security-manifest.json"))
+              if (manifest["sha"], manifest["run"], manifest["attempt"]) != (sha, run, attempt):
+                  raise SystemExit("Incorrect evidence provenance")
+              for name in reports:
+                  if hashlib.sha256(archive.read(name)).hexdigest() != manifest["sha256"][name]:
+                      raise SystemExit("Security evidence digest mismatch")
+              jars = set()
+              for scope in ("runtime", "build-test"):
+                  bom = json.loads(archive.read(f"sbom/{scope}/bom.json"))
+                  jars.update(c["purl"] for c in bom["components"] if "type=jar" in c["purl"])
+              if not jars or manifest.get("scannedJars") != len(jars):
+                  raise SystemExit("Incomplete JAR inventory")
+              print("Verified", len(jars), "scanned artifacts and seven report digests")
+          PY
           test "$(head_sha)" = "$sha"

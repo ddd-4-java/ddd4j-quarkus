@@ -68,7 +68,7 @@ if !File.exist?(pom)
   %w[github.ref_protected refs/heads/master schedule workflow_dispatch].each do |word|
     assert(dispatch.fetch('if').include?(word), "missing dispatch condition #{word}")
   end
-  %w[.protected expected_sha workflow_run_id .head_sha .conclusion /artifacts].each do |word|
+  %w[.protected expected_sha workflow_run_id .head_sha .conclusion /artifacts scannedJars hashlib.sha256 security-manifest.json].each do |word|
     assert(dispatch.to_s.include?(word), "missing dispatch check #{word}")
   end
 else
