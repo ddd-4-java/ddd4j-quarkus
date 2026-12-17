@@ -80,12 +80,17 @@ def audit(report, inventory):
 
 
 def prepare_mapping(command):
-    if RAW.exists() or OUTPUT.exists():
+    # The inherited plugin configuration pins outputDirectory, even with -Dodc.outputDirectory.
+    generated = RAW.parent.with_name("dependency-check")
+    if RAW.parent.exists() or OUTPUT.exists() or generated.exists():
         raise ValueError("Stale security output")
     result = subprocess.run(command, stdout=subprocess.PIPE, stderr=subprocess.STDOUT)
     threshold = b"identified with vulnerabilities that have a CVSS score greater than or equal to '7.0'"
     if result.returncode and (result.returncode != 1 or threshold not in result.stdout):
         raise ValueError("Unfiltered Dependency-Check could not finish")
+    if generated.is_symlink() or not (generated / RAW.name).is_file():
+        raise ValueError("Missing unfiltered Dependency-Check output")
+    generated.rename(RAW.parent)
     raw = json.loads(RAW.read_bytes())
     if result.returncode and not any(d.get("vulnerabilities") for d in raw["dependencies"]):
         raise ValueError("No evidence for the raw threshold failure")

@@ -75,7 +75,7 @@ runs:
         -Dformats=HTML,JSON,SARIF
         -DossindexAnalyzerEnabled=false
         -DdataDirectory="$RUNNER_TEMP/odc"
-        -Dodc.outputDirectory="$GITHUB_WORKSPACE/target/odc-raw"
+        -Dodc.outputDirectory="$GITHUB_WORKSPACE/target/dependency-check"
     - name: Scan aggregate dependencies (fail on CVSS 7 or higher)
       shell: bash
       run: >-
