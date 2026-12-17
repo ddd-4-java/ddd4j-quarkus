@@ -144,6 +144,8 @@ jobs:
           --require-test io.ddd4j.quarkus.sample.auth.satoken.AuthJourneyTest#interleavedSessionsAndExceptionalRequestShouldRemainIsolated
           --require-test io.ddd4j.quarkus.sample.auth.shiro.AuthJourneyTest#loginShouldRestoreOnlyItsOwnSessionAndLogoutShouldRevokeToken
           --require-test io.ddd4j.quarkus.sample.auth.shiro.AuthJourneyTest#interleavedSessionsAndExceptionalRequestShouldRemainIsolated
+          --require-test io.ddd4j.quarkus.sample.auth.shiro.DemoAccountTest#unknownAccountCannotObtainSession
+          --require-test io.ddd4j.quarkus.sample.auth.shiro.DemoAccountTest#realmCredentialsStayOnTheServer
           ddd4j-quarkus-auth/ddd4j-quarkus-auth-satoken/target/surefire-reports
           ddd4j-quarkus-samples/ddd4j-quarkus-sample-satoken/target/auth-lite/surefire-reports
           ddd4j-quarkus-samples/ddd4j-quarkus-sample-shiro/target/auth-lite/surefire-reports

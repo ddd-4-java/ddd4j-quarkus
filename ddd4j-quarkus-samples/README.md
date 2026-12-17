@@ -90,8 +90,9 @@ set -o pipefail
 | `ddd4j-quarkus-sample-shiro`   | 请求头 `X-Session-Id: <token>`，token 为 Shiro 原生 Session ID | Shiro Realm 提供 `user` 角色、`profile:read` 权限           |
 
 两例的 `POST /auth/login` 均接收 `text/plain` 的 userId，如 `alice`。
-Sa-Token 演示已完成上游身份校验后的会话创建；Shiro 使用固定演示账号
-`alice`/`bob` 和空凭证。它们是本地会话集成教学示例；真实业务必须接入
+Sa-Token 演示上游已完成身份校验后的会话创建。Shiro 只允许演示账号
+`alice` 和 `bob`，其他账号返回 403。服务端每次启动时为这两个账号分别生成临时凭据，
+仅用于本地 Realm 校验，不返回客户端。真实业务必须接入
 账号凭证校验与权限数据源，不能把仅提交 userId 当作生产认证。
 
 登录响应包含非空 `token`。后续请求携带对应请求头：

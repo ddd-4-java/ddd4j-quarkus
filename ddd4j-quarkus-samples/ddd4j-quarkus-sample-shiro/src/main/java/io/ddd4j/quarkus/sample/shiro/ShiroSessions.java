@@ -9,6 +9,7 @@ import jakarta.annotation.PreDestroy;
 import jakarta.inject.Inject;
 import jakarta.inject.Singleton;
 import jakarta.interceptor.InvocationContext;
+import jakarta.ws.rs.ForbiddenException;
 import org.apache.shiro.mgt.DefaultSecurityManager;
 import org.apache.shiro.realm.SimpleAccountRealm;
 import org.apache.shiro.subject.Subject;
@@ -47,6 +48,9 @@ public class ShiroSessions implements TradeLogin {
 
     @Override
     public String login(AuthRequest request, String credential) {
+        if (StrKit.isBlank(credential)) {
+            throw new ForbiddenException();
+        }
         return SubjectKit.login(request.extra("credential", credential));
     }
 
