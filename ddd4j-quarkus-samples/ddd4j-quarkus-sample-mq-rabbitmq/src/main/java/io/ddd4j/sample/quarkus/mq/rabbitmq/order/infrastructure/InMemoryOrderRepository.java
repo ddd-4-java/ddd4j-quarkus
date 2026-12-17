@@ -20,6 +20,10 @@ import java.util.concurrent.ConcurrentHashMap;
 @ApplicationScoped
 public class InMemoryOrderRepository {
 
+    /** 构造 InMemoryOrderRepository 实例。 */
+    public InMemoryOrderRepository() {
+    }
+
     private final Map<String, Order> storage = new ConcurrentHashMap<>();
 
     /**

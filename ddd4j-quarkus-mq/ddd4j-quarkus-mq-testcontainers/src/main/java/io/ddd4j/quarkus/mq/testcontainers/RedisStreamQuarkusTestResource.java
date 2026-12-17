@@ -16,6 +16,10 @@ import java.util.Map;
  */
 public class RedisStreamQuarkusTestResource extends AbstractTestContainerFixture {
 
+    /** 供容器实例化 RedisStreamQuarkusTestResource。 */
+    public RedisStreamQuarkusTestResource() {
+    }
+
     // 测试镜像来源: https://testcontainers.com/modules/redis/
     // 钉版 7.4.11-alpine（原浮动标签 7.4-alpine；7.4 线最高补丁即 7.4.11，经 Docker Hub
     // tags API 核对）。该模块 Java 侧仅有社区实现（com.redis:testcontainers-redis），

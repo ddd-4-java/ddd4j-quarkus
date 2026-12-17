@@ -40,6 +40,10 @@ import jakarta.inject.Singleton;
 @IfBuildProperty(name = "ddd4j.cola.enabled", stringValue = "true", enableIfMissing = true)
 public class ColaCdiProducer {
 
+    /** 供容器实例化 ColaCdiProducer。 */
+    public ColaCdiProducer() {
+    }
+
     /**
      * 注册 ddd4j 风格的 COLA ResponseHandler。
      *

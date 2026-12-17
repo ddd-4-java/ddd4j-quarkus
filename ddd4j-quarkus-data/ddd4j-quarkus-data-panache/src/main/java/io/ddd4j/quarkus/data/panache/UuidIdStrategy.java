@@ -23,6 +23,10 @@ import java.io.Serializable;
  */
 public class UuidIdStrategy implements IdGenerationStrategy<String> {
 
+    /** 构造 UuidIdStrategy 实例。 */
+    public UuidIdStrategy() {
+    }
+
     @Override
     public String generate() {
         return IdKit.simpleUUID();

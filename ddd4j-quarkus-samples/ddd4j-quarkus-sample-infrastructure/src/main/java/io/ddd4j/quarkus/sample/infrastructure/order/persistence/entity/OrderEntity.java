@@ -26,6 +26,10 @@ import java.time.LocalDateTime;
 @Table(name = "t_order")
 public class OrderEntity extends PanacheEntityBase {
 
+    /** 构造 OrderEntity 实例。 */
+    public OrderEntity() {
+    }
+
     /**
      * 主键（数据库自增）
      */

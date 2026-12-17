@@ -42,6 +42,10 @@ import java.util.Optional;
 @ApplicationScoped
 public class IdGeneratorProducer {
 
+    /** 供容器实例化 IdGeneratorProducer。 */
+    public IdGeneratorProducer() {
+    }
+
     /**
      * ID 策略配置项名。
      */

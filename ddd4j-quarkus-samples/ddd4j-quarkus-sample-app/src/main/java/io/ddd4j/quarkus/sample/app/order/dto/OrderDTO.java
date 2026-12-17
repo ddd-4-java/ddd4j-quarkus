@@ -21,6 +21,10 @@ import java.time.LocalDateTime;
  */
 public class OrderDTO {
 
+    /** 构造 OrderDTO 实例。 */
+    public OrderDTO() {
+    }
+
     /**
      * 订单 ID（领域标识）
      */

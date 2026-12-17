@@ -25,6 +25,10 @@ import jakarta.inject.Singleton;
 @ApplicationScoped
 public class RedisStreamMQCdiProducer {
 
+    /** 构造 RedisStreamMQCdiProducer 实例。 */
+    public RedisStreamMQCdiProducer() {
+    }
+
     /**
      * 产出 {@link RedisStreamMQProperties} 默认 Bean。
      *

@@ -26,6 +26,10 @@ import java.util.Objects;
 @Produces(MediaType.APPLICATION_JSON)
 public class AuthResource {
 
+    /** 构造 AuthResource 实例。 */
+    public AuthResource() {
+    }
+
     /**
      * 登录：SubjectKit.login(AuthRequest)
      * @param userId 用户标识

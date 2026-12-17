@@ -20,6 +20,10 @@ import lombok.extern.slf4j.Slf4j;
 @Unremovable
 public class OrderCreatedMqListener {
 
+    /** 构造 OrderCreatedMqListener 实例。 */
+    public OrderCreatedMqListener() {
+    }
+
     @Inject
     ConsumedOrderProjection projection;
 

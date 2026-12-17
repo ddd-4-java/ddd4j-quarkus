@@ -27,6 +27,10 @@ import org.slf4j.LoggerFactory;
 @Provider
 public class ColaSysExceptionHandler implements ExceptionMapper<SysException> {
 
+    /** 供容器实例化 ColaSysExceptionHandler。 */
+    public ColaSysExceptionHandler() {
+    }
+
     private static final Logger log = LoggerFactory.getLogger(ColaSysExceptionHandler.class);
 
     /**

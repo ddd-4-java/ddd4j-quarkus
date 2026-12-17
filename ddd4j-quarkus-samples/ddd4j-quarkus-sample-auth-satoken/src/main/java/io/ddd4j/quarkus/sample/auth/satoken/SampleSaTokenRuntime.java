@@ -35,6 +35,10 @@ import java.util.Objects;
 @ApplicationScoped
 public class SampleSaTokenRuntime implements SaTokenContext {
 
+    /** 构造 SampleSaTokenRuntime 实例。 */
+    public SampleSaTokenRuntime() {
+    }
+
     private static final String CONTEXT_KEY = "sample.sa-token.context";
 
     @Inject

@@ -16,6 +16,10 @@ import jakarta.enterprise.inject.Produces;
  */
 public class Ddd4jCryptoCdiProducer {
 
+    /** 供容器实例化 Ddd4jCryptoCdiProducer。 */
+    public Ddd4jCryptoCdiProducer() {
+    }
+
     /**
      * 加密配置项。
      * @return 加密配置项

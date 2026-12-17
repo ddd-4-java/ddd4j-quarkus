@@ -21,6 +21,10 @@ import jakarta.enterprise.inject.Produces;
 @ApplicationScoped
 public class IpRegionQuarkusAdapter {
 
+    /** 供容器实例化 IpRegionQuarkusAdapter。 */
+    public IpRegionQuarkusAdapter() {
+    }
+
     /**
      * 暴露兜底 IP 归属地查询 Template（never returns null）。
      *

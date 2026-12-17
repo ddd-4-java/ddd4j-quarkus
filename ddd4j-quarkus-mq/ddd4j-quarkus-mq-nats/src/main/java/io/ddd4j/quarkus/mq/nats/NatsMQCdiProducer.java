@@ -25,6 +25,10 @@ import jakarta.inject.Singleton;
 @ApplicationScoped
 public class NatsMQCdiProducer {
 
+    /** 构造 NatsMQCdiProducer 实例。 */
+    public NatsMQCdiProducer() {
+    }
+
     /**
      * 产出 {@link NatsProperties} 默认 Bean。
      *

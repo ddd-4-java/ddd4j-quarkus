@@ -15,6 +15,10 @@ import java.util.Map;
 @Provider
 public class QrCodeExceptionMapper implements ExceptionMapper<QrCodeException> {
 
+    /** 供容器实例化 QrCodeExceptionMapper。 */
+    public QrCodeExceptionMapper() {
+    }
+
     @Override
     public Response toResponse(QrCodeException exception) {
         Map<String, String> body = new LinkedHashMap<>();

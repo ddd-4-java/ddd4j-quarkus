@@ -32,6 +32,10 @@ import java.util.Optional;
  */
 public class OrderRepositoryImpl implements OrderRepository {
 
+    /** 构造 OrderRepositoryImpl 实例。 */
+    public OrderRepositoryImpl() {
+    }
+
     @Override
     @Transactional
     public Order save(Order aggregate) {

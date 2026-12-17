@@ -34,6 +34,10 @@ import jakarta.inject.Singleton;
 @IfBuildProperty(name = "ddd4j.monitor.enabled", stringValue = "true", enableIfMissing = true)
 public class Ddd4jMonitorCdiProducer {
 
+    /** 供容器实例化 Ddd4jMonitorCdiProducer。 */
+    public Ddd4jMonitorCdiProducer() {
+    }
+
     /**
      * 暴露主仓统一配置模型 {@link BaseMonitorProperties}（业务侧可注入后按需修改）。
      *

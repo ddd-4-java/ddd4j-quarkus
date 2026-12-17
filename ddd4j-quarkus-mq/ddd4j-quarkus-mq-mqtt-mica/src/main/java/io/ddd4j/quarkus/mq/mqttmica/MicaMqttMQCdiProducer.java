@@ -25,6 +25,10 @@ import jakarta.inject.Singleton;
 @ApplicationScoped
 public class MicaMqttMQCdiProducer {
 
+    /** 构造 MicaMqttMQCdiProducer 实例。 */
+    public MicaMqttMQCdiProducer() {
+    }
+
     /**
      * 产出 {@link MicaMqttProperties} 默认 Bean。
      *

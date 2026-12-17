@@ -25,6 +25,10 @@ import jakarta.inject.Singleton;
 @ApplicationScoped
 public class KafkaMQCdiProducer {
 
+    /** 构造 KafkaMQCdiProducer 实例。 */
+    public KafkaMQCdiProducer() {
+    }
+
     /**
      * 产出 {@link KafkaMQProperties} 默认 Bean。
      *

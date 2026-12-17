@@ -28,6 +28,10 @@ import java.util.Objects;
  */
 public class Order extends AggregateRoot<Long> {
 
+    /** 构造 Order 实例。 */
+    public Order() {
+    }
+
     /**
      * 订单 ID（持久化后回填）
      */

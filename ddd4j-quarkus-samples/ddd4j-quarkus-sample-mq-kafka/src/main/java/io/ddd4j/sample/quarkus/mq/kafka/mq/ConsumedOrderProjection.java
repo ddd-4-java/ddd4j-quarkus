@@ -12,6 +12,10 @@ import java.util.concurrent.ConcurrentHashMap;
  */
 @ApplicationScoped
 public class ConsumedOrderProjection {
+
+    /** 构造 ConsumedOrderProjection 实例。 */
+    public ConsumedOrderProjection() {
+    }
     private final Map<String, OrderCreatedEvent> orders = new ConcurrentHashMap<>();
 
     /**

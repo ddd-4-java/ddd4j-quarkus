@@ -25,6 +25,10 @@ import jakarta.inject.Singleton;
 @ApplicationScoped
 public class TdmqMQCdiProducer {
 
+    /** 构造 TdmqMQCdiProducer 实例。 */
+    public TdmqMQCdiProducer() {
+    }
+
     /**
      * 产出 {@link TdmqProperties} 默认 Bean。
      *

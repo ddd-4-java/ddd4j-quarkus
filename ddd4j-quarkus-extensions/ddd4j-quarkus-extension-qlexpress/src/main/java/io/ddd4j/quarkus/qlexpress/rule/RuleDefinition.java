@@ -273,6 +273,10 @@ public class RuleDefinition implements Serializable {
      */
     public static class Builder {
 
+        /** 构造 Builder 实例。 */
+        public Builder() {
+        }
+
         private String id;
         private String code;
         private String name;

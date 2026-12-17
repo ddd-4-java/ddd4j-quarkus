@@ -20,6 +20,10 @@ import java.util.Map;
  */
 public class TdmqQuarkusTestResource extends AbstractTestContainerFixture {
 
+    /** 供容器实例化 TdmqQuarkusTestResource。 */
+    public TdmqQuarkusTestResource() {
+    }
+
     // 测试镜像来源: https://testcontainers.com/modules/pulsar/
     // 已钉版 3.2.0（本任务前即为固定标签）；本任务改用官方第一方容器 PulsarContainer
     // 替代 GenericContainer（PulsarContainer 内部即以 standalone 启动并探活 broker，

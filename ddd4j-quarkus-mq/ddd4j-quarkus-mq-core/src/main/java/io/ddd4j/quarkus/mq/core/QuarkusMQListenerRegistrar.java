@@ -63,6 +63,10 @@ import java.util.Optional;
 @RegisterForReflection(methods = true)
 public class QuarkusMQListenerRegistrar {
 
+    /** 构造 QuarkusMQListenerRegistrar 实例。 */
+    public QuarkusMQListenerRegistrar() {
+    }
+
     private static final Logger log = Logger.getLogger(QuarkusMQListenerRegistrar.class);
 
     @Inject

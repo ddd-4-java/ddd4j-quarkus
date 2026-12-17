@@ -26,6 +26,10 @@ import org.eclipse.microprofile.config.ConfigProvider;
 @ApplicationScoped
 public class Ddd4jMQCdiProducer {
 
+    /** 供容器实例化 Ddd4jMQCdiProducer。 */
+    public Ddd4jMQCdiProducer() {
+    }
+
     /**
      * 从 MicroProfile Config 构建 MQ 配置。
      *

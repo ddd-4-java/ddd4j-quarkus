@@ -15,6 +15,10 @@ import java.util.Objects;
  */
 public class FileUploadListConstraintValidator implements ConstraintValidator<ValidFileUpload, List<FileUpload>> {
 
+    /** 构造 FileUploadListConstraintValidator 实例。 */
+    public FileUploadListConstraintValidator() {
+    }
+
     @Inject
     QuarkusFileValidator fileValidator;
 

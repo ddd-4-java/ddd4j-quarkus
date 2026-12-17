@@ -39,6 +39,10 @@ import java.util.function.BooleanSupplier;
  */
 public abstract class AbstractMqQuarkusIntegrationTest<P extends MQProperties> {
 
+    /** 构造 AbstractMqQuarkusIntegrationTest 实例。 */
+    public AbstractMqQuarkusIntegrationTest() {
+    }
+
     /**
      * 统一业务事件 topic/tag（对齐 sample 的 OrderCreatedEvent 模式）。
      */
@@ -344,6 +348,10 @@ public abstract class AbstractMqQuarkusIntegrationTest<P extends MQProperties> {
      * 由测试在 init 时以 {@link MQListener#of} 注册）。收到匹配事件后放开 latch。
      */
     public static class OrderCreatedListener {
+
+        /** 构造 OrderCreatedListener 实例。 */
+        public OrderCreatedListener() {
+        }
 
         private final CountDownLatch latch = new CountDownLatch(1);
         private volatile OrderCreatedEvent received;

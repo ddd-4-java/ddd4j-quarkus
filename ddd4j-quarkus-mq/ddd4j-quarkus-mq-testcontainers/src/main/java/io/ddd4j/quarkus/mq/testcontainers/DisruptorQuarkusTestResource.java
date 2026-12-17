@@ -16,6 +16,10 @@ import java.util.Map;
  */
 public class DisruptorQuarkusTestResource extends AbstractTestContainerFixture {
 
+    /** 供容器实例化 DisruptorQuarkusTestResource。 */
+    public DisruptorQuarkusTestResource() {
+    }
+
     @Override
     protected GenericContainer<?> container() {
         return null;

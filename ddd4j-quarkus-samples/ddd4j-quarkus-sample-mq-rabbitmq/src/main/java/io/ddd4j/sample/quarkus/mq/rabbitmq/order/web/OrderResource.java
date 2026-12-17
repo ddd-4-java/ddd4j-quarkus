@@ -240,6 +240,7 @@ public class OrderResource {
         }
 
         /**
+         * 获取订单编号。
          * @return 订单编号
          */
         @JsonProperty("orderNo")
@@ -248,6 +249,7 @@ public class OrderResource {
         }
 
         /**
+         * 获取买家标识。
          * @return 买家标识
          */
         @JsonProperty("buyerId")
@@ -256,6 +258,7 @@ public class OrderResource {
         }
 
         /**
+         * 获取买家姓名。
          * @return 买家姓名
          */
         @JsonProperty("buyerName")
@@ -368,6 +371,10 @@ public class OrderResource {
      */
     @SuppressWarnings("unused")
     public static final class MqConstants {
+
+        /** 构造 MqConstants 实例。 */
+        public MqConstants() {
+        }
         /**
          * 主题。
          */

@@ -32,6 +32,10 @@ import org.slf4j.LoggerFactory;
 @Provider
 public class DubboExceptionMapper implements ExceptionMapper<RpcException> {
 
+    /** 供容器实例化 DubboExceptionMapper。 */
+    public DubboExceptionMapper() {
+    }
+
     private static final Logger log = LoggerFactory.getLogger(DubboExceptionMapper.class);
 
     @Override

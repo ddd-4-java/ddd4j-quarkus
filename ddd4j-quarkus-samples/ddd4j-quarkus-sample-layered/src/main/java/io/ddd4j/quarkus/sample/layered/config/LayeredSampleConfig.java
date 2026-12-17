@@ -36,6 +36,10 @@ import java.util.concurrent.ConcurrentHashMap;
 @ApplicationScoped
 public class LayeredSampleConfig {
 
+    /** 构造 LayeredSampleConfig 实例。 */
+    public LayeredSampleConfig() {
+    }
+
     /**
      * 装配订单仓储（内存实现）。
      *

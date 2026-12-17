@@ -33,6 +33,10 @@ import java.util.concurrent.TimeUnit;
  */
 public class Ddd4jQuarkusTestContainersExtension implements ExecutionCondition {
 
+    /** 构造 Ddd4jQuarkusTestContainersExtension 实例。 */
+    public Ddd4jQuarkusTestContainersExtension() {
+    }
+
     private static final String DISABLE_REASON = "Docker daemon not reachable";
 
     /**

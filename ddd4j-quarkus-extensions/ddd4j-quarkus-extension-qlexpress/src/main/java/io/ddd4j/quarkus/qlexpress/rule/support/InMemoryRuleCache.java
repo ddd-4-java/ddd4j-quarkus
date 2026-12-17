@@ -14,6 +14,10 @@ import java.util.concurrent.ConcurrentHashMap;
  */
 public final class InMemoryRuleCache implements RuleCache {
 
+    /** 构造 InMemoryRuleCache 实例。 */
+    public InMemoryRuleCache() {
+    }
+
     private final ConcurrentHashMap<String, RuleDefinition> cache = new ConcurrentHashMap<>();
 
     @Override

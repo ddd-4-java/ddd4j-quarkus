@@ -22,6 +22,10 @@ import java.util.Objects;
 @ApplicationScoped
 public class OrderApplicationService {
 
+    /** 构造 OrderApplicationService 实例。 */
+    public OrderApplicationService() {
+    }
+
     /**
      * 创建订单并发布 OrderCreatedEvent。
      *

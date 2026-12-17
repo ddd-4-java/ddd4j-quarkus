@@ -20,6 +20,10 @@ import org.eclipse.microprofile.health.Readiness;
 @ApplicationScoped
 public class Ddd4jQuarkusWebHealthCheck implements HealthCheck {
 
+    /** 构造 Ddd4jQuarkusWebHealthCheck 实例。 */
+    public Ddd4jQuarkusWebHealthCheck() {
+    }
+
     private static final String NAME = "ddd4j-quarkus-web";
 
     @Override

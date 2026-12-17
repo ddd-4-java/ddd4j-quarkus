@@ -34,6 +34,10 @@ import jakarta.inject.Singleton;
 @ApplicationScoped
 public class Ddd4jSecurityQuarkusConfig {
 
+    /** 构造 Ddd4jSecurityQuarkusConfig 实例。 */
+    public Ddd4jSecurityQuarkusConfig() {
+    }
+
     /**
      * @deprecated use {@code ddd4j-quarkus-auth-satoken} module
      * @return 注册到 SubjectKit 的当前身份提供者

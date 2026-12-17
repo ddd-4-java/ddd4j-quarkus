@@ -21,6 +21,10 @@ import java.io.Serializable;
  */
 public class AutoIncrementIdStrategy implements IdGenerationStrategy<Long> {
 
+    /** 构造 AutoIncrementIdStrategy 实例。 */
+    public AutoIncrementIdStrategy() {
+    }
+
     @Override
     public Long generate() {
         // 返回 null 表示由数据库自增列填充

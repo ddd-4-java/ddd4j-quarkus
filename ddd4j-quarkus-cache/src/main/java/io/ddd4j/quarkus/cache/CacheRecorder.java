@@ -20,6 +20,10 @@ import io.quarkus.runtime.annotations.Recorder;
 @Recorder
 public class CacheRecorder {
 
+    /** 构造 CacheRecorder 实例。 */
+    public CacheRecorder() {
+    }
+
     /**
      * Configure the default local cache implementation used by {@link CacheKit}.
      *

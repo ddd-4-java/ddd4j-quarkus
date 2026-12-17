@@ -24,6 +24,10 @@ import jakarta.inject.Singleton;
 @IfBuildProperty(name = "ddd4j.akka.enabled", stringValue = "true", enableIfMissing = true)
 public class AkkaCdiProducer {
 
+    /** 供容器实例化 AkkaCdiProducer。 */
+    public AkkaCdiProducer() {
+    }
+
     /**
      * 装配 ActorSystem。
      *

@@ -12,6 +12,10 @@ import org.jboss.resteasy.reactive.multipart.FileUpload;
  */
 public class FileUploadConstraintValidator implements ConstraintValidator<ValidFileUpload, FileUpload> {
 
+    /** 构造 FileUploadConstraintValidator 实例。 */
+    public FileUploadConstraintValidator() {
+    }
+
     @Inject
     QuarkusFileValidator fileValidator;
 

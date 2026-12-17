@@ -18,6 +18,10 @@ import jakarta.inject.Singleton;
 @IfBuildProperty(name = "ddd4j.qrcode.enabled", stringValue = "true", enableIfMissing = true)
 public class QrCodeProducer {
 
+    /** 供容器实例化 QrCodeProducer。 */
+    public QrCodeProducer() {
+    }
+
     /**
      * 二维码编码服务。
      * @param config  配置

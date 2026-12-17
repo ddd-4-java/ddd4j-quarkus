@@ -24,6 +24,10 @@ import org.apache.shiro.subject.Subject;
 @ApplicationScoped
 public class SampleShiroRuntime {
 
+    /** 构造 SampleShiroRuntime 实例。 */
+    public SampleShiroRuntime() {
+    }
+
     private final Map<String, String> demoAccounts = Map.of(
             "alice", UUID.randomUUID().toString(),
             "bob", UUID.randomUUID().toString());

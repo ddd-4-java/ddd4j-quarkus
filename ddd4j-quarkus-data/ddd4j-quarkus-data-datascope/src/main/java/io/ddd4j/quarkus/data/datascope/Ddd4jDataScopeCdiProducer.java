@@ -14,6 +14,10 @@ import jakarta.enterprise.inject.Produces;
  */
 public class Ddd4jDataScopeCdiProducer {
 
+    /** 供容器实例化 Ddd4jDataScopeCdiProducer。 */
+    public Ddd4jDataScopeCdiProducer() {
+    }
+
     /**
      * 数据作用域Provider。
      * @return 数据作用域Provider

@@ -35,6 +35,10 @@ import org.jboss.logging.Logger;
 @ApplicationScoped
 public class JpaRepositoryRegistrar {
 
+    /** 构造 JpaRepositoryRegistrar 实例。 */
+    public JpaRepositoryRegistrar() {
+    }
+
     private static final Logger LOG = Logger.getLogger(JpaRepositoryRegistrar.class);
 
     @Inject

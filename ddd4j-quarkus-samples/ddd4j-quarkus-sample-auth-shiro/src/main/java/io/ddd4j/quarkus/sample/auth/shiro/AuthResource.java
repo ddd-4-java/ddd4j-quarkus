@@ -30,6 +30,10 @@ import java.util.Objects;
 @Produces(MediaType.APPLICATION_JSON)
 public class AuthResource {
 
+    /** 构造 AuthResource 实例。 */
+    public AuthResource() {
+    }
+
     @Inject
     SampleShiroRuntime runtime;
 

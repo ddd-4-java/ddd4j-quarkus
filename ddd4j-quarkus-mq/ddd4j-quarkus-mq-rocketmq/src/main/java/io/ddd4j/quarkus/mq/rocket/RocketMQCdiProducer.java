@@ -23,6 +23,10 @@ import jakarta.inject.Singleton;
 @ApplicationScoped
 public class RocketMQCdiProducer {
 
+    /** 构造 RocketMQCdiProducer 实例。 */
+    public RocketMQCdiProducer() {
+    }
+
     /**
      * 产出 {@link RocketMQProperties} 默认 Bean。
      *

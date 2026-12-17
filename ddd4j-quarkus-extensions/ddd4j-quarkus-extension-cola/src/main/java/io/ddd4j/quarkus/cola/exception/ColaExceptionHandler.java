@@ -27,6 +27,10 @@ import org.slf4j.LoggerFactory;
 @Provider
 public class ColaExceptionHandler implements ExceptionMapper<BizException> {
 
+    /** 供容器实例化 ColaExceptionHandler。 */
+    public ColaExceptionHandler() {
+    }
+
     private static final Logger log = LoggerFactory.getLogger(ColaExceptionHandler.class);
 
     /**

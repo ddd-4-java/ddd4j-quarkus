@@ -31,6 +31,10 @@ import org.apache.dubbo.config.RegistryConfig;
 @IfBuildProperty(name = "ddd4j.dubbo.enabled", stringValue = "true", enableIfMissing = true)
 public class DubboCdiProducer {
 
+    /** 供容器实例化 DubboCdiProducer。 */
+    public DubboCdiProducer() {
+    }
+
     /**
      * Dubbo 应用配置（{@code ddd4j.dubbo.application.name}）。
      *

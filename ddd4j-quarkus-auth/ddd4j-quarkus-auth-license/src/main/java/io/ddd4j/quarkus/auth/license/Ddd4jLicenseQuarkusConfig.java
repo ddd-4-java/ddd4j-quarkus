@@ -26,6 +26,10 @@ import java.util.Optional;
 @IfBuildProperty(name = "license.enabled", stringValue = "true")
 public class Ddd4jLicenseQuarkusConfig {
 
+    /** 构造 Ddd4jLicenseQuarkusConfig 实例。 */
+    public Ddd4jLicenseQuarkusConfig() {
+    }
+
     private LicenseVerify created;
 
     @ConfigProperty(name = "license.subject")

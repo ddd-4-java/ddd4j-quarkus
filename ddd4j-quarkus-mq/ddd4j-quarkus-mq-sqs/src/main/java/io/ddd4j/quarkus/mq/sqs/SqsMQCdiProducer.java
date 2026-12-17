@@ -25,6 +25,10 @@ import jakarta.inject.Singleton;
 @ApplicationScoped
 public class SqsMQCdiProducer {
 
+    /** 构造 SqsMQCdiProducer 实例。 */
+    public SqsMQCdiProducer() {
+    }
+
     /**
      * 产出 {@link SqsProperties} 默认 Bean。
      *

@@ -25,6 +25,10 @@ import java.util.Map;
  */
 public class RepositoryUtil {
 
+    /** 构造 RepositoryUtil 实例。 */
+    public RepositoryUtil() {
+    }
+
     /**
      * 将形如 {@code +field}、{@code -field} 或 {@code field} 的排序列表转为 Panache {@link Sort}。
      *

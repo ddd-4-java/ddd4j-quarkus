@@ -47,6 +47,10 @@ import java.util.Map;
 @IdClass(TenantAwareId.class)
 public abstract class TenantAwareEntity extends TenantAwareEntityBase {
 
+    /** 构造 TenantAwareEntity 实例。 */
+    public TenantAwareEntity() {
+    }
+
     private static final Logger logger = Logger.getLogger(TenantAwareEntity.class);
 
     /**

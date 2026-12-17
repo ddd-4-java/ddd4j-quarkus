@@ -23,6 +23,10 @@ import jakarta.inject.Singleton;
 @ApplicationScoped
 public class RabbitMQCdiProducer {
 
+    /** 构造 RabbitMQCdiProducer 实例。 */
+    public RabbitMQCdiProducer() {
+    }
+
     /**
      * 产出 {@link RabbitMQProperties} 默认 Bean。
      *

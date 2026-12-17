@@ -29,6 +29,10 @@ import java.util.Map;
 @ApplicationScoped
 public class Ddd4jShiroQuarkusConfig {
 
+    /** 构造 Ddd4jShiroQuarkusConfig 实例。 */
+    public Ddd4jShiroQuarkusConfig() {
+    }
+
     /**
      * 主题Provider。
      * @return 主题Provider
@@ -47,6 +51,10 @@ public class Ddd4jShiroQuarkusConfig {
     @Provider
     @Singleton
     public static class ShiroAuthenticationExceptionMapper implements ExceptionMapper<AuthenticationException> {
+
+        /** 供容器实例化 ShiroAuthenticationExceptionMapper。 */
+        public ShiroAuthenticationExceptionMapper() {
+        }
         @Override
         public Response toResponse(AuthenticationException ex) {
             return Response.status(Response.Status.UNAUTHORIZED)
@@ -61,6 +69,10 @@ public class Ddd4jShiroQuarkusConfig {
     @Provider
     @Singleton
     public static class ShiroAuthorizationExceptionMapper implements ExceptionMapper<AuthorizationException> {
+
+        /** 供容器实例化 ShiroAuthorizationExceptionMapper。 */
+        public ShiroAuthorizationExceptionMapper() {
+        }
         @Override
         public Response toResponse(AuthorizationException ex) {
             return Response.status(Response.Status.FORBIDDEN)

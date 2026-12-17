@@ -42,6 +42,10 @@ import java.util.Objects;
 @IfBuildProperty(name = "ddd4j.qlexpress.enabled", stringValue = "true", enableIfMissing = true)
 public class QLExpressCdiProducer {
 
+    /** 供容器实例化 QLExpressCdiProducer。 */
+    public QLExpressCdiProducer() {
+    }
+
     /**
      * 规则缓存默认过期时间（秒），本地缓存兜底值。
      */

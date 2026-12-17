@@ -16,6 +16,10 @@ import java.util.List;
 @ApplicationScoped
 public class QuarkusFileValidationProducer {
 
+    /** 供容器实例化 QuarkusFileValidationProducer。 */
+    public QuarkusFileValidationProducer() {
+    }
+
     /**
      * 文件校验服务。
      * @param providers  参数

@@ -54,6 +54,7 @@ public final class OrderQuery {
     }
 
     /**
+     * 获取订单编号。
      * @return 订单编号
      */
     @JsonProperty("orderNo")
@@ -62,6 +63,7 @@ public final class OrderQuery {
     }
 
     /**
+     * 获取买家标识。
      * @return 买家标识
      */
     @JsonProperty("buyerId")
@@ -70,6 +72,7 @@ public final class OrderQuery {
     }
 
     /**
+     * 获取订单状态。
      * @return 订单状态
      */
     @JsonProperty("status")

@@ -12,7 +12,12 @@ import jakarta.ws.rs.core.MediaType;
 @Path("/hello")
 public class SampleResource {
 
+    /** 供容器实例化 SampleResource。 */
+    public SampleResource() {
+    }
+
     /**
+     * 获取统一响应。
      * @return 统一响应
      */
     @GET

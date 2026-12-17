@@ -34,6 +34,10 @@ import java.util.Map;
 @ApplicationScoped
 public class Ddd4jSaTokenQuarkusConfig {
 
+    /** 构造 Ddd4jSaTokenQuarkusConfig 实例。 */
+    public Ddd4jSaTokenQuarkusConfig() {
+    }
+
     /**
      * 启动时注册 ddd4j Sa-Token 扩展注解处理器。
      */
@@ -80,6 +84,10 @@ public class Ddd4jSaTokenQuarkusConfig {
     @Provider
     @Singleton
     public static class SaTokenExceptionMapper implements ExceptionMapper<SaTokenException> {
+
+        /** 供容器实例化 SaTokenExceptionMapper。 */
+        public SaTokenExceptionMapper() {
+        }
 
         @Override
         public Response toResponse(SaTokenException ex) {

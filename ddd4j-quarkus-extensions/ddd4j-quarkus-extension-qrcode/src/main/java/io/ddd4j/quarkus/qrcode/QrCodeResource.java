@@ -34,6 +34,10 @@ import java.nio.file.Files;
 @IfBuildProperty(name = "ddd4j.qrcode.web.enabled", stringValue = "true")
 public class QrCodeResource {
 
+    /** 供容器实例化 QrCodeResource。 */
+    public QrCodeResource() {
+    }
+
     @Inject
     QrCodeService service;
 
@@ -88,6 +92,10 @@ public class QrCodeResource {
      */
     @Data
     public static class RenderRequest {
+
+        /** 构造 RenderRequest 实例。 */
+        public RenderRequest() {
+        }
 
         private String correlationId;
         private String content;

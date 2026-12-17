@@ -55,6 +55,10 @@ import java.util.function.Function;
 @RegisterForReflection(methods = true)
 public class EntityIdRegistryInitializer {
 
+    /** 供容器实例化 EntityIdRegistryInitializer。 */
+    public EntityIdRegistryInitializer() {
+    }
+
     private static final Logger LOG = Logger.getLogger(EntityIdRegistryInitializer.class);
 
     @Inject

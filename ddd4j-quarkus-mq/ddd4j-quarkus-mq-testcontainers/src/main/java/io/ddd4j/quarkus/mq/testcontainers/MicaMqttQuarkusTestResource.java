@@ -19,6 +19,10 @@ import java.util.Map;
  */
 public class MicaMqttQuarkusTestResource extends AbstractTestContainerFixture {
 
+    /** 供容器实例化 MicaMqttQuarkusTestResource。 */
+    public MicaMqttQuarkusTestResource() {
+    }
+
     // 测试镜像来源: https://testcontainers.com/modules/mosquitto/
     // 钉版 2.0.22（原浮动标签 2.0；该模块为社区实现且无 Java 支持，故保留 GenericContainer；
     // 2.0.22 与浮动标签 2.0 同 digest，均经 Docker Hub tags API 核对）

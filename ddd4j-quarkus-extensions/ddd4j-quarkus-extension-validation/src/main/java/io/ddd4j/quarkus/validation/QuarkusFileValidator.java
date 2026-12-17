@@ -15,6 +15,10 @@ import java.util.Objects;
 @ApplicationScoped
 public class QuarkusFileValidator {
 
+    /** 构造 QuarkusFileValidator 实例。 */
+    public QuarkusFileValidator() {
+    }
+
     @Inject
     FileValidationService validationService;
 

@@ -52,6 +52,10 @@ import java.time.format.DateTimeFormatter;
 @IfBuildProperty(name = "ddd4j.jackson.enabled", stringValue = "true", enableIfMissing = true)
 public class DefaultJacksonObjectMapperCustomizer implements ObjectMapperCustomizer {
 
+    /** 构造 DefaultJacksonObjectMapperCustomizer 实例。 */
+    public DefaultJacksonObjectMapperCustomizer() {
+    }
+
     @Override
     public void customize(ObjectMapper objectMapper) {
         var config = ConfigProvider.getConfig();

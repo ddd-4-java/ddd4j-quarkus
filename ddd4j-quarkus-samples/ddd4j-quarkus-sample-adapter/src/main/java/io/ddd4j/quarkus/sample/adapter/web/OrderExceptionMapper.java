@@ -25,6 +25,10 @@ import org.jboss.logging.Logger;
 @Provider
 public class OrderExceptionMapper implements ExceptionMapper<IllegalArgumentException> {
 
+    /** 构造 OrderExceptionMapper 实例。 */
+    public OrderExceptionMapper() {
+    }
+
     private static final Logger log = Logger.getLogger(OrderExceptionMapper.class);
 
     @Override

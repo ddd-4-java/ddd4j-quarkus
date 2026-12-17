@@ -30,6 +30,10 @@ import java.util.concurrent.TimeoutException;
 @ApplicationScoped
 public class RabbitMqConfig {
 
+    /** 构造 RabbitMqConfig 实例。 */
+    public RabbitMqConfig() {
+    }
+
     /**
      * 显式保留客户端供启动注册器发现；原生连接由 CDI disposer 回收。
      */

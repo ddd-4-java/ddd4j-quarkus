@@ -35,6 +35,10 @@ import org.jboss.logging.Logger;
 @ApplicationScoped
 public class Ddd4jJwtQuarkusConfig {
 
+    /** 构造 Ddd4jJwtQuarkusConfig 实例。 */
+    public Ddd4jJwtQuarkusConfig() {
+    }
+
     private static final Logger logger = Logger.getLogger(Ddd4jJwtQuarkusConfig.class);
 
     /**

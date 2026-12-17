@@ -25,6 +25,10 @@ import jakarta.inject.Singleton;
 @ApplicationScoped
 public class PulsarMQCdiProducer {
 
+    /** 构造 PulsarMQCdiProducer 实例。 */
+    public PulsarMQCdiProducer() {
+    }
+
     /**
      * 产出 {@link PulsarProperties} 默认 Bean。
      *

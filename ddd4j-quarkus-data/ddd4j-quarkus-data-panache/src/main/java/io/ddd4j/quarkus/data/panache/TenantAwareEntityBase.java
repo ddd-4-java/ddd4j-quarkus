@@ -72,6 +72,10 @@ import java.util.Map;
 @MappedSuperclass
 public abstract class TenantAwareEntityBase extends PanacheEntityBase {
 
+    /** 构造 TenantAwareEntityBase 实例。 */
+    public TenantAwareEntityBase() {
+    }
+
     private static final Logger logger = Logger.getLogger(TenantAwareEntityBase.class);
 
     /**

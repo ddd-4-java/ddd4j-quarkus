@@ -14,6 +14,10 @@ import java.util.Map;
  */
 public class RabbitMqQuarkusTestResource extends AbstractTestContainerFixture {
 
+    /** 供容器实例化 RabbitMqQuarkusTestResource。 */
+    public RabbitMqQuarkusTestResource() {
+    }
+
     // 测试镜像来源: https://testcontainers.com/modules/rabbitmq/
     // 钉版 3.13.7-management-alpine（原浮动标签 3.13-management-alpine；3.13 线最高补丁即
     // 3.13.7，经 Docker Hub tags API 核对，与 javalin 仓既有钉版值一致）

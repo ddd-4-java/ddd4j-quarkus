@@ -28,6 +28,10 @@ import io.quarkus.deployment.annotations.Record;
  */
 public class Ddd4jCacheBuildItemProducer {
 
+    /** 供容器实例化 Ddd4jCacheBuildItemProducer。 */
+    public Ddd4jCacheBuildItemProducer() {
+    }
+
     /**
      * Expose {@link Ddd4jCacheConfig} as an application-scoped CDI bean.
      *

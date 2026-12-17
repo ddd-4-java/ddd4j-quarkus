@@ -22,6 +22,10 @@ import java.util.Objects;
  */
 public abstract class AbstractTestContainerFixture {
 
+    /** 构造 AbstractTestContainerFixture 实例。 */
+    public AbstractTestContainerFixture() {
+    }
+
     private GenericContainer<?> runningContainer;
     private Map<String, String> runningProperties;
 

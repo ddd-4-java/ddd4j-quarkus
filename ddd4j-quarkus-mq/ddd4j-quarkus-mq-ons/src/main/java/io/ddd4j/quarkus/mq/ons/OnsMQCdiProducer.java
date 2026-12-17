@@ -25,6 +25,10 @@ import jakarta.inject.Singleton;
 @ApplicationScoped
 public class OnsMQCdiProducer {
 
+    /** 构造 OnsMQCdiProducer 实例。 */
+    public OnsMQCdiProducer() {
+    }
+
     /**
      * 产出 {@link OnsProperties} 默认 Bean。
      *

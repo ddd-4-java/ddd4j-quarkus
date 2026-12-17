@@ -25,6 +25,10 @@ import jakarta.inject.Singleton;
 @ApplicationScoped
 public class DisruptorMQCdiProducer {
 
+    /** 构造 DisruptorMQCdiProducer 实例。 */
+    public DisruptorMQCdiProducer() {
+    }
+
     /**
      * 产出 {@link DisruptorMQProperties} 默认 Bean。
      *

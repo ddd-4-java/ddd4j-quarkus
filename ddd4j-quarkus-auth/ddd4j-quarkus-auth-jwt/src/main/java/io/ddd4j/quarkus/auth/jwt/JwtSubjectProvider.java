@@ -23,6 +23,10 @@ import org.jboss.logging.Logger;
  */
 public class JwtSubjectProvider implements SubjectProvider {
 
+    /** 供容器实例化 JwtSubjectProvider。 */
+    public JwtSubjectProvider() {
+    }
+
     private static final Logger logger = Logger.getLogger(JwtSubjectProvider.class);
 
     @Override

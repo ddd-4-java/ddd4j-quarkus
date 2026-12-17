@@ -24,6 +24,10 @@ import jakarta.inject.Singleton;
 @IfBuildProperty(name = "ddd4j.excel.enabled", stringValue = "true", enableIfMissing = true)
 public class Ddd4jExcelCdiProducer {
 
+    /** 供容器实例化 Ddd4jExcelCdiProducer。 */
+    public Ddd4jExcelCdiProducer() {
+    }
+
     /**
      * Web Excel 工具单例（业务侧直接注入使用）。
      *

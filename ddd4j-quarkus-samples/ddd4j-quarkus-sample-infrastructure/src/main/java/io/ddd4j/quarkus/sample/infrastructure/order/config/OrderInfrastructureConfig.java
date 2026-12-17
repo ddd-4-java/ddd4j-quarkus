@@ -27,6 +27,10 @@ import org.jboss.logging.Logger;
 @ApplicationScoped
 public class OrderInfrastructureConfig {
 
+    /** 构造 OrderInfrastructureConfig 实例。 */
+    public OrderInfrastructureConfig() {
+    }
+
     private static final Logger log = Logger.getLogger(OrderInfrastructureConfig.class);
 
     /**

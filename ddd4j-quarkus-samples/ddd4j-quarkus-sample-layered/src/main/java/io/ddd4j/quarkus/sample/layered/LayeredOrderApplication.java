@@ -29,6 +29,10 @@ import io.quarkus.runtime.annotations.QuarkusMain;
 @QuarkusMain
 public class LayeredOrderApplication {
 
+    /** 构造 LayeredOrderApplication 实例。 */
+    public LayeredOrderApplication() {
+    }
+
     /**
      * Quarkus 启动入口。
      *
