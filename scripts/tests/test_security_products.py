@@ -46,3 +46,25 @@ class ProductTest(unittest.TestCase):
         self.assertFalse(applicable("5.0.5"))
         self.assertFalse(applicable("7.0.12", "Other vulnerability"))
         self.assertTrue(applicable("7.0.12"))
+
+    def test_isolate_parent_pom_report_before_final_scan(self):
+        import tempfile
+        import xml.etree.ElementTree as ET
+        with tempfile.TemporaryDirectory() as tmp:
+            directory = Path(tmp)
+            raw = directory / "odc-raw/dependency-check-report.json"
+            output = directory / "mapping.xml"
+            generated = directory / "dependency-check/dependency-check-report.json"
+            inventory = directory / "inputs.json"
+            inventory.write_text(json.dumps({"a": dict(type="jar", sha256="a" * 64)}))
+            report = json.dumps(dict(dependencies=[dict(sha256="a" * 64)]))
+            command = [sys.executable, "-c",
+                       "from pathlib import Path; f=Path(" + repr(str(generated)) +
+                       "); f.parent.mkdir(); f.write_text(" + repr(report) + ")"]
+            with patch.multiple(products, RAW=raw, OUTPUT=output, INVENTORY=inventory):
+                products.prepare_mapping(command)
+                self.assertEqual(report, raw.read_text())
+                self.assertFalse(generated.parent.exists())
+                self.assertTrue(ET.parse(output).getroot().tag.endswith("suppressions"))
+                with self.assertRaisesRegex(ValueError, "Stale"):
+                    products.prepare_mapping(command)

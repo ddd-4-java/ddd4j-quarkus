@@ -110,7 +110,7 @@ else
   final = Shellwords.split(commands.last)
   mapping = '-DsuppressionFile=$GITHUB_WORKSPACE/target/odc-product-mapping.xml'
   assert(final.delete(mapping) && final.none? { |word| word.include?('suppression') }, 'reviewed mappings only')
-  assert(raw == final.map { |word| word.sub('target/dependency-check', 'target/odc-raw') }, 'same raw scan')
+  assert(raw == final, 'same raw scan')
   assert(commands.size == 4, 'expected install, two SBOMs and aggregate scan')
   commands.each do |goal|
     assert(Shellwords.split(goal).first == (four ? './mvnw-quarkus' : './mvnw'), 'wrong Maven entrypoint')
