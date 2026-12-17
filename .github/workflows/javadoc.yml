@@ -17,6 +17,8 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
       - uses: actions/setup-java@de7274f081f381c8f8158605e0321c36c376e2e6 # v6.0.1
         with:
           distribution: temurin
@@ -24,7 +26,7 @@ jobs:
       - name: Configure Maven and verify ddd4j snapshot
         uses: ./.github/actions/configure-maven
         with:
-          maven-settings-xml: ${{ secrets.MAVEN_SETTINGS_XML }}
+          maven-settings-xml: ${{ github.repository == 'ddd-4-java/ddd4j-quarkus' && github.ref_protected && github.ref == 'refs/heads/feature/3.3.x' && (github.event_name == 'push' || github.event_name == 'workflow_dispatch') && secrets.MAVEN_SETTINGS_XML || '' }}
       - name: Build strict Javadoc artifacts
         run: ./mvnw -B -U -Dmaven.repo.local="$DDD4J_QUARKUS_CI_REPO" -DskipTests clean compile javadoc:jar
       - name: Verify Javadoc archives

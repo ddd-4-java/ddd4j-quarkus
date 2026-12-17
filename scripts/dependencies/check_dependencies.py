@@ -44,6 +44,8 @@ def runtime_config(root):
 
 def maven_command(root):
     """优先使用目标分支 Wrapper；历史分支使用 CI 校验下载的 Maven。"""
+    if (root / 'mvnw-quarkus').is_file():
+        return ['bash', './mvnw-quarkus']
     return ['bash', './mvnw'] if (root / 'mvnw').is_file() else ['mvn']
 
 
@@ -135,8 +137,8 @@ def scan_command(policy, output):
     """扫描所有解析依赖；升级排除规则不得成为漏洞抑制规则。"""
     return [CHECK, '-DfailBuildOnCVSS=' + str(policy['cvss_threshold']), '-DfailOnError=true',
             '-DskipTestScope=false', '-DskipProvidedScope=false', '-DossindexAnalyzerEnabled=false',
-            '-Ddependency-check.skip=false', '-Dformats=HTML,JSON', '-DoutputDirectory=' + str(output),
-            '-DnvdApiKeyEnvironmentVariable=NVD_API_KEY', '-DdataDirectory=' + str(Path.home() / '.cache/dependency-check')]
+            '-Ddependency-check.skip=false', '-Dformats=HTML,JSON', '-Dodc.outputDirectory=' + str(output),
+            '-DdataDirectory=' + str(Path.home() / '.cache/dependency-check')]
 
 
 def protected_properties(root, policy):
@@ -339,7 +341,7 @@ def main():
         print(stage + ': ' + ('通过' if code == 0 else '失败（见日志）'), flush=True)
         return code == 0
 
-    build = ['install', '-DskipTests=false', '-Dmaven.test.skip=false', '-Dsurefire.skip=false', '-Denforcer.skip=true', '-Ddependency-check.skip=true']
+    build = ['install', '-DskipTests=false', '-Dmaven.test.skip=false', '-Dsurefire.skip=false', '-Ddependency-check.skip=true']
     run('baseline-build', build)
     run('baseline-scan', scan_command(policy, reports / 'baseline'))
     before = declared_versions(root)
