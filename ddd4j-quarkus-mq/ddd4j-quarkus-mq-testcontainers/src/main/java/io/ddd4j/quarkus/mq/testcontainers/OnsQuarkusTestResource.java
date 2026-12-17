@@ -10,9 +10,9 @@ import java.util.Map;
 /**
  * Aliyun ONS testcontainers fixture for Quarkus tests.
  *
- * <p>ONS 客户端协议基于 RocketMQ，因此复用 {@code apache/rocketmq:5.3.2} 镜像
- * （namesrv 9876，仅 namesrv 不起 broker——ONS 商业协议无本地 round-trip 能力），
- * 以本地 RocketMQ 充当 ONS 协议端点。
+ * <p>保留旧测试的名称服务配置，使用 {@code apache/rocketmq:5.3.2} 镜像，仅启动 namesrv。
+ * 该端口不提供 ONS gRPC 服务。订单收发验证使用 {@link RocketMqQuarkusTestResource}
+ * 和 ONS 模块内的测试端点。
  * 暴露属性：{@code ddd4j.mq.ons.endpoint}（namesrv 地址 {@code host:9876}）。
  *
  * @author <a href="https://github.com/partme-ai">PartMe.AI</a>

@@ -17,7 +17,7 @@
     <dependencies>
         <!-- ddd4j-ddd-cola（2.0.x 上游）已在主仓 3.0.x 移除；本模块源码仅用
              com.alibaba.cola 组件 + io.ddd4j:ddd4j-core 契约，自包含。 -->
-        <!-- For ddd4j-core: 统一响应模型（ApiRestResponse / ApiCode） -->
+        <!-- For ddd4j-core: 统一响应模型（R / ApiCode） -->
         <dependency>
             <groupId>io.ddd4j</groupId>
             <artifactId>ddd4j-core</artifactId>
@@ -60,6 +60,12 @@
         <dependency>
             <groupId>jakarta.ws.rs</groupId>
             <artifactId>jakarta.ws.rs-api</artifactId>
+        </dependency>
+        <!-- 仅在测试中启动 REST 宿主，验证异常映射与 JSON 响应。 -->
+        <dependency>
+            <groupId>io.quarkus</groupId>
+            <artifactId>quarkus-rest-jackson</artifactId>
+            <scope>test</scope>
         </dependency>
     </dependencies>
 </project>

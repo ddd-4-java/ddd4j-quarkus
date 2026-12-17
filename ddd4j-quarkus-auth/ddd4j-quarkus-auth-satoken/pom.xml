@@ -62,11 +62,18 @@
         <dependency>
             <groupId>cn.dev33</groupId>
             <artifactId>sa-token-redisson</artifactId>
+            <version>${sa-token.version}</version>
             <scope>test</scope>
         </dependency>
         <dependency>
             <groupId>cn.dev33</groupId>
             <artifactId>sa-token-jackson</artifactId>
+            <scope>test</scope>
+        </dependency>
+        <dependency>
+            <groupId>io.ddd4j.quarkus</groupId>
+            <artifactId>ddd4j-quarkus-data-datascope</artifactId>
+            <version>${revision}</version>
             <scope>test</scope>
         </dependency>
     </dependencies>

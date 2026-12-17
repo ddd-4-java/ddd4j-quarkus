@@ -126,7 +126,7 @@ public void deleteUser(Long id) { ... }
 ## Reference
 
 - sa-token documentation: https://sa-token.dev33.cn/
-- ddd4j-quarkus-auth-satoken sample: `ddd4j-quarkus-samples/ddd4j-quarkus-sample-auth-satoken/`
+- ddd4j-quarkus-auth-satoken sample: `ddd4j-quarkus-samples/ddd4j-quarkus-sample-satoken/` (use `-Pauth-lite` for the standalone session demo)
 - Issue tracker: https://github.com/ddd-4-java/ddd4j-quarkus/issues
 
 ## Support

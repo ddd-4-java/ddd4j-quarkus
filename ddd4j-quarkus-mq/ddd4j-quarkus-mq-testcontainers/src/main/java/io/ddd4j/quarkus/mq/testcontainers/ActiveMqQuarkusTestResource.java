@@ -36,6 +36,10 @@ public class ActiveMqQuarkusTestResource extends AbstractTestContainerFixture {
         container = new ArtemisContainer(IMAGE)
                 .withUser(USERNAME)
                 .withPassword(PASSWORD);
+        // 共享磁盘不足时可隔离一次性消息目录。镜像的 artemis 用户为 UID 1001。
+        if (Boolean.getBoolean("ddd4j.test.activemq.tmpfs")) {
+            container.withTmpFs(Map.of("/var/lib/artemis-instance/data", "rw,size=512m,uid=1001,mode=0700"));
+        }
         return container;
     }
 

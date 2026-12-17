@@ -1,6 +1,7 @@
 package io.ddd4j.sample.quarkus.mq.kafka.order.domain;
 
 import io.ddd4j.mq.event.MQEvent;
+import io.ddd4j.quarkus.sample.app.message.OrderCreatedPayload;
 import lombok.Getter;
 
 import java.util.Objects;
@@ -13,7 +14,7 @@ import java.util.Objects;
  * @author <a href="https://github.com/partme-ai">PartMe.AI</a>
  */
 @Getter
-public class OrderCreatedEvent extends MQEvent {
+public class OrderCreatedEvent extends MQEvent implements OrderCreatedPayload {
 
     private static final long serialVersionUID = 1L;
 

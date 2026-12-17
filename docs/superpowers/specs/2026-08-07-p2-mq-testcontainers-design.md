@@ -138,6 +138,8 @@ ddd4j-quarkus/ddd4j-quarkus-mq/ddd4j-quarkus-mq-{broker}/src/test/resources/
 
 ## 6. 测试策略
 
+Docker 共享磁盘接近满载时，可以显式设置 `-Dddd4j.test.activemq.tmpfs=true`，让一次性 Artemis 容器单独使用 512 MiB 的内存文件系统存放消息数据。保持默认磁盘路径、代理磁盘保护、就绪条件与全部往返断言。此模式用于进程内消息验证，不验证容器销毁后的磁盘恢复。
+
 每个 broker 测试类遵循：
 
 1. `@QuarkusTest` 启动应用

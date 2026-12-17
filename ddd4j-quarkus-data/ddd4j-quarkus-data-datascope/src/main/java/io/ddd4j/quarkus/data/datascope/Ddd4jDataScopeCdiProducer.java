@@ -1,8 +1,11 @@
 package io.ddd4j.quarkus.data.datascope;
 
+import io.ddd4j.auth.satoken.subject.SaTokenDataIdentity;
 import io.ddd4j.data.datascope.DataScopeProvider;
+import io.quarkus.arc.DefaultBean;
 import jakarta.enterprise.context.ApplicationScoped;
 import jakarta.enterprise.inject.Produces;
+import org.eclipse.microprofile.config.inject.ConfigProperty;
 
 /**
  * ddd4j-quarkus 数据权限 CDI 生产者。
@@ -13,6 +16,9 @@ import jakarta.enterprise.inject.Produces;
  * @author <a href="https://github.com/partme-ai">PartMe.AI</a>
  */
 public class Ddd4jDataScopeCdiProducer {
+
+    @ConfigProperty(name = "ddd4j.auth.satoken.data-context-enabled", defaultValue = "false")
+    boolean dataContextEnabled;
 
     /**
      * 无参构造函数。
@@ -25,10 +31,10 @@ public class Ddd4jDataScopeCdiProducer {
      * @return 数据作用域Provider
      */
     @Produces
+    @DefaultBean
     @ApplicationScoped
     public DataScopeProvider dataScopeProvider() {
-        // 业务侧应通过 CDI @Alternative 覆盖本实现
-        return DataScopeProvider.nonNullAllowed();
+        return dataContextEnabled ? SaTokenDataIdentity::permits : DataScopeProvider.nonNullAllowed();
     }
 
 }

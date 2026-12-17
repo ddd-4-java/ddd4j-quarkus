@@ -13,6 +13,16 @@
     <description>DDD 分层架构 Quarkus 领域层示例骨架，对齐 ddd4j-boot-sample-domain。</description>
 
     <dependencies>
+        <dependency>
+            <groupId>io.ddd4j</groupId>
+            <artifactId>ddd4j-kit</artifactId>
+            <version>${ddd4j.version}</version>
+        </dependency>
+        <dependency>
+            <groupId>io.projectreactor</groupId>
+            <artifactId>reactor-core</artifactId>
+            <optional>true</optional>
+        </dependency>
         <!-- ddd4j-core: 提供聚合根（AggregateRoot）、仓储契约（Repository）、领域事件（DomainEvent）等核心类型 -->
         <dependency>
             <groupId>io.ddd4j</groupId>

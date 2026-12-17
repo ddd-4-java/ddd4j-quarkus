@@ -25,12 +25,28 @@ class CiTestGatesTest(unittest.TestCase):
     def test_all_test_jobs_verify_non_empty_reports(self):
         self.assertEqual(3, self.workflow.count("scripts/verify-test-reports.py"))
 
+    def test_reactor_requires_previous_skips_and_native_dns(self):
+        self.assertEqual(3, self.workflow.count("scripts/verify-test-reports.py --reject-skipped"))
+        for method in (
+            "auth.security.SecurityQuarkusConfigTest#subjectProviderExposedAsCdiBeanAndRegisteredInSubjectKit",
+            "mq.mqttmica.MicaMqttQuarkusIntegrationTest#shouldPublishAndConsumeOrderCreatedEventEndToEnd",
+            "mq.ons.OnsQuarkusIntegrationTest#shouldInjectMQClient",
+            "mq.ons.OnsQuarkusIntegrationTest#shouldPublishAndConsumeOrderCreatedEventEndToEnd",
+            "sample.NettyMacDnsTest#bothMacArchitecturesAreAvailableAndMacUsesNativeDns",
+        ):
+            self.assertIn("--require-test io.ddd4j.quarkus." + method, self.workflow)
+
     def test_full_reactor_log_rejects_unrecognized_quarkus_configuration(self):
         self.assertIn("tee quarkus-verify.log", self.workflow)
         self.assertIn(
             "python3 scripts/verify-quarkus-log.py --reject-settings-problems quarkus-verify.log",
             self.workflow,
         )
+
+    def test_maven_jobs_check_both_output_streams_for_startup_warnings(self):
+        for log in ("quarkus-verify.log", "auth-package.log", "broker-verify.log"):
+            self.assertIn(f"2>&1 | tee {log}", self.workflow)
+            self.assertIn(f"verify-quarkus-log.py --reject-settings-problems {log}", self.workflow)
 
     def test_every_ci_maven_command_uses_quarkus_entrypoint(self):
         commands = re.findall(r"(?ms)^\s*run:\s*(?:\|\s*)?(.*?)(?=^\s*- name:|^\s*- uses:|^\s{2}\w|\Z)", self.workflow)

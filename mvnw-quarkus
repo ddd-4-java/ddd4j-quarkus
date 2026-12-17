@@ -11,7 +11,20 @@ if [ ! -f "$GLOBAL_SETTINGS" ]; then
   exit 2
 fi
 
+# Quarkus rebuilds the test model without Maven 4's explicit profile list.
+# Mirror only the lightweight profile, never the whole command line.
+previous=
+for argument do
+  case "$previous:$argument" in
+    *:-Pauth-lite|*:-P=auth-lite|*:--activate-profiles=auth-lite|-P:auth-lite|--activate-profiles:auth-lite)
+      set -- "-Dddd4j.auth.lite=true" "$@"
+      break
+      ;;
+  esac
+  previous=$argument
+done
+
 exec "$REPOSITORY_ROOT/mvnw" \
-  -gs "$GLOBAL_SETTINGS" \
+  --install-settings "$GLOBAL_SETTINGS" \
   "-Dddd4j.maven.home=$MAVEN3_HOME" \
   "$@"

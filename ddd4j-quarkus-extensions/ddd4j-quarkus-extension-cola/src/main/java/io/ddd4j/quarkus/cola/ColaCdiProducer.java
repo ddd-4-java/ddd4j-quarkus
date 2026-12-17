@@ -3,6 +3,7 @@ package io.ddd4j.quarkus.cola;
 import io.ddd4j.quarkus.cola.exception.ColaExceptionHandler;
 import io.ddd4j.quarkus.cola.exception.ColaSysExceptionHandler;
 import io.ddd4j.quarkus.cola.handler.Ddd4jResponseHandler;
+import io.quarkus.arc.DefaultBean;
 import io.quarkus.arc.properties.IfBuildProperty;
 import jakarta.enterprise.context.ApplicationScoped;
 import jakarta.enterprise.inject.Produces;
@@ -14,10 +15,10 @@ import jakarta.inject.Singleton;
  * <p>当 classpath 存在 COLA 核心类时自动激活（构建期条件），提供：
  * <ul>
  *   <li>{@link Ddd4jResponseHandler} — 让 catchlog 的 ResponseHandler 输出 ddd4j 的
- *       {@code ApiRestResponse} 格式（对应 boot 版注册方式）</li>
- *   <li>{@link ColaExceptionHandler} — COLA {@code BizException} 到 {@code ApiRestResponse}
+ *       {@code R} 格式（对应 boot 版注册方式）</li>
+ *   <li>{@link ColaExceptionHandler} — COLA {@code BizException} 到 {@code R}
  *       的 JAX-RS {@code ExceptionMapper} 转换</li>
- *   <li>{@link ColaSysExceptionHandler} — COLA {@code SysException} 到 {@code ApiRestResponse}
+ *   <li>{@link ColaSysExceptionHandler} — COLA {@code SysException} 到 {@code R}
  *       的 JAX-RS {@code ExceptionMapper} 转换（HTTP 500）</li>
  * </ul>
  *
@@ -49,8 +50,7 @@ public class ColaCdiProducer {
     /**
      * 注册 ddd4j 风格的 COLA ResponseHandler。
      *
-     * <p>让 COLA catchlog 的异常处理输出 ddd4j 的 {@code ApiRestResponse} 格式，
-     * 而非 COLA 默认的 {@code Response} 格式。
+     * <p>按方法声明的返回类型输出 {@code R} 或原生 COLA 响应。
      *
      * @return Ddd4jResponseHandler 实例
      */
@@ -61,23 +61,25 @@ public class ColaCdiProducer {
     }
 
     /**
-     * 注册 COLA 业务异常处理器（JAX-RS ExceptionMapper，BizException → HTTP 200 fail）。
+     * 未安装 REST 扩展时提供业务异常映射器，REST 宿主优先使用自动发现的 Provider。
      *
      * @return ColaExceptionHandler 实例
      */
     @Produces
     @Singleton
+    @DefaultBean
     public ColaExceptionHandler colaExceptionHandler() {
         return new ColaExceptionHandler();
     }
 
     /**
-     * 注册 COLA 系统异常处理器（JAX-RS ExceptionMapper，SysException → HTTP 500）。
+     * 未安装 REST 扩展时提供系统异常映射器，REST 宿主优先使用自动发现的 Provider。
      *
      * @return ColaSysExceptionHandler 实例
      */
     @Produces
     @Singleton
+    @DefaultBean
     public ColaSysExceptionHandler colaSysExceptionHandler() {
         return new ColaSysExceptionHandler();
     }

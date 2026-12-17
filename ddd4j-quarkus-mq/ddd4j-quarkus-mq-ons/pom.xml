@@ -21,7 +21,23 @@
             <artifactId>ddd4j-mq-ons</artifactId>
             <version>${ddd4j.version}</version>
         </dependency>
-        <!-- Test dependencies -->
+        <!-- 本地 ONS v1 测试端点使用与 RocketMQ 模块一致的真实代理客户端和临时 TLS 证书。 -->
+        <dependency>
+            <groupId>org.apache.rocketmq</groupId>
+            <artifactId>rocketmq-client</artifactId>
+            <scope>test</scope>
+        </dependency>
+        <dependency>
+            <groupId>org.apache.rocketmq</groupId>
+            <artifactId>rocketmq-remoting</artifactId>
+            <version>5.5.0</version>
+            <scope>test</scope>
+        </dependency>
+        <dependency>
+            <groupId>org.bouncycastle</groupId>
+            <artifactId>bcpkix-jdk18on</artifactId>
+            <scope>test</scope>
+        </dependency>
         <dependency>
             <groupId>io.ddd4j.quarkus</groupId>
             <artifactId>ddd4j-quarkus-mq-testcontainers</artifactId>

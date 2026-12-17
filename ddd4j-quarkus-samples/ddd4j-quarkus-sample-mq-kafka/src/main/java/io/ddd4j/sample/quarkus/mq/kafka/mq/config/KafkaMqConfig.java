@@ -16,6 +16,10 @@ import org.eclipse.microprofile.config.Config;
 @ApplicationScoped
 public class KafkaMqConfig {
 
+    /** 由 CDI 创建配置对象，供消息客户端装配时读取。 */
+    public KafkaMqConfig() {
+    }
+
     /**
      * 显式注入并在应用退出时释放 broker 客户端，由框架注册器负责启动。
      */

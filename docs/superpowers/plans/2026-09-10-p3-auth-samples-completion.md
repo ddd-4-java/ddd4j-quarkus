@@ -28,7 +28,7 @@ publication and clean-cache consumption remain open for Tasks 5–6.
 - `ddd4j-quarkus-auth-testcontainers` 取消：Sa-Token、Shiro、Security、License 没有统一容器依赖，ddd4j-boot 也无对应模块。
 - License 继续使用真实文件签发/安装/验签；JWT 使用真实密钥；不以容器数量衡量 auth 完成度。
 - `auth-security` 已废弃，删除误导性的 sample-auth-security，而不是为废弃后端制造绿色样例。
-- sample-auth-satoken 与 sample-auth-shiro 必须验证 login/status/me/role/permission/logout 的 HTTP 生命周期。
+- sample-satoken 与 sample-shiro 必须验证 login/status/me/role/permission/logout 的 HTTP 生命周期。
 - sample-mq-disruptor/kafka/rabbitmq 必须验证 HTTP 创建订单、实际发布、listener 消费和可观察投影。
 - Kafka/RabbitMQ tests 复用已发布的 Quarkus MQ Testcontainers Harness；不复制容器启动逻辑。
 - 所有新行为先 RED 后 GREEN；不接受仅启动、Bean 可注入或 HTTP 200 作为完成证明。
@@ -61,8 +61,8 @@ observable order-publication-to-listener-consumption assertions.
 
 **Files:**
 
-- Test: `ddd4j-quarkus-samples/ddd4j-quarkus-sample-auth-satoken/src/test/**`
-- Test: `ddd4j-quarkus-samples/ddd4j-quarkus-sample-auth-shiro/src/test/**`
+- Test: `ddd4j-quarkus-samples/ddd4j-quarkus-sample-satoken/src/session-test/**`
+- Test: `ddd4j-quarkus-samples/ddd4j-quarkus-sample-shiro/src/session-test/**`
 - Delete: `ddd4j-quarkus-samples/ddd4j-quarkus-sample-auth-security/**`
 - Modify: `ddd4j-quarkus-samples/pom.xml`
 - Modify: `ddd4j-quarkus-bom/pom.xml`
@@ -92,7 +92,7 @@ Follow-up review Minor closed on 2026-09-10: both retained auth journeys now
 interleave independent Alice and Bob sessions. Sa-Token uses a resource that
 exists only in the test source set; it asserts Alice before throwing and
 records the same Vert.x request's end handler, while a following anonymous probe
-reads both observations. Shiro invokes `SampleShiroRuntime.invoke` directly on
+reads both observations. Shiro invokes `ShiroSessions.invoke` directly on
 the test thread, asserts Alice inside `Subject.execute`, then proves the same
 thread's `ThreadContext` is empty immediately after the exception boundary. No
 intentional-failure endpoint is compiled into the public sample artifact. The Sa-Token test

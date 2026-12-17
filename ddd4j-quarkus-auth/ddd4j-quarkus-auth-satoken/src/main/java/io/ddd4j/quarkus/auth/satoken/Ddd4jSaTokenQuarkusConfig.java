@@ -14,6 +14,9 @@ import cn.dev33.satoken.strategy.SaAnnotationStrategy;
 import io.ddd4j.auth.satoken.config.SaTokenRuntimeRegistration;
 import io.ddd4j.auth.satoken.handler.SaInternalCheckHandler;
 import io.ddd4j.auth.satoken.handler.SaMixCheckLoginHandler;
+import io.ddd4j.auth.satoken.subject.SaTokenDataAccessAudit;
+import io.ddd4j.auth.satoken.subject.SaTokenDataIdentity;
+import io.ddd4j.auth.satoken.subject.SaTokenDataSubjectProvider;
 import io.ddd4j.auth.satoken.subject.SaTokenSubjectProvider;
 import io.ddd4j.core.api.ApiCode;
 import io.ddd4j.core.api.R;
@@ -24,7 +27,10 @@ import io.ddd4j.core.subject.SubjectProvider;
 import io.ddd4j.core.util.SubjectKitRegistrationScope;
 import io.quarkus.runtime.ShutdownEvent;
 import io.quarkus.runtime.StartupEvent;
+import io.quarkus.vertx.http.runtime.CurrentVertxRequest;
+import io.vertx.ext.web.RoutingContext;
 import jakarta.enterprise.context.ApplicationScoped;
+import jakarta.enterprise.event.Event;
 import jakarta.enterprise.event.Observes;
 import jakarta.enterprise.inject.Instance;
 import jakarta.enterprise.inject.Produces;
@@ -55,6 +61,12 @@ public class Ddd4jSaTokenQuarkusConfig {
 
     @Inject
     SaTokenQuarkusMapping mapping;
+
+    @Inject
+    CurrentVertxRequest currentRequest;
+
+    @Inject
+    Event<SaTokenDataAccessAudit> auditEvents;
 
     private SaTokenRuntimeRegistration runtime;
     private SubjectKitRegistrationScope subjects;
@@ -102,7 +114,7 @@ public class Ddd4jSaTokenQuarkusConfig {
     @Produces
     @Singleton
     public SubjectProvider subjectProvider() {
-        return new SaTokenSubjectProvider();
+        return mapping.dataContextEnabled() ? new SaTokenDataSubjectProvider() : new SaTokenSubjectProvider();
     }
 
     /**
@@ -129,12 +141,30 @@ public class Ddd4jSaTokenQuarkusConfig {
 
     @ServerRequestFilter
     void checkAnnotations(ResourceInfo resource) {
-        if (mapping.annotationInterceptorEnabled() && Objects.nonNull(resource)) {
-            Method method = resource.getResourceMethod();
-            if (Objects.nonNull(method)) {
-                SaAnnotationStrategy.instance.checkMethodAnnotation.accept(method);
-            }
+        if (!mapping.dataContextEnabled() && !mapping.annotationInterceptorEnabled()) {
+            return;
         }
+        Method method = Objects.nonNull(resource) ? resource.getResourceMethod() : null;
+        if (mapping.dataContextEnabled()) {
+            bindDataContext(method);
+        }
+        if (mapping.annotationInterceptorEnabled() && Objects.nonNull(method)) {
+            SaAnnotationStrategy.instance.checkMethodAnnotation.accept(method);
+        }
+    }
+
+    private void bindDataContext(Method method) {
+        SaTokenDataIdentity identity = SaTokenDataIdentity.bindCurrentRequest();
+        if (Objects.isNull(identity)) {
+            return;
+        }
+        RoutingContext request = currentRequest.getCurrent();
+        String operation = Objects.nonNull(method)
+                ? method.getDeclaringClass().getName() + "#" + method.getName() : null;
+        // 请求结束后读取最终状态，REST 的线程切换不影响本次审计。
+        request.addEndHandler(result -> SaTokenDataAccessAudit.publish(identity,
+                request.request().method().name(), operation, request.response().getStatusCode(), auditEvents::fire));
+        identity.requireMatchingTargets(request.request().headers()::getAll);
     }
 
     @ServerExceptionMapper

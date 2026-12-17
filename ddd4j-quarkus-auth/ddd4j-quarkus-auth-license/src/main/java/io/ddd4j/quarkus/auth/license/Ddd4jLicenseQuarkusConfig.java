@@ -26,6 +26,10 @@ import java.util.Optional;
 @IfBuildProperty(name = "license.enabled", stringValue = "true")
 public class Ddd4jLicenseQuarkusConfig {
 
+    /** 由 CDI 在启用许可证校验时创建，配置项随后由容器注入。 */
+    public Ddd4jLicenseQuarkusConfig() {
+    }
+
     @ConfigProperty(name = "license.subject")
     Optional<String> subject;
     @ConfigProperty(name = "license.public-alias")
@@ -39,8 +43,9 @@ public class Ddd4jLicenseQuarkusConfig {
     private LicenseVerify created;
 
     /**
-     * 许可证Verify。
-     * @return 许可证Verify
+     * 创建许可证校验器并安装配置的许可证。
+     *
+     * @return 由当前配置对象负责关闭的校验器
      */
     @Produces
     @Singleton

@@ -20,6 +20,11 @@ import static org.hamcrest.Matchers.notNullValue;
 class LayeredOrderApplicationTest {
 
     @Test
+    void shouldExposeHello() {
+        given().when().get("/hello").then().statusCode(200).body("data", equalTo("ddd4j-quarkus"));
+    }
+
+    @Test
     void shouldRunOrderFullFlow() {
         // 1. 创建订单 → CREATED
         Long id = given()

@@ -100,7 +100,8 @@ public class RocketMqQuarkusTestResource extends AbstractTestContainerFixture {
                 .withFixedExposedPort(BROKER_PORT, BROKER_PORT)
                 .withExposedPorts(NAMESRV_PORT)
                 .withEnv("JAVA_OPT_EXT", "-Xmx512m -Xms512m -Xmn128m")
-                .withCopyFileToContainer(MountableFile.forClasspathResource("rocketmq/broker.conf"), BROKER_CONF)
+                // 从 JAR 解包时宿主 umask 可能生成 0600 文件，容器内 rocketmq 用户只需读取公共测试配置。
+                .withCopyFileToContainer(MountableFile.forClasspathResource("rocketmq/broker.conf", 0444), BROKER_CONF)
                 // namesrv 后台启动，broker 稍后注册（等待 namesrv 就绪），wait 保持前台
                 .withCommand("sh", "-c",
                         "sh mqnamesrv & sleep 10; sh mqbroker -n 127.0.0.1:9876 -c " + BROKER_CONF + " & wait");

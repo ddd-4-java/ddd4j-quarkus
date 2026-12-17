@@ -14,36 +14,84 @@ import java.util.OptionalLong;
 @ConfigMapping(prefix = "ddd4j.auth.satoken")
 public interface SaTokenQuarkusMapping {
 
-    /** @return 是否启用 Ddd4j 会话配置 */
+    /**
+     * 控制是否采用框架会话配置。
+     *
+     * @return 是否启用 Ddd4j 会话配置
+     */
     @WithDefault("false")
     boolean enabled();
 
-    /** @return 是否检查 REST 端点上的 Sa-Token 注解 */
+    /**
+     * 控制 REST 方法上的注解鉴权。
+     *
+     * @return 是否检查 REST 端点上的 Sa-Token 注解
+     */
     @WithDefault("false")
     boolean annotationInterceptorEnabled();
 
-    /** @return Token 和 Redis 键的命名空间 */
+    /**
+     * 控制令牌与数据访问上下文的关联。
+     *
+     * @return 是否启用令牌级数据身份和访问审计
+     */
+    @WithDefault("false")
+    boolean dataContextEnabled();
+
+    /**
+     * 隔离不同应用的会话存储。
+     *
+     * @return Token 和 Redis 键的命名空间
+     */
     Optional<String> tokenNamespace();
 
-    /** @return 默认账号体系名称 */
+    /**
+     * 选择处理登录请求的账号体系。
+     *
+     * @return 默认账号体系名称
+     */
     Optional<String> loginType();
 
-    /** @return Token 的有效期秒数 */
+    /**
+     * 设置令牌的最长生命周期。
+     *
+     * @return Token 的有效期秒数
+     */
     OptionalLong tokenTtlSeconds();
 
-    /** @return Token 允许不活跃的秒数 */
+    /**
+     * 设置会话的空闲过期时间。
+     *
+     * @return Token 允许不活跃的秒数
+     */
     OptionalLong activeTimeoutSeconds();
 
-    /** @return 认证模式 */
+    /**
+     * 选择会话或令牌认证策略。
+     *
+     * @return 认证模式
+     */
     Optional<SaTokenAuthenticationMode> authenticationMode();
 
-    /** @return JWT 签名密钥 */
+    /**
+     * 为 JWT 模式提供签名材料。
+     *
+     * @return JWT 签名密钥
+     */
     Optional<String> jwtSecretKey();
 
-    /** @return JWT 签发方 */
+    /**
+     * 指定允许签发令牌的主体。
+     *
+     * @return JWT 签发方
+     */
     Optional<String> jwtIssuer();
 
-    /** @return JWT 受众 */
+    /**
+     * 指定接收令牌的应用。
+     *
+     * @return JWT 受众
+     */
     Optional<String> jwtAudience();
 
     /**

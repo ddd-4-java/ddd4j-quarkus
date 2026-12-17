@@ -40,6 +40,13 @@ public final class OrderQuery {
         return orderNo == null && buyerId == null && status == null;
     }
 
+    /**
+     * 创建订单查询条件，空值表示忽略该条件。
+     *
+     * @param orderNo 订单业务编号
+     * @param buyerId 买家标识
+     * @param status 订单状态
+     */
     @JsonCreator()
     public OrderQuery(@JsonProperty("orderNo") String orderNo, @JsonProperty("buyerId") String buyerId, @JsonProperty("status") OrderStatus status) {
         this.orderNo = orderNo;
@@ -47,16 +54,31 @@ public final class OrderQuery {
         this.status = status;
     }
 
+    /**
+     * 读取订单业务编号。
+     *
+     * @return 订单业务编号
+     */
     @JsonProperty("orderNo")
     public String orderNo() {
         return orderNo;
     }
 
+    /**
+     * 读取买家标识。
+     *
+     * @return 买家标识
+     */
     @JsonProperty("buyerId")
     public String buyerId() {
         return buyerId;
     }
 
+    /**
+     * 读取订单状态。
+     *
+     * @return 订单状态
+     */
     @JsonProperty("status")
     public OrderStatus status() {
         return status;

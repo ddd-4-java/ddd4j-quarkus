@@ -3,7 +3,7 @@ package io.ddd4j.sample.quarkus.mq.rabbitmq.mq;
 import io.ddd4j.mq.annotation.MQEventListener;
 import io.ddd4j.sample.quarkus.mq.rabbitmq.order.domain.event.OrderCreatedEvent;
 import jakarta.enterprise.context.ApplicationScoped;
-import jakarta.inject.Inject;
+import io.ddd4j.quarkus.sample.app.message.ConsumedOrderProjection;
 import io.quarkus.arc.Unremovable;
 import lombok.extern.slf4j.Slf4j;
 
@@ -38,16 +38,13 @@ import lombok.extern.slf4j.Slf4j;
 @Slf4j
 @ApplicationScoped
 @Unremovable
-public class OrderCreatedMqListener {
+public class OrderCreatedMqListener extends ConsumedOrderProjection {
 
     /**
      * 无参构造函数。
      */
     public OrderCreatedMqListener() {
     }
-
-    @Inject
-    ConsumedOrderProjection projection;
 
     /**
      * 处理 OrderCreatedEvent（从 RabbitMQ Queue 消费）。
@@ -65,14 +62,7 @@ public class OrderCreatedMqListener {
      */
     @MQEventListener(topic = "ORDER", tags = "created")
     public void onOrderCreated(OrderCreatedEvent event) {
-        projection.record(event);
-        log.info("==================================================");
-        log.info("[RabbitMQ MQ 消费者] 收到 OrderCreatedEvent！");
-        log.info("  订单 ID   : {}", event.getOrderId());
-        log.info("  订单编号  : {}", event.getOrderNo());
-        log.info("  买家名称  : {}", event.getBuyerName());
-        log.info("  Topic     : {}", event.getTopic());
-        log.info("  Tag       : {}", event.getTag());
-        log.info("==================================================");
+        record(event);
+        log.info("已消费订单 {}，主题 {}，标签 {}", event.getOrderId(), event.getTopic(), event.getTag());
     }
 }

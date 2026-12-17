@@ -1,115 +1,24 @@
 package io.ddd4j.sample.quarkus.mq.kafka.web;
 
-import com.fasterxml.jackson.annotation.JsonProperty;
-
-import com.fasterxml.jackson.annotation.JsonCreator;
-
-import io.ddd4j.sample.quarkus.mq.kafka.order.application.OrderApplicationService;
-import io.ddd4j.sample.quarkus.mq.kafka.order.domain.Order;
+import io.ddd4j.quarkus.sample.adapter.http.jaxrs.MessageOrderResource;
+import io.ddd4j.quarkus.sample.app.message.ConsumedOrderProjection;
+import io.ddd4j.quarkus.sample.app.message.MessageOrderService;
+import io.ddd4j.sample.quarkus.mq.kafka.order.domain.OrderCreatedEvent;
 import jakarta.inject.Inject;
-import jakarta.ws.rs.Consumes;
-import jakarta.ws.rs.POST;
 import jakarta.ws.rs.Path;
-import jakarta.ws.rs.Produces;
-import jakarta.ws.rs.core.MediaType;
-import jakarta.ws.rs.core.Response;
 
-import java.util.Objects;
-
-/**
- * 订单 JAX-RS 资源：演示 ddd4j + Quarkus + Kafka MQ 集成。
- *
- * @author <a href="https://github.com/partme-ai">PartMe.AI</a>
- */
+/** 绑定本应用的订单事件类型与消费者。 */
 @Path("/orders")
-@Produces(MediaType.APPLICATION_JSON)
-@Consumes(MediaType.APPLICATION_JSON)
-public class OrderResource {
-
-    private final OrderApplicationService applicationService;
-
+public class OrderResource extends MessageOrderResource {
     /**
-     * 构造 OrderResource 实例。
-     * @param applicationService  应用服务
+     * 将当前应用的消息类型绑定到共享下单流程。
+     *
+     * @param projection 监听器维护的订单投影
      */
     @Inject
-    public OrderResource(OrderApplicationService applicationService) {
-        this.applicationService = Objects.requireNonNull(applicationService, "applicationService must not be null");
-    }
-
-    /**
-     * 创建订单（触发 OrderCreatedEvent → Kafka → @MQEventListener）。
-     * @param request  请求
-     * @return 创建
-     */
-    @POST
-    public Response create(CreateOrderRequest request) {
-        Order order = applicationService.createOrder(request.orderNo(), request.buyerId(), request.buyerName());
-        return Response.ok(order).build();
-    }
-
-    /**
-     * CreateOrderRequest 记录类。
-     * @param buyerId  买家标识
-     * @param buyerName  买家名称
-     * @param orderNo  订单编号
-     */
-    public final static class CreateOrderRequest {
-
-        private static final long serialVersionUID = 0L;
-
-        private final String orderNo;
-
-        private final String buyerId;
-
-        private final String buyerName;
-
-        @JsonCreator()
-        public CreateOrderRequest(@JsonProperty("orderNo") String orderNo, @JsonProperty("buyerId") String buyerId, @JsonProperty("buyerName") String buyerName) {
-            this.orderNo = orderNo;
-            this.buyerId = buyerId;
-            this.buyerName = buyerName;
-        }
-
-        @JsonProperty("orderNo")
-        public String orderNo() {
-            return orderNo;
-        }
-
-        @JsonProperty("buyerId")
-        public String buyerId() {
-            return buyerId;
-        }
-
-        @JsonProperty("buyerName")
-        public String buyerName() {
-            return buyerName;
-        }
-
-        @Override
-        public boolean equals(Object obj) {
-            if (this == obj) {
-                return true;
-            }
-            if (Objects.isNull(obj) || getClass() != obj.getClass()) {
-                return false;
-            }
-            CreateOrderRequest other = (CreateOrderRequest) obj;
-            return Objects.equals(this.orderNo, other.orderNo) && Objects.equals(this.buyerId, other.buyerId) && Objects.equals(this.buyerName, other.buyerName);
-        }
-
-        @Override
-        public int hashCode() {
-            int result = 0;
-            result = 31 * result + Objects.hashCode(orderNo);
-            result = 31 * result + Objects.hashCode(buyerId);
-            result = 31 * result + Objects.hashCode(buyerName);
-            return result;
-        }
-
-        @Override
-        public String toString() {
-            return "CreateOrderRequest[orderNo=" + orderNo + ", buyerId=" + buyerId + ", buyerName=" + buyerName + "]";
-        }
+    public OrderResource(ConsumedOrderProjection projection) {
+        super(new MessageOrderService(order -> {
+            return new OrderCreatedEvent(order.getId(), order.getOrderNo(), order.getBuyerName());
+        }), projection);
     }
 }

@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Reject Quarkus build logs that contain ignored configuration keys."""
+"""Reject Maven, JVM and Quarkus startup problems, coverage failures and native DNS fallback."""
 
 import argparse
 import sys
@@ -26,9 +26,23 @@ def main() -> int:
         if not log.is_file():
             failures.append(f"missing build log: {log}")
             continue
+        lines = log.read_text(encoding="utf-8", errors="replace").splitlines()
+        for line_number, line in enumerate(lines, 1):
+            if "is deprecated" in line and ("The option -gs" in line or "--global-settings" in line):
+                failures.append(f"{log}:{line_number}: deprecated Maven settings option")
+            if "Unknown module:" in line and "specified to --add-opens" in line:
+                failures.append(f"{log}:{line_number}: unknown module in JVM --add-opens")
+            if "ARJUNA012129:" in line or "java.lang.StackOverflowError" in line:
+                failures.append(f"{log}:{line_number}: transaction callback or stack failure")
+            if "Error while instrumenting net/sf/jsqlparser/" in line or (
+                "MethodTooLargeException" in line and "net/sf/jsqlparser/" in line
+            ):
+                failures.append(f"{log}:{line_number}: JaCoCo instrumentation failed for JSqlParser")
+            if "Unable to load io.netty.resolver.dns.macos.MacOSDnsServerAddressStreamProvider" in line:
+                failures.append(f"{log}:{line_number}: Netty macOS DNS provider failed to load")
         unrecognized_matches = [
             f"{line_number}: {line.strip()}"
-            for line_number, line in enumerate(log.read_text(encoding="utf-8", errors="replace").splitlines(), 1)
+            for line_number, line in enumerate(lines, 1)
             if UNRECOGNIZED_CONFIGURATION in line
         ]
         if unrecognized_matches:
@@ -38,7 +52,7 @@ def main() -> int:
             )
         deprecated_matches = [
             f"{line_number}: {line.strip()}"
-            for line_number, line in enumerate(log.read_text(encoding="utf-8", errors="replace").splitlines(), 1)
+            for line_number, line in enumerate(lines, 1)
             if DEPRECATED_CONFIGURATION in line
         ]
         if deprecated_matches:
@@ -49,9 +63,7 @@ def main() -> int:
         if args.reject_settings_problems:
             settings_matches = [
                 f"{line_number}: {line.strip()}"
-                for line_number, line in enumerate(
-                    log.read_text(encoding="utf-8", errors="replace").splitlines(), 1
-                )
+                for line_number, line in enumerate(lines, 1)
                 if SETTINGS_READER_PROBLEM in line
             ]
             if settings_matches:

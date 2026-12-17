@@ -67,14 +67,33 @@ jobs:
         run: |
           python3 -m unittest discover -s ddd4j-quarkus-dependencies/src/test/python -p 'test_*.py'
           python3 ddd4j-quarkus-dependencies/src/test/python/verify_bom_arbitration.py
+      - name: Verify DDD4J project guidance and test sources
+        run: python3 scripts/verify-project-standards.py
       - name: Verify (unit + contract)
         run: |
           set -o pipefail
-          ./mvnw-quarkus -B -U -Dmaven.repo.local="$DDD4J_QUARKUS_CI_REPO" verify -DskipTests=false | tee quarkus-verify.log
+          ./mvnw-quarkus -B -U -Dmaven.repo.local="$DDD4J_QUARKUS_CI_REPO" clean verify -DskipTests=false 2>&1 | tee quarkus-verify.log
       - name: Reject ignored Quarkus configuration
         run: python3 scripts/verify-quarkus-log.py --reject-settings-problems quarkus-verify.log
-      - name: Require executed unit and contract tests
-        run: python3 scripts/verify-test-reports.py .
+      - name: Require full execution of unit and contract tests
+        run: >-
+          python3 scripts/verify-test-reports.py --reject-skipped
+          --require-test io.ddd4j.quarkus.auth.security.SecurityQuarkusConfigTest#subjectProviderExposedAsCdiBeanAndRegisteredInSubjectKit
+          --require-test io.ddd4j.quarkus.mq.mqttmica.MicaMqttQuarkusIntegrationTest#shouldPublishAndConsumeOrderCreatedEventEndToEnd
+          --require-test io.ddd4j.quarkus.mq.ons.OnsQuarkusIntegrationTest#shouldInjectMQClient
+          --require-test io.ddd4j.quarkus.mq.ons.OnsQuarkusIntegrationTest#shouldPublishAndConsumeOrderCreatedEventEndToEnd
+          --require-test io.ddd4j.quarkus.sample.NettyMacDnsTest#bothMacArchitecturesAreAvailableAndMacUsesNativeDns
+          --require-test io.ddd4j.quarkus.sample.auth.satoken.AuthJourneyTest#loginShouldRestoreOnlyItsOwnSessionAndLogoutShouldRevokeToken
+          --require-test io.ddd4j.quarkus.sample.auth.satoken.AuthJourneyTest#interleavedSessionsAndExceptionalRequestShouldRemainIsolated
+          --require-test io.ddd4j.quarkus.sample.auth.shiro.AuthJourneyTest#loginShouldRestoreOnlyItsOwnSessionAndLogoutShouldRevokeToken
+          --require-test io.ddd4j.quarkus.sample.auth.shiro.AuthJourneyTest#interleavedSessionsAndExceptionalRequestShouldRemainIsolated
+          .
+      - name: Require DDD4J domain and application scenarios
+        run: python3 scripts/verify-project-standards.py --reports
+      - name: Check both order stores and three packaged MQ consumers
+        run: python3 -B ddd4j-quarkus-samples/scripts/verify-order-runners.py
+      - name: Start eight packaged trade applications and verify MySQL restarts
+        run: python3 -B ddd4j-quarkus-samples/scripts/verify-trade-runners.py
 
   auth-production:
     name: Auth runner production smoke (Java 21)
@@ -93,18 +112,24 @@ jobs:
       - name: Package runnable auth samples
         run: |
           set -o pipefail
-          ./mvnw-quarkus -B -U -Dmaven.repo.local="$DDD4J_QUARKUS_CI_REPO" package -DskipTests=false \
-            -pl ddd4j-quarkus-samples/ddd4j-quarkus-sample-auth-satoken,ddd4j-quarkus-samples/ddd4j-quarkus-sample-auth-shiro -am \
-            | tee auth-package.log
+          ./mvnw-quarkus -B -U -Dmaven.repo.local="$DDD4J_QUARKUS_CI_REPO" -Pauth-lite clean verify -DskipTests=false \
+            -pl ddd4j-quarkus-samples/ddd4j-quarkus-sample-satoken,ddd4j-quarkus-samples/ddd4j-quarkus-sample-shiro -am \
+            2>&1 | tee auth-package.log
+      - name: Reject ignored lightweight configuration
+        run: python3 scripts/verify-quarkus-log.py --reject-settings-problems auth-package.log
       - name: Verify auth runner jars
         run: ./scripts/verify-auth-runners.sh auth-package.log
       - name: Require executed auth journey tests
         run: >-
-          python3 scripts/verify-test-reports.py
+          python3 scripts/verify-test-reports.py --reject-skipped
           --require-class io.ddd4j.quarkus.sample.auth.satoken.AuthJourneyTest
           --require-class io.ddd4j.quarkus.sample.auth.shiro.AuthJourneyTest
-          ddd4j-quarkus-samples/ddd4j-quarkus-sample-auth-satoken
-          ddd4j-quarkus-samples/ddd4j-quarkus-sample-auth-shiro
+          --require-test io.ddd4j.quarkus.sample.auth.satoken.AuthJourneyTest#loginShouldRestoreOnlyItsOwnSessionAndLogoutShouldRevokeToken
+          --require-test io.ddd4j.quarkus.sample.auth.satoken.AuthJourneyTest#interleavedSessionsAndExceptionalRequestShouldRemainIsolated
+          --require-test io.ddd4j.quarkus.sample.auth.shiro.AuthJourneyTest#loginShouldRestoreOnlyItsOwnSessionAndLogoutShouldRevokeToken
+          --require-test io.ddd4j.quarkus.sample.auth.shiro.AuthJourneyTest#interleavedSessionsAndExceptionalRequestShouldRemainIsolated
+          ddd4j-quarkus-samples/ddd4j-quarkus-sample-satoken/target/auth-lite/surefire-reports
+          ddd4j-quarkus-samples/ddd4j-quarkus-sample-shiro/target/auth-lite/surefire-reports
 
   broker-integration:
     name: Broker ${{ matrix.coverage }} (${{ matrix.broker }})
@@ -139,9 +164,9 @@ jobs:
             test_class: io.ddd4j.quarkus.mq.nats.NatsQuarkusIntegrationTest
             required_test: io.ddd4j.quarkus.mq.nats.NatsQuarkusIntegrationTest#shouldPublishAndConsumeOrderCreatedEventEndToEnd
           - broker: ons
-            coverage: commercial-config-only
+            coverage: local-ons-sdk-roundtrip
             test_class: io.ddd4j.quarkus.mq.ons.OnsQuarkusIntegrationTest
-            required_test: io.ddd4j.quarkus.mq.ons.OnsQuarkusIntegrationTest#shouldInjectMQClient
+            required_test: io.ddd4j.quarkus.mq.ons.OnsQuarkusIntegrationTest#shouldPublishAndConsumeOrderCreatedEventEndToEnd
           - broker: pulsar
             coverage: public-roundtrip
             test_class: io.ddd4j.quarkus.mq.pulsar.PulsarQuarkusIntegrationTest
@@ -179,12 +204,15 @@ jobs:
       - name: Require Docker for broker integration
         run: docker info
       - name: Run broker integration tests (${{ matrix.broker }})
-        run: >-
-          ./mvnw-quarkus -B -U -Dmaven.repo.local="$DDD4J_QUARKUS_CI_REPO" verify -DskipTests=false
-          -pl ddd4j-quarkus-mq/ddd4j-quarkus-mq-${{ matrix.broker }} -am
+        run: |
+          set -o pipefail
+          ./mvnw-quarkus -B -U -Dmaven.repo.local="$DDD4J_QUARKUS_CI_REPO" verify -DskipTests=false \
+            -pl ddd4j-quarkus-mq/ddd4j-quarkus-mq-${{ matrix.broker }} -am 2>&1 | tee broker-verify.log
+      - name: Check broker Maven, JVM and Quarkus startup logs
+        run: python3 scripts/verify-quarkus-log.py --reject-settings-problems broker-verify.log
       - name: Require executed broker integration class (${{ matrix.broker }})
         run: >-
-          python3 scripts/verify-test-reports.py
+          python3 scripts/verify-test-reports.py --reject-skipped
           --require-class "${{ matrix.test_class }}"
           --require-test "${{ matrix.required_test }}"
           ddd4j-quarkus-mq/ddd4j-quarkus-mq-${{ matrix.broker }}

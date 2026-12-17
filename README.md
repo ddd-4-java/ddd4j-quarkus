@@ -21,6 +21,22 @@ Quarkus 轨道的 ddd4j 平台，与 `ddd4j-boot` 对称， **不继承 Spring B
 | `ddd4j-quarkus-data/cache/auth/mq` | Quarkus 轨业务域深度适配聚合，对齐 boot 的领域模块边界                  |
 | `ddd4j-quarkus-extensions`         | Quarkus 轨跨领域扩展聚合，对齐 boot extensions 中已有底座的扩展模块     |
 
+## 从商品交易开始
+
+[Quarkus 示例指南](ddd4j-quarkus-samples/README.md)包含 13 个共享模块和 12 个独立应用。[分层订单和 MQ 实战](ddd4j-quarkus-samples/ORDERS.md) 提供内存、Panache/H2、Disruptor、Kafka 与 RabbitMQ 启动和验收命令。另有八个独立交易应用。普通交易、CQRS、Sa-Token 和 Shiro 使用 Panache。另有 [JPA、MyBatis、MyBatis-Plus 和 R2DBC 的 MySQL 实战](ddd4j-quarkus-samples/STORES.md)。可以从 [HTTP 请求与期望结果](ddd4j-quarkus-samples/TRADE.md)开始，沿应用服务追到 Panache 行仓储、JTA 回滚和 Outbox 记录。
+
+## JVM 回归检查
+
+全仓 CI 要求测试报告零跳过，并检查 Security 的 CDI 注册、Mica MQTT 与 ONS 的订单事件收发、
+R2DBC 的 Netty 原生 DNS 库。下文的 P5-A 跳过记录仅描述 2026 年 9 月的历史构建。
+
+R2DBC 应用携带 Intel 与 Apple Silicon 的 macOS DNS 库。macOS 测试还会检查 Netty 实际选用的解析器。
+JaCoCo 在测试 JVM 中仅对 JSqlParser 生成的超大词法分析器类省略探针，项目代码及覆盖率检查保持原范围。
+通过 `scripts/verify-quarkus-log.py` 检查构建日志中的插桩失败和 DNS 加载回退。
+
+ONS 测试使用正式 SDK、本地 gRPC v1 测试端点和容器中的 RocketMQ。它验证消息进入代理、订单回调和消费确认。
+托管 ONS 的接入鉴权、权限、配额和可用性需要在相应环境中单独验收。
+
 ## P5-A 发布依赖与本地构建
 
 `feature/4.0.x` 使用已发布的 ddd4j snapshot。先配置本机 Maven settings 中的
@@ -64,7 +80,7 @@ Dev Mode、3.3.x 或云服务已验收。
 源码 reactor 与测试 classpath 的 Testcontainers 全为 `2.0.5`；Easy4J Jackson/ZXing
 均从 ddd4j 3.0.x BOM 取得版本。双分支 13 broker 比较、skip 原因和原始证据见
 [P5-B0 本地验证](docs/P5-B0-LOCAL-VERIFICATION.md)。本地还验证了 BOM 52 个叶子、
-auth runner、NATS、严格 Javadoc、security 代码门禁与 Quarkus 配置 warning=0。
+[Sa-Token 与 Shiro 双模式运行包](ddd4j-quarkus-samples/README.md#认证应用的两种构建方式)、NATS、严格 Javadoc、security 代码门禁与 Quarkus 配置 warning=0。
 目标 HEAD 的 CI、发布和发布后空缓存消费仍待执行；不能将本地通过视为 P5-B0
 整体完成或生产就绪。
 

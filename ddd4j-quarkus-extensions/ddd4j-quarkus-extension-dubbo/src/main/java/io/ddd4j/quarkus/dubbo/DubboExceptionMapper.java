@@ -1,19 +1,21 @@
 package io.ddd4j.quarkus.dubbo;
 
-import io.ddd4j.core.ApiCode;
-import io.ddd4j.core.ApiRestResponse;
+import io.ddd4j.core.api.ApiCode;
+import io.ddd4j.core.api.R;
+import jakarta.ws.rs.core.MediaType;
 import jakarta.ws.rs.core.Response;
 import jakarta.ws.rs.ext.ExceptionMapper;
 import jakarta.ws.rs.ext.Provider;
 import org.apache.dubbo.rpc.RpcException;
-import org.slf4j.Logger;
-import org.slf4j.LoggerFactory;
+import lombok.extern.slf4j.Slf4j;
+
+import java.util.Objects;
 
 /**
  * Dubbo RPC 异常处理器（JAX-RS 版，对应 boot 的 {@code DubboExceptionHandler}）。
  *
  * <p>boot 版通过 {@code @RestControllerAdvice + @ExceptionHandler(RpcException.class)}
- * 将 {@link RpcException} 及其子类转换为统一的 {@link ApiRestResponse}，避免 Dubbo 的框架异常
+ * 将 {@link RpcException} 及其子类转换为统一的 {@link R}，避免 Dubbo 的框架异常
  * 直接暴露给客户端；Quarkus 等价物为 {@link ExceptionMapper}（{@code @Provider} 自动注册）。
  *
  * <p>异常映射规则（与 boot 完全一致）：
@@ -30,6 +32,7 @@ import org.slf4j.LoggerFactory;
  * @since 3.3.x
  */
 @Provider
+@Slf4j
 public class DubboExceptionMapper implements ExceptionMapper<RpcException> {
 
     /**
@@ -38,15 +41,13 @@ public class DubboExceptionMapper implements ExceptionMapper<RpcException> {
     public DubboExceptionMapper() {
     }
 
-    private static final Logger log = LoggerFactory.getLogger(DubboExceptionMapper.class);
-
     @Override
     public Response toResponse(RpcException ex) {
         log.error("Dubbo RPC 异常: code={}, message={}", ex.getCode(), ex.getMessage(), ex);
 
         ApiCode apiCode = mapRpcExceptionToApiCode(ex);
-        ApiRestResponse<String> body = apiCode.toResponse(getRpcMessage(ex));
-        return Response.status(apiCode.getCode()).entity(body).build();
+        R<String> body = apiCode.toResponse(getRpcMessage(ex));
+        return Response.status(apiCode.getCode()).type(MediaType.APPLICATION_JSON_TYPE).entity(body).build();
     }
 
     /**
@@ -57,30 +58,30 @@ public class DubboExceptionMapper implements ExceptionMapper<RpcException> {
      */
     private ApiCode mapRpcExceptionToApiCode(RpcException ex) {
         if (ex.isTimeout()) {
-            return ApiCode.SC_GATEWAY_TIMEOUT;
+            return ApiCode.GATEWAY_TIMEOUT;
         }
         if (ex.isBiz()) {
-            return ApiCode.SC_INTERNAL_SERVER_ERROR;
+            return ApiCode.SERVER_ERROR;
         }
         switch (ex.getCode()) {
             case RpcException.FORBIDDEN_EXCEPTION:
-                return ApiCode.SC_SERVICE_UNAVAILABLE;
+                return ApiCode.SERVICE_UNAVAILABLE;
             case RpcException.NETWORK_EXCEPTION:
-                return ApiCode.SC_SERVICE_UNAVAILABLE;
+                return ApiCode.SERVICE_UNAVAILABLE;
             case RpcException.METHOD_NOT_FOUND:
-                return ApiCode.SC_NOT_FOUND;
+                return ApiCode.NOT_FOUND;
             case RpcException.NO_INVOKER_AVAILABLE_AFTER_FILTER:
-                return ApiCode.SC_NOT_FOUND;
+                return ApiCode.NOT_FOUND;
             case RpcException.LIMIT_EXCEEDED_EXCEPTION:
-                return ApiCode.SC_GATEWAY_TIMEOUT;
+                return ApiCode.GATEWAY_TIMEOUT;
             case RpcException.TIMEOUT_TERMINATE:
-                return ApiCode.SC_GATEWAY_TIMEOUT;
+                return ApiCode.GATEWAY_TIMEOUT;
             case RpcException.SERIALIZATION_EXCEPTION:
-                return ApiCode.SC_BAD_REQUEST;
+                return ApiCode.BAD_REQUEST;
             case RpcException.VALIDATION_EXCEPTION:
-                return ApiCode.SC_BAD_REQUEST;
+                return ApiCode.BAD_REQUEST;
             default:
-                return ApiCode.SC_INTERNAL_SERVER_ERROR;
+                return ApiCode.SERVER_ERROR;
         }
     }
 
@@ -92,12 +93,9 @@ public class DubboExceptionMapper implements ExceptionMapper<RpcException> {
      */
     private String getRpcMessage(RpcException ex) {
         String message = ex.getMessage();
-        if (message != null) {
-            int newline = message.indexOf('\n');
-            if (newline > 0) {
-                message = message.substring(0, newline);
-            }
+        if (Objects.isNull(message)) {
+            return "Dubbo: RPC 调用异常";
         }
-        return message != null ? "Dubbo: " + message : "Dubbo: RPC 调用异常";
+        return "Dubbo: " + message.split("\\R", 2)[0];
     }
 }

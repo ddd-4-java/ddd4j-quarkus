@@ -7,6 +7,16 @@
 - 参考基线：`ddd4j-boot` 的能力契约、`ddd4j feature/2.0.x` 与 `feature/3.0.x` 的框架中立实现、Quarkus 官方扩展规范
 - 目标分支：先完成 `feature/4.0.x`，再移植到 `feature/3.3.x`
 
+## 2026-12-15 补充验收范围
+
+本次修复限定在 `feature/4.0.x`，使用 JDK 21 和当前发布的 DDD4J 3.0.x 快照。
+
+- 所有叶模块的有效依赖管理和直接依赖都须通过 Quarkus 3.38.2 平台仲裁。使用新建空 Maven 仓库执行全仓 `verify`，保留原有测试和文档门禁。
+- NATS 集成测试由独立的 JetStream 流承接订单主题，按消息标签过滤。验证实际投递、标签和订单内容，禁止回退到普通订阅。
+- RocketMQ 测试容器中的公共 broker 配置须允许非宿主 UID 的进程只读访问。宿主采用 `umask 077` 时仍须同时等到 NameServer 和 Broker 启动，并验证订单收发。
+- COLA 业务异常使用 HTTP 200 和统一失败码，系统异常使用 500。保留原生 COLA 响应的错误码与消息。Dubbo 保留 400、404、500、503、504 的映射，响应只返回首行异常消息。
+- QLExpress 规则事件保持构造参数及 JSON 属性不变，License 保持 CDI 创建与关闭语义，两个模块均生成可读的 Javadoc 包。
+
 ## 1. 背景
 
 `ddd4j` 主仓已经承担 DDD、CQRS、Repository、EventStore、Context、SPI 生命周期、框架中立 Web/MQ/Auth/Data 契约及通用 Quarkus
@@ -403,3 +413,15 @@ CI 已改为配置 Maven settings、空仓消费已发布 ddd4j、实际执行 a
 
 P5-B–E、runtime/deployment/IT 产品化、Native、Dev Mode、3.3.x 和生产验收仍待实施/验证。
 Maven 4 `subprojects` 保留上游阻塞状态；本轮只确认没有引入这些标签，未重新测试上游修复。
+
+## 2026-12-16 JVM 全仓回归要求
+
+本节更新上文 2026-09-09 的三项历史跳过条件。保留原有测试方法、业务断言、超时与覆盖率门槛。
+
+- 在 macOS ARM64 和 Linux 上均用真实 MQTT 客户端与 Mosquitto 执行订单事件收发。
+- 通过 ONS SDK 与本地 RocketMQ 兼容端点完成发布、消费和订单字段比对。云端鉴权、租户隔离和生产服务另行验收。
+- Security 模块保留弃用标记，继续校验 CDI 产生的 SubjectProvider 与 SubjectKit 注册对象一致。
+- JVM 全仓构建从空 Maven 仓库执行，核验三个指定方法确实执行，并拒绝任何跳过、失败或错误。
+- JaCoCo 保留所有工程类的插桩与报告。仅在探针植入阶段处理 JSqlParser 生成的超大词法分析器类。
+- R2DBC 的测试与独立运行包同时提供两种 macOS 架构的原生 DNS 库。在 macOS 上验证实际选用的解析器。
+- 构建日志出现 JSqlParser 插桩失败或 Netty macOS DNS 加载回退时，验收失败。

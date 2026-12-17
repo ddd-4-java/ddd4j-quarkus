@@ -25,7 +25,7 @@
     </properties>
 
     <dependencies>
-        <!-- ddd4j-core：统一响应模型（ApiCode / ApiRestResponse） -->
+        <!-- ddd4j-core：统一响应模型（ApiCode / R） -->
         <dependency>
             <groupId>io.ddd4j</groupId>
             <artifactId>ddd4j-core</artifactId>
@@ -52,6 +52,12 @@
         <dependency>
             <groupId>jakarta.ws.rs</groupId>
             <artifactId>jakarta.ws.rs-api</artifactId>
+        </dependency>
+        <!-- 仅在测试中启动 REST 宿主，验证异常映射与 JSON 响应。 -->
+        <dependency>
+            <groupId>io.quarkus</groupId>
+            <artifactId>quarkus-rest-jackson</artifactId>
+            <scope>test</scope>
         </dependency>
     </dependencies>
 </project>

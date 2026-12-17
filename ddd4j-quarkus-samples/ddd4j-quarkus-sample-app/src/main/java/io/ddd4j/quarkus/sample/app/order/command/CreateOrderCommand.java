@@ -23,16 +23,24 @@ import java.util.Objects;
  */
 public final class CreateOrderCommand implements Serializable {
 
+    /** 订单业务编号。 */
     private final String orderNo;
 
+    /** 买家标识。 */
     private final String buyerId;
 
+    /** 买家名称。 */
     private final String buyerName;
 
     private static final long serialVersionUID = 1L;
 
     /**
-     * 紧凑构造器：参数校验，保证命令不可为非法状态。
+     * 检查必填字段并创建下单命令。
+     *
+     * @param orderNo 订单业务编号
+     * @param buyerId 买家标识
+     * @param buyerName 买家名称
+     * @throws NullPointerException 任一参数为 null 时抛出
      */
     @JsonCreator()
     public CreateOrderCommand(@JsonProperty("orderNo") String orderNo, @JsonProperty("buyerId") String buyerId, @JsonProperty("buyerName") String buyerName) {
@@ -44,16 +52,31 @@ public final class CreateOrderCommand implements Serializable {
         this.buyerName = buyerName;
     }
 
+    /**
+     * 读取订单业务编号。
+     *
+     * @return 订单业务编号
+     */
     @JsonProperty("orderNo")
     public String orderNo() {
         return orderNo;
     }
 
+    /**
+     * 读取买家标识。
+     *
+     * @return 买家标识
+     */
     @JsonProperty("buyerId")
     public String buyerId() {
         return buyerId;
     }
 
+    /**
+     * 读取买家名称。
+     *
+     * @return 买家名称
+     */
     @JsonProperty("buyerName")
     public String buyerName() {
         return buyerName;

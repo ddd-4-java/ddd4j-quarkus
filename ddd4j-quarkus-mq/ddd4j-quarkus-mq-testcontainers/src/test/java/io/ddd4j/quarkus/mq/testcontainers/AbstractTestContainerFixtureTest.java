@@ -14,6 +14,7 @@ import org.testcontainers.localstack.LocalStackContainer;
 import org.testcontainers.pulsar.PulsarContainer;
 import org.testcontainers.rabbitmq.RabbitMQContainer;
 import org.testcontainers.utility.DockerImageName;
+import org.testcontainers.utility.MountableFile;
 
 import java.lang.reflect.Field;
 import java.nio.file.Files;
@@ -187,6 +188,17 @@ class AbstractTestContainerFixtureTest {
                 new OnsQuarkusTestResource()}) {
             assertThat(fixture.waitStrategy()).as(fixture.getClass().getSimpleName())
                     .isNotNull().isNotInstanceOf(HostPortWaitStrategy.class);
+        }
+    }
+
+    @Test
+    void shouldCopyReadOnlyBrokerConfigForRocketMqContainerUser() {
+        try (GenericContainer<?> container = new RocketMqQuarkusTestResource().container()) {
+            Map<MountableFile, String> files = container.getCopyToFileContainerPathMap();
+            assertThat(files).hasSize(1);
+            Map.Entry<MountableFile, String> config = files.entrySet().iterator().next();
+            assertThat(config.getValue()).endsWith("/conf/broker.conf");
+            assertThat(config.getKey().getFileMode() & 0777).isEqualTo(0444);
         }
     }
 

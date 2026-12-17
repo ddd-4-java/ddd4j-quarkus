@@ -36,29 +36,47 @@ import java.time.LocalDateTime;
 @Schema(description = "订单客户端 DTO（对外 API 契约）")
 public final class OrderClientDTO implements Serializable {
 
+    /** 订单的内部标识。 */
     @Schema(description = "订单ID", example = "1")
     private final Long id;
 
+    /** 订单业务编号。 */
     @Schema(description = "订单编号", example = "ORD202608040001")
     private final String orderNo;
 
+    /** 买家标识。 */
     @Schema(description = "买家ID", example = "buyer-1001")
     private final String buyerId;
 
+    /** 买家名称。 */
     @Schema(description = "买家名称", example = "张三")
     private final String buyerName;
 
+    /** 订单状态的枚举名称。 */
     @Schema(description = "订单状态", example = "CREATED", allowableValues = { "CREATED", "PAID", "SHIPPED", "COMPLETED", "CANCELLED" })
     private final String status;
 
+    /** 订单总金额。 */
     @Schema(description = "订单总金额", example = "199.00")
     private final BigDecimal totalAmount;
 
+    /** 订单创建时间。 */
     @Schema(description = "创建时间", example = "2026-08-04T10:00:00")
     private final LocalDateTime createdTime;
 
     private static final long serialVersionUID = 1L;
 
+    /**
+     * 由已查询的订单快照构造客户端响应。
+     *
+     * @param id 订单的内部标识
+     * @param orderNo 订单业务编号
+     * @param buyerId 买家标识
+     * @param buyerName 买家名称
+     * @param status 订单状态的枚举名称
+     * @param totalAmount 订单总金额
+     * @param createdTime 订单创建时间
+     */
     @JsonCreator()
     public OrderClientDTO(@Schema(description = "订单ID", example = "1") @JsonProperty("id") Long id, @Schema(description = "订单编号", example = "ORD202608040001") @JsonProperty("orderNo") String orderNo, @Schema(description = "买家ID", example = "buyer-1001") @JsonProperty("buyerId") String buyerId, @Schema(description = "买家名称", example = "张三") @JsonProperty("buyerName") String buyerName, @Schema(description = "订单状态", example = "CREATED", allowableValues = { "CREATED", "PAID", "SHIPPED", "COMPLETED", "CANCELLED" }) @JsonProperty("status") String status, @Schema(description = "订单总金额", example = "199.00") @JsonProperty("totalAmount") BigDecimal totalAmount, @Schema(description = "创建时间", example = "2026-08-04T10:00:00") @JsonProperty("createdTime") LocalDateTime createdTime) {
         this.id = id;
@@ -70,42 +88,77 @@ public final class OrderClientDTO implements Serializable {
         this.createdTime = createdTime;
     }
 
+    /**
+     * 获取订单的内部标识。
+     *
+     * @return 订单的内部标识
+     */
     @Schema(description = "订单ID", example = "1")
     @JsonProperty("id")
     public Long id() {
         return id;
     }
 
+    /**
+     * 获取订单业务编号。
+     *
+     * @return 订单业务编号
+     */
     @Schema(description = "订单编号", example = "ORD202608040001")
     @JsonProperty("orderNo")
     public String orderNo() {
         return orderNo;
     }
 
+    /**
+     * 获取买家标识。
+     *
+     * @return 买家标识
+     */
     @Schema(description = "买家ID", example = "buyer-1001")
     @JsonProperty("buyerId")
     public String buyerId() {
         return buyerId;
     }
 
+    /**
+     * 获取买家名称。
+     *
+     * @return 买家名称
+     */
     @Schema(description = "买家名称", example = "张三")
     @JsonProperty("buyerName")
     public String buyerName() {
         return buyerName;
     }
 
+    /**
+     * 获取订单状态的枚举名称。
+     *
+     * @return 订单状态的枚举名称
+     */
     @Schema(description = "订单状态", example = "CREATED", allowableValues = { "CREATED", "PAID", "SHIPPED", "COMPLETED", "CANCELLED" })
     @JsonProperty("status")
     public String status() {
         return status;
     }
 
+    /**
+     * 获取订单总金额。
+     *
+     * @return 订单总金额
+     */
     @Schema(description = "订单总金额", example = "199.00")
     @JsonProperty("totalAmount")
     public BigDecimal totalAmount() {
         return totalAmount;
     }
 
+    /**
+     * 获取订单创建时间。
+     *
+     * @return 订单创建时间
+     */
     @Schema(description = "创建时间", example = "2026-08-04T10:00:00")
     @JsonProperty("createdTime")
     public LocalDateTime createdTime() {

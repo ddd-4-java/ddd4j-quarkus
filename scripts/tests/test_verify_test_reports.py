@@ -24,10 +24,39 @@ class VerifyTestReportsTest(unittest.TestCase):
                 check=False,
             )
 
+    def test_explicit_lite_report_path_cannot_pass_on_trade_results(self):
+        with tempfile.TemporaryDirectory() as directory:
+            target = Path(directory) / "target"
+            full = target / "surefire-reports"
+            lite = target / "auth-lite" / "surefire-reports"
+            full.mkdir(parents=True)
+            lite.mkdir(parents=True)
+            xml = '<testsuite><testcase classname="Auth" name="isolation"/></testsuite>'
+            (full / "TEST-full.xml").write_text(xml)
+            command = ["python3", str(SCRIPT), "--reject-skipped", "--require-test", "Auth#isolation", str(lite)]
+            self.assertNotEqual(0, subprocess.run(command, capture_output=True).returncode)
+            (lite / "TEST-lite.xml").write_text(xml)
+            self.assertEqual(0, subprocess.run(command, capture_output=True).returncode)
+            (lite / "TEST-lite.xml").write_text(xml.replace("/>", "><skipped/></testcase>"))
+            self.assertNotEqual(0, subprocess.run(command, capture_output=True).returncode)
+
     def test_rejects_missing_reports(self):
         result = self.run_verifier(None)
         self.assertNotEqual(0, result.returncode)
         self.assertIn("no Surefire or Failsafe XML reports", result.stderr)
+
+    def test_strict_reactor_rejects_a_skip_among_passing_tests(self):
+        result = self.run_verifier(
+            '<testsuite><testcase classname="A" name="first"/>'
+            '<testcase classname="A" name="second"><skipped/></testcase></testsuite>',
+            "--reject-skipped",
+        )
+        self.assertNotEqual(0, result.returncode)
+        self.assertIn("skipped test: A#second", result.stderr)
+
+    def test_strict_reactor_accepts_all_executed(self):
+        result = self.run_verifier('<testsuite><testcase classname="A" name="ok"/></testsuite>', "--reject-skipped")
+        self.assertEqual(0, result.returncode, result.stderr)
 
     def test_rejects_zero_executed_tests(self):
         result = self.run_verifier(

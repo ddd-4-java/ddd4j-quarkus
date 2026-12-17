@@ -26,7 +26,7 @@ import java.util.Objects;
  * OrderClientDTO order = orderClientService.getOrderById(1L);
  *
  * // 创建订单
- * OrderClientDTO created = orderClientService.createOrder("ORD202608040001", 1001L, "张三");
+ * OrderClientDTO created = orderClientService.createOrder("ORD202608040001", "buyer-1001", "张三");
  * }</pre>
  *
  * @author <a href="https://github.com/partme-ai">PartMe.AI</a>
@@ -90,16 +90,31 @@ public interface OrderClientService {
             this.buyerName = buyerName;
         }
 
+        /**
+         * 读取创建请求中的订单业务编号。
+         *
+         * @return 订单业务编号
+         */
         @JsonProperty("orderNo")
         public String orderNo() {
             return orderNo;
         }
 
+        /**
+         * 读取创建请求中的买家标识。
+         *
+         * @return 买家标识
+         */
         @JsonProperty("buyerId")
         public String buyerId() {
             return buyerId;
         }
 
+        /**
+         * 读取创建请求中的买家名称。
+         *
+         * @return 买家名称
+         */
         @JsonProperty("buyerName")
         public String buyerName() {
             return buyerName;

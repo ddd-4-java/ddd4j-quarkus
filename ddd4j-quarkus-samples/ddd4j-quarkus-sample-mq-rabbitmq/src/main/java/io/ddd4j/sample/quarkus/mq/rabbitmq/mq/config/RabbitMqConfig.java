@@ -30,6 +30,10 @@ import java.util.concurrent.TimeoutException;
 @ApplicationScoped
 public class RabbitMqConfig {
 
+    /** 由 CDI 创建配置对象，供消息客户端装配时读取。 */
+    public RabbitMqConfig() {
+    }
+
     /**
      * 显式保留客户端供启动注册器发现；原生连接由 CDI disposer 回收。
      */
