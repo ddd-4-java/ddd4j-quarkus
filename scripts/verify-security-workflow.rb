@@ -1,6 +1,7 @@
 #!/usr/bin/env ruby
 # frozen_string_literal: true
 
+require 'shellwords'
 require 'yaml'
 
 ROOT = File.expand_path('..', __dir__)
@@ -55,6 +56,13 @@ assert(triggers.key?('pull_request'), 'pull_request trigger is required')
 assert(triggers.key?('schedule'), 'weekly schedule trigger is required')
 assert(workflow.dig('permissions', 'contents') == 'read', 'workflow default permissions must be contents: read')
 
+push_job = jobs.fetch('push-contract')
+assert(push_job.fetch('if').include?("github.event_name == 'push' && !github.ref_protected"),
+       'push contract must be limited to unprotected pushes')
+assert(push_job['permissions'] == { 'contents' => 'read' }, 'push contract must be read-only')
+assert(!push_job.to_s.include?('${{ secrets.') && !push_job.to_s.include?('./.github/actions/'),
+       'push contract must not use secrets or local actions')
+
 pr_text = pr_job.to_s
 assert(pr_job['if'].include?("github.event_name == 'pull_request'"), 'PR job must be explicitly PR-only')
 assert(pr_job.dig('permissions', 'contents') == 'read', 'PR job must be read-only')
@@ -106,7 +114,22 @@ required_fragments = [
 required_fragments.each { |fragment| assert(action_text.include?(fragment), "security action is missing #{fragment}") }
 assert(!action_text.include?('continue-on-error'), 'security action must not suppress failures')
 if root_pom.include?('<revision>4.0.x.')
-  assert(action_text.include?('ddd4j.maven.home'), '4.0.x security goals require the Maven 3 home bridge')
+  # The wrapper owns installation settings and the Maven home passed to Quarkus.
+  wrapper = File.read(File.join(ROOT, 'mvnw-quarkus'))
+  command = wrapper[/^exec (.*)\z/m, 1]
+  assert(command, 'missing Maven wrapper exec')
+  args = Shellwords.split(command.gsub(/\\\n/, ' '))
+  assert(args.first == '$REPOSITORY_ROOT/mvnw' && args.last == '$@', 'Quarkus wrapper must forward Maven goals')
+  assert(args.each_cons(2).include?(['--install-settings', '$GLOBAL_SETTINGS']),
+         '4.0.x requires Maven installation settings')
+  assert(args.include?('-Dddd4j.maven.home=$MAVEN3_HOME'), '4.0.x security goals require the Maven 3 home bridge')
+  goals = action.dig('runs', 'steps').filter_map { |step| step['run'] }.select do |run|
+    run.match?(/:(?:dependency-check-maven|cyclonedx-maven-plugin):/)
+  end
+  assert(goals.size == 4, 'expected update, two SBOMs and aggregate scan')
+  goals.each do |goal|
+    assert(Shellwords.split(goal).first == './mvnw-quarkus', 'each security goal must use ./mvnw-quarkus')
+  end
 else
   assert(!action_text.include?('ddd4j.maven.home'), '3.3.x must retain its Maven 3 branch contract')
 end

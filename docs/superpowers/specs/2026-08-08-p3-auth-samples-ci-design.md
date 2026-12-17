@@ -217,6 +217,11 @@ ddd4j-quarkus/
 注销和失效会话上的续期返回 HTTP 401，角色或权限不足返回 HTTP 403。
 错误响应使用 Ddd4j `R` 格式，401 响应不包含原始令牌。
 
+全仓和轻量认证都必须执行 SaTokenHttpRedisTest 的五个用例。默认由 Quarkus
+测试资源启动独立的 Redis 7.4 容器并等待 PONG，结束时只关闭自身容器。
+传入 `-Dddd4j.test.redis.port` 时使用本机指定的测试实例。无法启动或连接
+Redis 时构建失败，不允许跳过或降级为内存 DAO。
+
 用真实 Redis 验证 JWT Simple 登录、账号体系隔离、Token 映射、Account-Session、
 Token-Session 和 Last-Active。显式续期返回同一 Token 并延长四个键的 TTL，
 注销清理对应键，旧 Token 随后无法鉴权和续期。

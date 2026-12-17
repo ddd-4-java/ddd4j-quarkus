@@ -3,7 +3,6 @@ package io.ddd4j.quarkus.auth.satoken;
 import cn.dev33.satoken.config.SaTokenConfig;
 import cn.dev33.satoken.dao.SaTokenDao;
 import cn.dev33.satoken.dao.SaTokenDaoForRedisson;
-import cn.dev33.satoken.dao.SaTokenDaoDefaultImpl;
 import cn.dev33.satoken.json.SaJsonTemplate;
 import cn.dev33.satoken.json.SaJsonTemplateForJackson;
 import cn.dev33.satoken.stp.StpUtil;
@@ -17,7 +16,7 @@ import io.ddd4j.core.subject.SubjectDataProvider;
 import io.ddd4j.core.util.SubjectKit;
 import io.ddd4j.data.datascope.DataScopeProvider;
 import org.junit.jupiter.api.Test;
-import org.junit.jupiter.api.condition.EnabledIfSystemProperty;
+import org.eclipse.microprofile.config.inject.ConfigProperty;
 import org.redisson.Redisson;
 import org.redisson.api.RedissonClient;
 import org.redisson.client.codec.StringCodec;
@@ -39,13 +38,13 @@ import static org.assertj.core.api.Assertions.assertThat;
 import cn.dev33.satoken.annotation.SaCheckLogin;
 import cn.dev33.satoken.annotation.SaCheckPermission;
 import cn.dev33.satoken.annotation.SaCheckRole;
+import io.quarkus.test.common.QuarkusTestResource;
 import io.quarkus.test.common.http.TestHTTPResource;
 import io.quarkus.test.junit.QuarkusTest;
 import io.smallrye.common.annotation.Blocking;
 import jakarta.enterprise.context.ApplicationScoped;
 import jakarta.enterprise.event.Observes;
 import jakarta.enterprise.inject.Disposes;
-import jakarta.enterprise.inject.Instance;
 import jakarta.enterprise.inject.Produces;
 import jakarta.inject.Inject;
 import jakarta.inject.Singleton;
@@ -54,9 +53,9 @@ import jakarta.ws.rs.POST;
 import jakarta.ws.rs.Path;
 import jakarta.ws.rs.PathParam;
 import jakarta.ws.rs.core.MediaType;
-@QuarkusTest
 
-@EnabledIfSystemProperty(named = "ddd4j.test.redis.port", matches = "[0-9]+")
+@QuarkusTest
+@QuarkusTestResource(SaTokenRedisResource.class)
 class SaTokenHttpRedisTest {
 
     private static final String HEADER = "quarkus-p1-token";
@@ -348,9 +347,9 @@ class SaTokenHttpRedisTest {
 
         @Produces
         @Singleton
-        RedissonClient redis() {
+        RedissonClient redis(@ConfigProperty(name = SaTokenRedisResource.ADDRESS) String address) {
             Config config = new Config();
-            config.useSingleServer().setAddress("redis://127.0.0.1:" + Integer.getInteger("ddd4j.test.redis.port"));
+            config.useSingleServer().setAddress(address);
             return Redisson.create(config);
         }
 
@@ -360,11 +359,8 @@ class SaTokenHttpRedisTest {
 
         @Produces
         @Singleton
-        SaTokenDao redisDao(Instance<RedissonClient> client) {
-            if (Objects.isNull(Integer.getInteger("ddd4j.test.redis.port"))) {
-                return new SaTokenDaoDefaultImpl();
-            }
-            return new SaTokenDaoForRedisson(client.get());
+        SaTokenDao redisDao(RedissonClient client) {
+            return new SaTokenDaoForRedisson(client);
         }
 
         @Produces

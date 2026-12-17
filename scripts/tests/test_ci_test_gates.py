@@ -36,6 +36,18 @@ class CiTestGatesTest(unittest.TestCase):
         ):
             self.assertIn("--require-test io.ddd4j.quarkus." + method, self.workflow)
 
+    def test_full_and_auth_lite_require_all_redis_scenarios(self):
+        full, lite = self.workflow.split("  auth-production:", 1)
+        lite = lite.split("  broker-integration:", 1)[0]
+        for job in (full, lite):
+            for method in (
+                "rejectsMissingAndMalformedCredentials", "logsInAuthorizesRenewsAndRevokesUsingRedis",
+                "rejectsForgedScopeHeadersAndRevokedTokens", "auditContainsOnlyTrustedIdentityAndRequestOutcome",
+                "verifiedDataScopeKeepsSharedAccountSessionsIsolated",
+            ):
+                self.assertIn(f"--require-test io.ddd4j.quarkus.auth.satoken.SaTokenHttpRedisTest#{method}", job)
+        self.assertIn("ddd4j-quarkus-auth/ddd4j-quarkus-auth-satoken/target/surefire-reports", lite)
+
     def test_full_reactor_log_rejects_unrecognized_quarkus_configuration(self):
         self.assertIn("tee quarkus-verify.log", self.workflow)
         self.assertIn(

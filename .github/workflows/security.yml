@@ -22,6 +22,21 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
+  push-contract:
+    name: Verify security workflow on unprotected pushes
+    if: ${{ github.event_name == 'push' && !github.ref_protected }}
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Verify workflow and Maven invocation without secrets
+        run: |
+          ruby scripts/verify-security-workflow.rb
+          python3 -B -m unittest discover -s scripts/tests -p 'test_quarkus_maven*entrypoint.py'
+
   pull-request-contract:
     name: Unprivileged security contract check
     if: ${{ github.event_name == 'pull_request' }}
