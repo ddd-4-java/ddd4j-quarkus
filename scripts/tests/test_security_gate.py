@@ -32,14 +32,17 @@ class SecurityGateTest(unittest.TestCase):
                                       cwd=base, env=dict(os.environ, GITHUB_SHA="a"*40),
                                       capture_output=True).returncode
             self.assertNotEqual(0, check())
+            purl = "pkg:maven/example/a@1?type=jar"
+            (base / "target").mkdir()
+            (base / "target/security-inputs.json").write_text(json.dumps({purl: {"type": "jar", "sha256": "a"*64}}))
             prefix = "target/dependency-check/dependency-check-report."
             files = {prefix+"html": "<html>Dependency-Check</html>",
-                     prefix+"json": json.dumps({"dependencies": [{"fileName": "a.jar"}]}),
+                     prefix+"json": json.dumps({"dependencies": [{"fileName": "a.jar", "sha256": "a"*64}]}),
                      prefix+"sarif": json.dumps({"version": "2.1.0", "runs": [
                          {"tool": {"driver": {"name": "Dependency-Check"}}, "results": []}]})}
             for scope in ("runtime", "build-test"):
                 path = "target/sbom/" + scope + "/bom."
-                files[path+"json"] = json.dumps({"bomFormat": "CycloneDX", "components": [{"name": "a"}]})
+                files[path+"json"] = json.dumps({"bomFormat": "CycloneDX", "components": [{"name": "a", "purl": purl}]})
                 files[path+"xml"] = "<bom><components><component/></components></bom>"
             for name, data in files.items():
                 (base / name).parent.mkdir(parents=True, exist_ok=True)
