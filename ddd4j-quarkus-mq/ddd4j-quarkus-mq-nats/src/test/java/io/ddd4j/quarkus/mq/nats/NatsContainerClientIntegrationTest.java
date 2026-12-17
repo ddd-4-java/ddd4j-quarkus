@@ -5,11 +5,13 @@ import io.ddd4j.mq.MQClient;
 import io.ddd4j.mq.annotation.MQEventListener;
 import io.ddd4j.mq.event.MQEvent;
 import io.ddd4j.mq.listener.MQListener;
+import io.ddd4j.mq.message.MessageHeaders;
 import io.ddd4j.mq.nats.NatsMQClient;
 import io.ddd4j.mq.nats.NatsProperties;
 import io.ddd4j.mq.serialization.JsonMQEventSerialization;
 import io.nats.client.Connection;
 import io.nats.client.Nats;
+import io.nats.client.api.MessageInfo;
 import io.nats.client.api.StreamConfiguration;
 import org.junit.jupiter.api.Test;
 import org.testcontainers.containers.GenericContainer;
@@ -33,7 +35,7 @@ import static org.assertj.core.api.Assertions.assertThat;
  *
  * <p>覆盖：真实 NATS 上的 {@code MQClient#init} → {@code MQEvent.publish()} →
  * JetStream subject 路由（topic {@code order} + tag {@code created} → subject
- * {@code order.created}，tag 走应用层 {@code TagMatcher} 过滤）→
+ * {@code order}，tag 走应用层 {@code TagMatcher} 过滤）→
  * {@code @MQEventListener} 监听器 → JSON 反序列化全链路，并断言 {@code init} 把生产者
  * 注册到 {@link BaseContext}（key = {@link MQClient#impl()}）的装配契约。
  * 无 Docker 环境时自动跳过（{@code @Testcontainers(disabledWithoutDocker = true)}），不伪报通过。
@@ -47,7 +49,7 @@ import static org.assertj.core.api.Assertions.assertThat;
  *   <li><b>JetStream 开关</b>：上游 {@code NatsMQClient} 发布/订阅都走 JetStream，
  *       容器必须以 {@code -js} 启动，否则 publish 直接失败</li>
  *   <li><b>stream 预创建</b>：JetStream 要求 subject 被 stream 覆盖，故
- *       {@code init} 前先建 stream（subjects {@code order.*}），与生产一致：stream 由运维预创建</li>
+ *       {@code init} 前先建 stream（subject {@code order}），与生产一致：stream 由运维预创建</li>
  *   <li><b>group 非空</b>：{@code initConsumer} 用 {@code PushSubscribeOptions.durable(group)}，
  *       空 group 会让 JetStream durable 订阅失败，故注解必须指定 {@code group}</li>
  * </ul>
@@ -58,12 +60,12 @@ import static org.assertj.core.api.Assertions.assertThat;
 @Testcontainers(disabledWithoutDocker = true)
 class NatsContainerClientIntegrationTest {
 
-    /** round-trip 断言用 topic/tag（subject = topic + "." + tag）。 */
+    /** round-trip 断言用 topic/tag（subject = topic，tag 通过消息头传递）。 */
     private static final String TOPIC = "order";
 
     private static final String TAG = "created";
 
-    /** JetStream stream 名（覆盖发布与订阅 subject {@code order.created}）。 */
+    /** JetStream stream 名（覆盖发布与订阅 subject {@code order}）。 */
     private static final String STREAM = "DDD4J_QUARKUS_ORDER";
 
     @Container
@@ -83,7 +85,7 @@ class NatsContainerClientIntegrationTest {
         try (Connection connection = Nats.connect(servers)) {
             connection.jetStreamManagement().addStream(StreamConfiguration.builder()
                     .name(STREAM)
-                    .subjects("order.*")
+                    .subjects(TOPIC)
                     .build());
         }
 
@@ -122,6 +124,11 @@ class NatsContainerClientIntegrationTest {
             assertThat(received.getOrderId()).isEqualTo("N-001");
             assertThat(received.getTopic()).isEqualTo(TOPIC);
             assertThat(received.getTag()).isEqualTo(TAG);
+            try (Connection connection = Nats.connect(servers)) {
+                MessageInfo stored = connection.jetStreamManagement().getLastMessage(STREAM, TOPIC);
+                assertThat(stored.getSubject()).isEqualTo(TOPIC);
+                assertThat(stored.getHeaders().getFirst(MessageHeaders.HEADER_DESTINATION_TAG)).isEqualTo(TAG);
+            }
         } finally {
             client.close();
         }

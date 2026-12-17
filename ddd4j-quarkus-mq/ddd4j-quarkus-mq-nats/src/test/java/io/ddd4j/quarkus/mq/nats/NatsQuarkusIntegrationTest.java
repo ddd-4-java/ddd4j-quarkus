@@ -3,10 +3,15 @@ package io.ddd4j.quarkus.mq.nats;
 import io.ddd4j.mq.MQClient;
 import io.ddd4j.mq.MQProperties;
 import io.ddd4j.mq.event.MQEventSerialization;
+import io.ddd4j.mq.message.MessageHeaders;
 import io.ddd4j.mq.nats.NatsProperties;
 import io.ddd4j.quarkus.mq.testcontainers.AbstractMqQuarkusIntegrationTest;
 import io.ddd4j.quarkus.mq.testcontainers.JunitJupiterQuarkusTestContainers;
 import io.ddd4j.quarkus.mq.testcontainers.NatsQuarkusTestResource;
+import io.nats.client.Connection;
+import io.nats.client.JetStreamManagement;
+import io.nats.client.Nats;
+import io.nats.client.api.MessageInfo;
 import io.quarkus.test.common.QuarkusTestResource;
 import io.quarkus.test.common.QuarkusTestResourceLifecycleManager;
 import io.quarkus.test.junit.QuarkusTest;
@@ -77,11 +82,20 @@ class NatsQuarkusIntegrationTest extends AbstractMqQuarkusIntegrationTest<NatsPr
     }
 
     /**
-     * 端到端：OrderCreatedEvent 发布 → NATS（subject ORDER.CREATED）→ 监听器消费。
+     * 校验监听器消费的订单内容，并直接在 JetStream 核对主题与标签头。
      */
     @Test
     void shouldPublishAndConsumeOrderCreatedEventEndToEnd() throws Exception {
+        Assertions.assertThat(natsProperties.isJetStreamRequired()).isTrue();
         runOrderCreatedRoundTrip();
+        try (Connection connection = Nats.connect(config("ddd4j.mq.nats.servers"))) {
+            JetStreamManagement streams = connection.jetStreamManagement();
+            List<String> names = streams.getStreamNames(TOPIC);
+            Assertions.assertThat(names).hasSize(1);
+            MessageInfo stored = streams.getLastMessage(names.get(0), TOPIC);
+            Assertions.assertThat(stored.getSubject()).isEqualTo(TOPIC);
+            Assertions.assertThat(stored.getHeaders().getFirst(MessageHeaders.HEADER_DESTINATION_TAG)).isEqualTo(TAG);
+        }
     }
 
     /**
@@ -89,8 +103,9 @@ class NatsQuarkusIntegrationTest extends AbstractMqQuarkusIntegrationTest<NatsPr
      */
     public static class NatsTestResource implements QuarkusTestResourceLifecycleManager {
 
+        // NatsMQClient 按 topic 订阅，tag 由消息头传递并在消费端匹配。
         private final NatsQuarkusTestResource fixture = NatsQuarkusTestResource.withRunScopedStream(
-                "DDD4J_NATS_IT_", List.of("ORDER.CREATED"));
+                "DDD4J_NATS_IT_", List.of(TOPIC));
 
         @Override
         public Map<String, String> start() {
