@@ -34,7 +34,7 @@ def distinct_product(product, issue, inventory):
         return ("unsafe deserialization in the build cache metadata" in description
                 and not any("kotlin-gradle-plugin" in p or "kotlin-compiler" in p for p in inventory))
     if product in ("opentelemetry:opentelemetry", "eclipse:paho_mqtt"):
-        return all(cpe.split(":")[10] in ("go", "node.js") for cpe in matches(issue, product))
+        return all(cpe.split(":")[10] in ("go", "node.js", ".net", r"c\+\+") for cpe in matches(issue, product))
     if product == "google:protobuf":
         return "google.protobuf.json_format.ParseDict() in Python" in description
     if product == "apache:rocketmq":
@@ -65,8 +65,7 @@ def corrections(report, inventory, rules):
                 yield dep, product, reason, issues
 
 
-def audit(report, inventory):
-    raw = json.loads(RAW.read_bytes())
+def compare(raw, report, inventory):
     allowed = {(dep["sha256"], v["name"]) for dep, _, _, issues in
                corrections(raw, inventory, json.loads(RULES.read_bytes())) for v in issues}
     def findings(data):
@@ -79,10 +78,21 @@ def audit(report, inventory):
     return len(removed)
 
 
-def prepare_mapping(command):
+def intermediate():
+    return RAW.parent.with_name("odc-intermediate") / RAW.name
+
+
+def audit(report, inventory):
+    # A newly exposed CPE must be explained separately from the original match.
+    raw = json.loads(RAW.read_bytes())
+    first = json.loads(intermediate().read_bytes())
+    return compare(raw, first, inventory) + compare(first, report, inventory)
+
+
+def scan(command, destination):
     # The inherited plugin configuration pins outputDirectory, even with -Dodc.outputDirectory.
     generated = RAW.parent.with_name("dependency-check")
-    if RAW.parent.exists() or OUTPUT.exists() or generated.exists():
+    if destination.parent.exists() or generated.exists():
         raise ValueError("Stale security output")
     result = subprocess.run(command, stdout=subprocess.PIPE, stderr=subprocess.STDOUT)
     threshold = b"identified with vulnerabilities that have a CVSS score greater than or equal to '7.0'"
@@ -90,23 +100,42 @@ def prepare_mapping(command):
         raise ValueError("Unfiltered Dependency-Check could not finish")
     if generated.is_symlink() or not (generated / RAW.name).is_file():
         raise ValueError("Missing unfiltered Dependency-Check output")
-    generated.rename(RAW.parent)
-    raw = json.loads(RAW.read_bytes())
+    generated.rename(destination.parent)
+    raw = json.loads(destination.read_bytes())
     if result.returncode and not any(d.get("vulnerabilities") for d in raw["dependencies"]):
         raise ValueError("No evidence for the raw threshold failure")
-    namespace = "https://jeremylong.github.io/DependencyCheck/dependency-suppression.1.3.xsd"
-    ET.register_namespace("", namespace)
-    root = ET.parse(RULES.with_name("odc-product-mapping.xml")).getroot()
-    for dep, product, reason, issues in corrections(raw, json.loads(INVENTORY.read_bytes()),
-                                                    json.loads(RULES.read_bytes())):
-        if product == "hibernate:hibernate-validator":
-            continue  # The SPI is pinned by the independently tested base mapping.
+    return raw
+
+
+def extend_mapping(root, raw, inventory, rules, seen):
+    for dep, product, reason, issues in corrections(raw, inventory, rules):
+        key = dep["sha1"], product
+        if product == "hibernate:hibernate-validator" or key in seen:
+            continue
+        seen.add(key)
         node = ET.SubElement(root, "suppress")
         ET.SubElement(node, "notes").text = reason
         ET.SubElement(node, "sha1").text = dep["sha1"]
         ET.SubElement(node, "cpe", regex="true").text = "^cpe:/a:" + re.escape(product) + "(:.*)?$"
         print("Product correction:", dep["fileName"], product, len(issues), reason)
     ET.ElementTree(root).write(OUTPUT, encoding="utf-8", xml_declaration=True)
+
+
+def prepare_mapping(command):
+    if OUTPUT.exists() or intermediate().parent.exists():
+        raise ValueError("Stale security output")
+    namespace = "https://jeremylong.github.io/DependencyCheck/dependency-suppression.1.3.xsd"
+    ET.register_namespace("", namespace)
+    root = ET.parse(RULES.with_name("odc-product-mapping.xml")).getroot()
+    inventory = json.loads(INVENTORY.read_bytes())
+    rules = json.loads(RULES.read_bytes())
+    seen = set()
+    raw = scan(command, RAW)
+    extend_mapping(root, raw, inventory, rules, seen)
+    # ODC may identify a second product only after the first wrong CPE is removed.
+    first = scan([*command, "-DsuppressionFile=" + str(OUTPUT.resolve())], intermediate())
+    compare(raw, first, inventory)
+    extend_mapping(root, first, inventory, rules, seen)
 
 
 if __name__ == "__main__":

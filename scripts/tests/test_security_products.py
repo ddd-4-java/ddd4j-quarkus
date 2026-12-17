@@ -24,7 +24,7 @@ class ProductTest(unittest.TestCase):
             return list(products.corrections(dict(dependencies=[
                 dict(dependency, vulnerabilities=issues)]), inventory, rules))
 
-        self.assertEqual(1, len(check([issue("go"), issue("node.js")])))
+        self.assertEqual(1, len(check([issue("go"), issue("node.js"), issue(".net"), issue(r"c\+\+")])))
         self.assertFalse(check([issue("go"), issue("java")]))
         self.assertFalse(check([issue("*")]))
         self.assertFalse(check([issue("go")], {}))
@@ -36,7 +36,7 @@ class ProductTest(unittest.TestCase):
                 dict(dependency, vulnerabilities=[issue("java")])]))
             rules.read_bytes.return_value = json.dumps(mapping)
             with self.assertRaisesRegex(ValueError, "Unexplained"):
-                products.audit(dict(dependencies=[dependency]), inventory)
+                products.compare(json.loads(raw.read_bytes()), dict(dependencies=[dependency]), inventory)
 
     def test_spring_security_is_not_enough_to_prove_the_framework_version(self):
         description = "Spring Framework version 5.0.5 when used in combination with any versions"
@@ -64,6 +64,7 @@ class ProductTest(unittest.TestCase):
             with patch.multiple(products, RAW=raw, OUTPUT=output, INVENTORY=inventory):
                 products.prepare_mapping(command)
                 self.assertEqual(report, raw.read_text())
+                self.assertEqual(report, products.intermediate().read_text())
                 self.assertFalse(generated.parent.exists())
                 self.assertTrue(ET.parse(output).getroot().tag.endswith("suppressions"))
                 with self.assertRaisesRegex(ValueError, "Stale"):
