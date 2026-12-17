@@ -42,14 +42,14 @@
 
         <!--
             Quarkus 轨道版本由本仓固定：ddd4j-quarkus-dependencies 首先导入
-            Quarkus 3.37.4 BOM，以 first-import-wins 仲裁重复导入的管理项。
-            此处将 maven-quarkus-plugin 同样固定为 3.37.4，避免插件/运行时混用
+            Quarkus 3.40.2.1 BOM，以 first-import-wins 仲裁重复导入的管理项。
+            此处将 maven-quarkus-plugin 同样固定为 3.40.2.1，避免插件/运行时混用
             （插件与 bootstrap 版本不一致会 ClassCastException）。
             其余 Maven 插件版本由 ddd4j 根 pom 统一管理，本仓库不重复声明。
         -->
-        <quarkus-bom.version>3.37.4</quarkus-bom.version>
+        <quarkus-bom.version>3.40.2.1</quarkus-bom.version>
         <quarkus.build.skip>false</quarkus.build.skip>
-        <maven-quarkus-plugin.version>3.37.4</maven-quarkus-plugin.version>
+        <maven-quarkus-plugin.version>3.40.2.1</maven-quarkus-plugin.version>
         <!-- Re-enable the standard JDK doclint inherited from the platform parent. -->
         <additionalparam></additionalparam>
     </properties>
@@ -57,6 +57,8 @@
     <modules>
         <module>ddd4j-quarkus-bom</module>
         <module>ddd4j-quarkus-dependencies</module>
+        <module>ddd4j-quarkus-testcontainers-transport</module>
+        <module>ddd4j-quarkus-rocketmq-logging</module>
         <!-- Quarkus 深度适配层：核心运行时已收敛到 io.ddd4j:ddd4j-runtime-quarkus，保留 ddd/auth/data/mq/cache/web 等深度适配模块 -->
         <module>ddd4j-quarkus-ddd</module>
         <!-- 领域聚合（对齐 ddd4j-boot 结构） -->

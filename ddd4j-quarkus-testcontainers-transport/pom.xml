@@ -1,0 +1,28 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<project xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+         xmlns="http://maven.apache.org/POM/4.0.0"
+         xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 https://maven.apache.org/xsd/maven-4.0.0.xsd">
+    <modelVersion>4.0.0</modelVersion>
+    <parent>
+        <groupId>io.ddd4j.quarkus</groupId>
+        <artifactId>ddd4j-quarkus-dependencies</artifactId>
+        <version>${revision}</version>
+        <relativePath>../ddd4j-quarkus-dependencies/pom.xml</relativePath>
+    </parent>
+    <artifactId>ddd4j-quarkus-testcontainers-transport</artifactId>
+    <description>Testcontainers 2.0.5 二进制兼容入口，使用平台托管的 HttpClient 5。</description>
+    <dependencies>
+        <dependency>
+            <groupId>com.github.docker-java</groupId>
+            <artifactId>docker-java-transport-httpclient5</artifactId>
+            <version>3.7.1</version>
+        </dependency>
+        <!-- DockerHttpClient.Request 的公开签名引用 Immutables 注解。 -->
+        <dependency>
+            <groupId>org.immutables</groupId>
+            <artifactId>value-annotations</artifactId>
+            <version>2.12.3</version>
+            <scope>provided</scope>
+        </dependency>
+    </dependencies>
+</project>

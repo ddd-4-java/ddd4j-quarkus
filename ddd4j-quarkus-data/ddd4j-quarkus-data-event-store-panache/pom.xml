@@ -22,7 +22,7 @@
                  必要（非冗余）。父链 ddd4j-quarkus-dependencies 先 import ddd4j-dependencies（把
                  hibernate-core 管理为 Spring 线 7.2.x、hibernate-graalvm/jcache 管理为
                  hibernate-platform 6.6.x），后 import quarkus-bom；BOM import 先声明者生效，
-                 Quarkus 3.38.2 的 hibernate-orm 运行时按 7.4.x 编译，混版实测 @QuarkusTest
+                 Quarkus 3.40.2.1 的 hibernate-orm 运行时按 7.4.x 编译，混版实测 @QuarkusTest
                  启动即 NoClassDefFoundError（主仓 ddd4j-data-event-store-panache 同款教训）。
                  模块级 import 优先于父链管理项生效，使本模块的 Quarkus 全家桶
                  （hibernate-core/graalvm/jcache、jakarta.persistence 等）整链对齐 quarkus-bom。 -->

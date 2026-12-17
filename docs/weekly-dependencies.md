@@ -36,7 +36,7 @@
 - ddd4j：沿用原先排除的 Spring、Jackson 2/3、内部 ddd4j 和 Easy4J；有 Disruptor 的分支按 JDK 8 固定 3.4.4、JDK 17/21 固定 4.0.0。
 - Boot：沿用原先排除的 Spring、Jackson 2/3 和内部 ddd4j。
 - Javalin：沿用原先排除的 Javalin/OpenAPI 和内部 ddd4j。
-- Quarkus：`feature/3.3.x` 固定 Quarkus BOM 属性 3.37.4，`feature/4.0.x` 固定 3.38.2，引用该属性的插件一并保持；排除内部 ddd4j。Quarkiverse 扩展有独立版本，不随平台版本强行固定。
+- Quarkus：`feature/3.3.x` 固定 Quarkus BOM 属性 3.40.2.1，`feature/4.0.x` 固定 3.40.2.1，引用该属性的插件一并保持；排除内部 ddd4j。Quarkiverse 扩展有独立版本，不随平台版本强行固定。
 - Cloud：沿用原先排除的 Spring、Alibaba Cloud、内部 ddd4j 和对应版本属性。
 
 删除这些显式规则后相应依赖进入默认最新稳定版本更新；这些规则不豁免漏洞扫描。

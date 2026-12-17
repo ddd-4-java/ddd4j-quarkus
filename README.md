@@ -23,7 +23,7 @@ Quarkus 轨道的 ddd4j 平台，与 `ddd4j-boot` 对称， **不继承 Spring B
 
 ## feature/3.3.x 构建基线
 
-本线使用 `ddd4j 2.0.x.20260630-SNAPSHOT`、本仓 revision `3.3.x.20260630-SNAPSHOT`、Quarkus runtime/BOM/plugin `3.37.4`
+本线使用 `ddd4j 2.0.x.20260630-SNAPSHOT`、本仓 revision `3.3.x.20260630-SNAPSHOT`、Quarkus runtime/BOM/plugin `3.40.2.1`
 。Java 17 为基线、21 为兼容验证；Maven wrapper 为 `3.8.1`，Model `4.0.0`，聚合保持 `<modules>`。
 
 ```bash

@@ -105,6 +105,12 @@ else
          complete['if'].include?('always()') && complete.fetch('steps').last.fetch('run').include?('all(.[]; .result == "success")'), 'completion')
   commands = action.dig('runs', 'steps').map { |step| step['run'] }.compact
   assert(commands.delete_at(3).strip == 'python3 -B scripts/security_inventory.py', 'stage all Maven artifacts')
+  raw = Shellwords.split(commands.delete_at(3))
+  assert(raw.shift(3) == %w[python3 -B scripts/security_products.py], 'unfiltered product audit')
+  final = Shellwords.split(commands.last)
+  mapping = '-DsuppressionFile=$GITHUB_WORKSPACE/target/odc-product-mapping.xml'
+  assert(final.delete(mapping) && final.none? { |word| word.include?('suppression') }, 'reviewed mappings only')
+  assert(raw == final.map { |word| word.sub('target/dependency-check', 'target/odc-raw') }, 'same raw scan')
   assert(commands.size == 4, 'expected install, two SBOMs and aggregate scan')
   commands.each do |goal|
     assert(Shellwords.split(goal).first == (four ? './mvnw-quarkus' : './mvnw'), 'wrong Maven entrypoint')

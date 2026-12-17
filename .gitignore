@@ -165,6 +165,7 @@ CLAUDE.md
 ### Development tools ###
 .fastRequest
 *.json
+!/.github/odc-product-identities.json
 !cloud-agents-server/agents/maternal-recovery.json
 qodana.yaml
 

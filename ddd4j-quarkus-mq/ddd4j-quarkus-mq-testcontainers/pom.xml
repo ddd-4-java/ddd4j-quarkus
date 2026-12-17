@@ -37,6 +37,11 @@
     </description>
 
     <dependencies>
+        <dependency>
+            <groupId>io.ddd4j.quarkus</groupId>
+            <artifactId>ddd4j-quarkus-testcontainers-transport</artifactId>
+            <version>${revision}</version>
+        </dependency>
         <!-- 真实 JetStream stream 初始化，由本仓 dependencies 统一管理版本。 -->
         <dependency>
             <groupId>io.nats</groupId>

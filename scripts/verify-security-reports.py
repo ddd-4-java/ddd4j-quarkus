@@ -6,6 +6,7 @@ import re
 import xml.etree.ElementTree as ET
 from pathlib import Path
 
+from security_products import audit
 from security_inventory import INVENTORY, verify_coverage
 
 ROOT = Path("target")
@@ -58,7 +59,7 @@ require(counts["build-test"] >= counts["runtime"], "build/test scope")
 inventory = json.loads(INVENTORY.read_text())
 require(set(inventory) == components, "SBOM/scan inventory mismatch")
 scanned = verify_coverage(report, inventory)
-manifest = {"scannedJars": scanned, "sha": os.environ["GITHUB_SHA"], "run": os.getenv("GITHUB_RUN_ID"),
+manifest = {"productCorrections": audit(report, inventory), "scannedJars": scanned, "sha": os.environ["GITHUB_SHA"], "run": os.getenv("GITHUB_RUN_ID"),
             "attempt": os.getenv("GITHUB_RUN_ATTEMPT"), "sha256": hashes,
             "components": counts, "dependencies": len(dependencies)}
 (ROOT / "security-manifest.json").write_text(json.dumps(manifest, indent=2) + "\n")

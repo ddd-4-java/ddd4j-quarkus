@@ -14,7 +14,7 @@
 # 当前版本线与发布制品解析（2026-09-09）：
 #   configure-maven 经组织 settings 从空缓存验证已发布的
 #   ddd4j.version=2.0.x.20260630-SNAPSHOT，与根 POM 和消费者 fixture 对齐。
-#   - feature/3.3.x：quarkus-bom 3.37.4 ↔ ddd4j 2.0.x（revision 3.3.x.20260630-SNAPSHOT）
+#   - feature/3.3.x：quarkus-bom 3.40.2.1 ↔ ddd4j 2.0.x（revision 3.3.x.20260630-SNAPSHOT）
 #
 # ─────────────────────────────────────────────────────────────────────────────
 

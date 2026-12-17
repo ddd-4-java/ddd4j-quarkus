@@ -1,0 +1,108 @@
+"""Check unmodified Dependency-Check evidence before mapping any ambiguous product."""
+import json
+import re
+import subprocess
+import sys
+import xml.etree.ElementTree as ET
+from pathlib import Path
+
+from security_inventory import INVENTORY, TARGET, verify_coverage
+
+RULES = Path(__file__).resolve().parents[1] / ".github/odc-product-identities.json"
+RAW = TARGET / "odc-raw/dependency-check-report.json"
+OUTPUT = TARGET / "odc-product-mapping.xml"
+
+
+def matches(finding, product):
+    for entry in finding.get("vulnerableSoftware", []):
+        item = entry["software"]
+        if (item.get("vulnerabilityIdMatched") == "true"
+                and item["id"].startswith("cpe:2.3:a:" + product + ":")):
+            yield item["id"]
+
+
+def distinct_product(product, issue, inventory):
+    """Fail closed on new advisories where CPE alone cannot distinguish the implementation."""
+    description = issue["description"]
+    if product == "pivotal_software:spring_security":
+        # This requires Spring Framework 5.0.5 in addition to Spring Security.
+        spring = {p.split("@")[1].split("?")[0] for p in inventory
+                  if p.startswith("pkg:maven/org.springframework/spring-")}
+        return (description.startswith("Spring Framework version 5.0.5 when used in combination")
+                and spring == {"7.0.12"} and not any("spring-core@5.0.5" in p for p in inventory))
+    if product == "jetbrains:kotlin":
+        return ("unsafe deserialization in the build cache metadata" in description
+                and not any("kotlin-gradle-plugin" in p or "kotlin-compiler" in p for p in inventory))
+    if product in ("opentelemetry:opentelemetry", "eclipse:paho_mqtt"):
+        return all(cpe.split(":")[10] in ("go", "node.js") for cpe in matches(issue, product))
+    if product == "google:protobuf":
+        return "google.protobuf.json_format.ParseDict() in Python" in description
+    if product == "apache:rocketmq":
+        return ("NameServer" in description or
+                "could potentially acquire the administrator's account and password through specific interfaces"
+                in description)
+    if product == "apache:kafka":
+        return "implementation of the CONSUMER_GROUP_DESCRIBE (69) API" in description
+    return product in {"1e:platform", "mysql:mysql", "postgresql:postgresql", "prometheus:prometheus",
+                       "utils_project:utils", "hibernate:hibernate-validator", "mybatis:mybatis",
+                       "apache:shiro", "redisson:redisson", "netty:netty", "scala-lang:scala"}
+
+
+def corrections(report, inventory, rules):
+    if report.get("analysisExceptions"):
+        raise ValueError("Unfiltered analysis failed")
+    verify_coverage(report, inventory)
+    for dep in report["dependencies"]:
+        digest = dep.get("sha256")
+        if digest not in rules or not dep.get("vulnerabilities"):
+            continue
+        entry = rules[digest]
+        if entry["file"] != dep["fileName"] or not re.fullmatch("[a-f0-9]{40}", dep["sha1"]):
+            raise ValueError("Unexpected product identity for " + entry["file"])
+        for product, reason in entry["products"].items():
+            issues = [v for v in dep.get("vulnerabilities", []) if any(matches(v, product))]
+            if issues and all(distinct_product(product, v, inventory) for v in issues):
+                yield dep, product, reason, issues
+
+
+def audit(report, inventory):
+    raw = json.loads(RAW.read_bytes())
+    allowed = {(dep["sha256"], v["name"]) for dep, _, _, issues in
+               corrections(raw, inventory, json.loads(RULES.read_bytes())) for v in issues}
+    def findings(data):
+        return {(dep.get("sha256"), v["name"]) for dep in data["dependencies"]
+                for v in dep.get("vulnerabilities", [])}
+    removed = findings(raw) - findings(report)
+    if removed - allowed:
+        raise ValueError("Unexplained change in raw vulnerability results: " + str(sorted(
+            v for _, v in removed - allowed)[:10]))
+    return len(removed)
+
+
+def prepare_mapping(command):
+    if RAW.exists() or OUTPUT.exists():
+        raise ValueError("Stale security output")
+    result = subprocess.run(command, stdout=subprocess.PIPE, stderr=subprocess.STDOUT)
+    threshold = b"identified with vulnerabilities that have a CVSS score greater than or equal to '7.0'"
+    if result.returncode and (result.returncode != 1 or threshold not in result.stdout):
+        raise ValueError("Unfiltered Dependency-Check could not finish")
+    raw = json.loads(RAW.read_bytes())
+    if result.returncode and not any(d.get("vulnerabilities") for d in raw["dependencies"]):
+        raise ValueError("No evidence for the raw threshold failure")
+    namespace = "https://jeremylong.github.io/DependencyCheck/dependency-suppression.1.3.xsd"
+    ET.register_namespace("", namespace)
+    root = ET.parse(RULES.with_name("odc-product-mapping.xml")).getroot()
+    for dep, product, reason, issues in corrections(raw, json.loads(INVENTORY.read_bytes()),
+                                                    json.loads(RULES.read_bytes())):
+        if product == "hibernate:hibernate-validator":
+            continue  # The SPI is pinned by the independently tested base mapping.
+        node = ET.SubElement(root, "suppress")
+        ET.SubElement(node, "notes").text = reason
+        ET.SubElement(node, "sha1").text = dep["sha1"]
+        ET.SubElement(node, "cpe", regex="true").text = "^cpe:/a:" + re.escape(product) + "(:.*)?$"
+        print("Product correction:", dep["fileName"], product, len(issues), reason)
+    ET.ElementTree(root).write(OUTPUT, encoding="utf-8", xml_declaration=True)
+
+
+if __name__ == "__main__":
+    prepare_mapping(sys.argv[1:])

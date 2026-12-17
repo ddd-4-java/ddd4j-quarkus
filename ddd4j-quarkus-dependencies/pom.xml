@@ -21,7 +21,7 @@
         <revision>3.3.x.20260630-SNAPSHOT</revision>
         <ddd4j.version>2.0.x.20260630-SNAPSHOT</ddd4j.version>
         <quarkus.build.skip>false</quarkus.build.skip>
-        <quarkus-bom.version>3.37.4</quarkus-bom.version>
+        <quarkus-bom.version>3.40.2.1</quarkus-bom.version>
         <quarkus-amazon-services-bom.version>3.21.0</quarkus-amazon-services-bom.version>
         <quarkus-artemis-bom.version>3.14.3</quarkus-artemis-bom.version>
         <quarkus-azure-services-bom.version>1.2.4</quarkus-azure-services-bom.version>
@@ -60,10 +60,10 @@
             overrides at version-family level here (never in leaf modules) and let the effective-POM
             gate detect every future unaccounted platform overlap.
         -->
-        <asm.version>9.10.1</asm.version>
-        <async-http-client.version>2.15.0</async-http-client.version>
+        <asm.version>9.11.1</asm.version>
+        <async-http-client.version>2.16.0</async-http-client.version>
         <awaitility.version>4.3.0</awaitility.version>
-        <byte-buddy.version>1.18.8</byte-buddy.version>
+        <byte-buddy.version>1.18.14</byte-buddy.version>
         <checker-framework.version>4.2.0</checker-framework.version>
         <elasticsearch-client.version>9.4.1</elasticsearch-client.version>
         <flyway.version>12.0.0</flyway.version>
@@ -71,43 +71,56 @@
         <google-j2objc-annotations.version>2.8</google-j2objc-annotations.version>
         <grpc.version>1.81.0</grpc.version>
         <hamcrest.version>2.2</hamcrest.version>
-        <hibernate-validator.version>9.1.2.Final</hibernate-validator.version>
+        <hibernate-validator.version>9.1.5.Final</hibernate-validator.version>
         <jakarta-json-bind.version>3.0.2</jakarta-json-bind.version>
         <jakarta-servlet.version>6.0.0</jakarta-servlet.version>
         <jakarta-websocket.version>2.1.1</jakarta-websocket.version>
         <jakarta.xml.bind-api.version>4.0.5</jakarta.xml.bind-api.version>
         <jboss-logging.version>3.6.3.Final</jboss-logging.version>
-        <junit-jupiter.version>6.1.1</junit-jupiter.version>
-        <kafka.version>4.2.1</kafka.version>
-        <keycloak.version>26.0.10</keycloak.version>
-        <kotlin-stdlib.version>2.4.0</kotlin-stdlib.version>
-        <log4j2.version>2.26.0</log4j2.version>
-        <micrometer.version>1.16.6</micrometer.version>
+        <junit-jupiter.version>6.1.3</junit-jupiter.version>
+        <kafka.version>4.2.2</kafka.version>
+        <keycloak.version>26.0.12</keycloak.version>
+        <kotlin-stdlib.version>2.4.10</kotlin-stdlib.version>
+        <log4j2.version>2.26.1</log4j2.version>
+        <micrometer.version>1.17.1</micrometer.version>
         <mockito.version>5.21.0</mockito.version>
-        <mssql-jdbc.version>13.4.0.jre11</mssql-jdbc.version>
-        <netty-tcnative.version>2.0.78.Final</netty-tcnative.version>
-        <netty.version>4.1.136.Final</netty.version>
-        <postgresql.version>42.7.13</postgresql.version>
+        <mssql-jdbc.version>13.6.2.jre11</mssql-jdbc.version>
+        <netty-tcnative.version>2.0.85.Final</netty-tcnative.version>
+        <netty.version>4.1.140.Final</netty.version>
+        <postgresql.version>42.7.14</postgresql.version>
         <protobuf-java.version>4.35.0</protobuf-java.version>
-        <sshd.version>2.17.1</sshd.version>
-        <!-- Align direct parent management with the imported Quarkus 3.37.4 platform. -->
-        <bcprov.version>1.84</bcprov.version>
-        <commons-codec.version>1.22.0</commons-codec.version>
+        <sshd.version>2.20.0</sshd.version>
+        <!-- Align direct parent management with the imported Quarkus 3.40.2.1 platform. -->
+        <bcprov.version>1.86</bcprov.version>
+        <commons-codec.version>1.23.0</commons-codec.version>
         <commons-lang3.version>3.20.0</commons-lang3.version>
-        <graalvm-sdk.version>23.1.2</graalvm-sdk.version>
-        <guava.version>33.6.0-jre</guava.version>
-        <h2.version>2.4.240</h2.version>
-        <infinispan.version>16.0.13</infinispan.version>
-        <lz4-java.version>1.10.1</lz4-java.version>
-        <mariadb.version>3.5.9</mariadb.version>
-        <mysql.version>9.7.0</mysql.version>
-        <opentelemetry-semconv.version>1.40.0</opentelemetry-semconv.version>
+        <graalvm-sdk.version>25.0.4.1</graalvm-sdk.version>
+        <guava.version>33.7.2-jre</guava.version>
+        <h2.version>2.5.252</h2.version>
+        <infinispan.version>16.0.15</infinispan.version>
+        <lz4-java.version>1.11.4</lz4-java.version>
+        <mariadb.version>3.5.11</mariadb.version>
+        <mysql.version>26.7.0</mysql.version>
+        <opentelemetry-semconv.version>1.41.1</opentelemetry-semconv.version>
         <plexus-utils.version>3.6.1</plexus-utils.version>
         <scram.version>3.3</scram.version>
-        <snappy-java.version>1.1.10.8</snappy-java.version>
+        <snappy-java.version>1.1.10.11</snappy-java.version>
         <spring6-jakarta-persistence.version>3.2.0</spring6-jakarta-persistence.version>
-        <vertx-compat4.version>4.5.30</vertx-compat4.version>
+        <vertx-compat4.version>4.5.36</vertx-compat4.version>
         <additionalparam></additionalparam>
+        <jackson2.version>2.21.8</jackson2.version>
+        <shiro.version>3.0.2</shiro.version>
+        <artemis.version>2.57.0</artemis.version>
+        <httpclient5.version>5.6.4</httpclient5.version>
+        <httpcore5.version>5.4.3</httpcore5.version>
+        <hutool.version>5.8.47</hutool.version>
+        <zstd-jni.version>1.5.7-25</zstd-jni.version>
+        <sshd-sftp.version>2.20.0</sshd-sftp.version>
+        <bctls.version>1.86.2</bctls.version>
+        <rest-assured.version>6.0.1</rest-assured.version>
+        <opentelemetry-semconv-alpha.version>1.40.0-alpha</opentelemetry-semconv-alpha.version>
+        <spring-framework.version>7.0.12</spring-framework.version>
+        <spring-security.version>7.1.4</spring-security.version>
     </properties>
 
     <dependencyManagement>
@@ -120,7 +133,7 @@
             </dependency>
             <!--
                 1. Quarkus BOM 必须第一个 import。Maven 对重复管理项采用 first-import-wins，
-                因此必须先锁定本轨道的 3.37.4，避免上游 ddd4j 或任何 Quarkiverse BOM 把
+                因此必须先锁定本轨道的 3.40.2.1，避免上游 ddd4j 或任何 Quarkiverse BOM 把
                 runtime、deployment、test 或插件依赖带到其他 Quarkus 版本。
             -->
             <dependency>
@@ -325,6 +338,12 @@
                 <groupId>org.testcontainers</groupId>
                 <artifactId>testcontainers</artifactId>
                 <version>${testcontainers-bom.version}</version>
+                <exclusions>
+                    <exclusion>
+                        <groupId>com.github.docker-java</groupId>
+                        <artifactId>docker-java-transport-zerodep</artifactId>
+                    </exclusion>
+                </exclusions>
             </dependency>
             <dependency>
                 <groupId>org.testcontainers</groupId>
@@ -417,6 +436,81 @@
                 <version>${revision}</version>
             </dependency>
 
+            <dependency>
+                <groupId>org.apache.artemis</groupId>
+                <artifactId>artemis-jakarta-client</artifactId>
+                <version>${artemis.version}</version>
+            </dependency>
+            <dependency>
+                <groupId>org.apache.artemis</groupId>
+                <artifactId>artemis-core-client</artifactId>
+                <version>${artemis.version}</version>
+            </dependency>
+            <dependency>
+                <groupId>org.apache.artemis</groupId>
+                <artifactId>artemis-commons</artifactId>
+                <version>${artemis.version}</version>
+            </dependency>
+            <dependency>
+                <groupId>org.apache.artemis</groupId>
+                <artifactId>artemis-selector</artifactId>
+                <version>${artemis.version}</version>
+            </dependency>
+            <dependency>
+                <groupId>org.apache.activemq</groupId>
+                <artifactId>artemis-jakarta-client</artifactId>
+                <version>${artemis.version}</version>
+            </dependency>
+            <dependency>
+                <groupId>cn.hutool</groupId>
+                <artifactId>hutool-jwt</artifactId>
+                <version>${hutool.version}</version>
+            </dependency>
+            <dependency>
+                <groupId>org.springframework</groupId>
+                <artifactId>spring-core</artifactId>
+                <version>${spring-framework.version}</version>
+            </dependency>
+            <dependency>
+                <groupId>org.springframework</groupId>
+                <artifactId>spring-beans</artifactId>
+                <version>${spring-framework.version}</version>
+            </dependency>
+            <dependency>
+                <groupId>org.springframework</groupId>
+                <artifactId>spring-context</artifactId>
+                <version>${spring-framework.version}</version>
+            </dependency>
+            <dependency>
+                <groupId>org.springframework</groupId>
+                <artifactId>spring-expression</artifactId>
+                <version>${spring-framework.version}</version>
+            </dependency>
+            <dependency>
+                <groupId>org.springframework</groupId>
+                <artifactId>spring-aop</artifactId>
+                <version>${spring-framework.version}</version>
+            </dependency>
+            <dependency>
+                <groupId>org.springframework</groupId>
+                <artifactId>spring-web</artifactId>
+                <version>${spring-framework.version}</version>
+            </dependency>
+            <dependency>
+                <groupId>org.springframework.security</groupId>
+                <artifactId>spring-security-core</artifactId>
+                <version>${spring-security.version}</version>
+            </dependency>
+            <dependency>
+                <groupId>org.springframework.security</groupId>
+                <artifactId>spring-security-crypto</artifactId>
+                <version>${spring-security.version}</version>
+            </dependency>
+            <dependency>
+                <groupId>org.springframework.security</groupId>
+                <artifactId>spring-security-web</artifactId>
+                <version>${spring-security.version}</version>
+            </dependency>
         </dependencies>
     </dependencyManagement>
     <!--
@@ -513,6 +607,8 @@
                     <artifactId>maven-surefire-plugin</artifactId>
                     <configuration>
                         <systemPropertyVariables>
+                            <!-- Testcontainers 和 Docker 传输接口必须由同一个类加载器定义。 -->
+                            <quarkus.class-loading.parent-first-artifacts>io.ddd4j.quarkus:ddd4j-quarkus-testcontainers-transport,com.github.docker-java:docker-java-transport,com.github.docker-java:docker-java-transport-httpclient5,com.github.docker-java:docker-java-api,org.testcontainers:testcontainers</quarkus.class-loading.parent-first-artifacts>
                             <java.util.logging.manager>org.jboss.logmanager.LogManager</java.util.logging.manager>
                             <maven.home>${maven.home}</maven.home>
                         </systemPropertyVariables>
@@ -525,6 +621,8 @@
                     <configuration>
                         <classesDirectory>${project.build.outputDirectory}</classesDirectory>
                         <systemPropertyVariables>
+                            <!-- Testcontainers 和 Docker 传输接口必须由同一个类加载器定义。 -->
+                            <quarkus.class-loading.parent-first-artifacts>io.ddd4j.quarkus:ddd4j-quarkus-testcontainers-transport,com.github.docker-java:docker-java-transport,com.github.docker-java:docker-java-transport-httpclient5,com.github.docker-java:docker-java-api,org.testcontainers:testcontainers</quarkus.class-loading.parent-first-artifacts>
                             <java.util.logging.manager>org.jboss.logmanager.LogManager</java.util.logging.manager>
                             <maven.home>${maven.home}</maven.home>
                         </systemPropertyVariables>

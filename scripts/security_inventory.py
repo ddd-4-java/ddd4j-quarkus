@@ -29,6 +29,12 @@ def prepare(repository):
         for component in components:
             group, artifact, version = (component[key] for key in ("group", "name", "version"))
             purl = component["purl"]
+            if group + ":" + artifact in {
+                "com.github.docker-java:docker-java-transport-zerodep",
+                "io.github.aliyunmq:rocketmq-logback-classic",
+                "io.grpc:grpc-netty-shaded",
+            }:
+                raise ValueError("Unmanaged embedded libraries reintroduced by " + purl)
             query = parse_qs(urlsplit(purl).query)
             kind = query.get("type", ["jar"])[0]
             classifier = query.get("classifier", [""])[0]
