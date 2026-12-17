@@ -44,6 +44,10 @@ public class Order {
 
     /**
      * 静态工厂方法：创建新订单。
+     * @param orderNo 订单编号
+     * @param buyerId 买家标识
+     * @param buyerName 买家姓名
+     * @return 已创建的订单
      */
     public static Order create(String orderNo, String buyerId, String buyerName) {
         return new Order(

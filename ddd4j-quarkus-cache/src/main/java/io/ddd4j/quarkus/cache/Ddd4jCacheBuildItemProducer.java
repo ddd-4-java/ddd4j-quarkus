@@ -30,6 +30,8 @@ public class Ddd4jCacheBuildItemProducer {
 
     /**
      * Expose {@link Ddd4jCacheConfig} as an application-scoped CDI bean.
+     *
+     * @return the unremovable cache configuration bean registration
      */
     @BuildStep
     public AdditionalBeanBuildItem exposeCacheConfig() {
@@ -43,6 +45,10 @@ public class Ddd4jCacheBuildItemProducer {
      * Resolve the build-time {@code ddd4j.cache.default-type} string into a
      * {@link CacheKit.LocalCacheType} and replay it via the {@link CacheRecorder}
      * during static initialization.
+     *
+     * @param config cache settings resolved at build time
+     * @param recorder records the default cache selection for static initialization
+     * @return the validated local cache type for subsequent build steps
      */
     @BuildStep
     @Record(ExecutionTime.STATIC_INIT)

@@ -15,6 +15,7 @@ class SecurityGateTest(unittest.TestCase):
         if (ROOT / "pom.xml").exists():
             self.assertEqual(1, workflow.count("secrets.NVD_API_KEY"))
             self.assertIn("environment: ddd4j-security-scan", workflow)
+            self.assertIn("concurrency: ddd4j-nvd-refresh-${{ github.ref_name }}", workflow)
             self.assertIn("wait-for-processing: true", workflow)
         else:
             self.assertNotIn("secrets.", workflow)

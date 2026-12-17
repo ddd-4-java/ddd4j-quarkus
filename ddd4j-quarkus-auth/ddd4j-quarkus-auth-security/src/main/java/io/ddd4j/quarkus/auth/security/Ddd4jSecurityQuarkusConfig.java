@@ -36,6 +36,7 @@ public class Ddd4jSecurityQuarkusConfig {
 
     /**
      * @deprecated use {@code ddd4j-quarkus-auth-satoken} module
+     * @return 注册到 SubjectKit 的当前身份提供者
      */
     @Deprecated(since = "3.3.1", forRemoval = true)
     @Produces

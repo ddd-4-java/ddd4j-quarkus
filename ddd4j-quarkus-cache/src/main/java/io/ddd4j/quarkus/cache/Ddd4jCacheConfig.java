@@ -26,6 +26,8 @@ public interface Ddd4jCacheConfig {
      *
      * <p>Valid values map to {@link CacheKit.LocalCacheType}:
      * {@code CAFFEINE} (default), {@code GUAVA}, {@code HUTOOL}.
+     *
+     * @return the configured local cache type name, defaulting to CAFFEINE
      */
     @WithName("default-type")
     @WithDefault("CAFFEINE")

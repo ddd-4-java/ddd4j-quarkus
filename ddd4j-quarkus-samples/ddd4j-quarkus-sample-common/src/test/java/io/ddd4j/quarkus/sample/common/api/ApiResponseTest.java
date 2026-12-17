@@ -2,7 +2,7 @@ package io.ddd4j.quarkus.sample.common.api;
 
 import io.ddd4j.core.api.Page;
 import io.ddd4j.core.api.R;
-import io.ddd4j.core.api.ResultCode;
+import io.ddd4j.core.api.ApiCode;
 import org.junit.jupiter.api.Test;
 
 import java.util.List;
@@ -21,8 +21,8 @@ class ApiResponseTest {
     void okShouldReturnSuccessResponseWithoutData() {
         ApiResponse<String> response = ApiResponse.ok();
 
-        assertThat(response.getCode()).isEqualTo(ResultCode.OK.getCode());
-        assertThat(response.getMessage()).isEqualTo(ResultCode.OK.getDesc());
+        assertThat(response.getCode()).isEqualTo(ApiCode.OK.getCode());
+        assertThat(response.getMessage()).isEqualTo(ApiCode.OK.getDesc());
         assertThat(response.getData()).isNull();
     }
 
@@ -30,15 +30,15 @@ class ApiResponseTest {
     void okWithDataShouldCarryPayload() {
         ApiResponse<String> response = ApiResponse.ok("payload");
 
-        assertThat(response.getCode()).isEqualTo(ResultCode.OK.getCode());
+        assertThat(response.getCode()).isEqualTo(ApiCode.OK.getCode());
         assertThat(response.getData()).isEqualTo("payload");
     }
 
     @Test
     void failShouldReturnFailureResponseWithExplicitCode() {
-        ApiResponse<String> response = ApiResponse.fail(ResultCode.BAD_REQUEST.getCode(), "订单不存在");
+        ApiResponse<String> response = ApiResponse.fail(ApiCode.BAD_REQUEST.getCode(), "订单不存在");
 
-        assertThat(response.getCode()).isEqualTo(ResultCode.BAD_REQUEST.getCode());
+        assertThat(response.getCode()).isEqualTo(ApiCode.BAD_REQUEST.getCode()).isEqualTo(400);
         assertThat(response.getMessage()).isEqualTo("订单不存在");
         assertThat(response.getData()).isNull();
     }
@@ -47,7 +47,7 @@ class ApiResponseTest {
     void failWithMessageOnlyShouldUseDefaultFailCode() {
         ApiResponse<String> response = ApiResponse.fail("服务异常");
 
-        assertThat(response.getCode()).isEqualTo(ResultCode.FAIL.getCode());
+        assertThat(response.getCode()).isEqualTo(ApiCode.FAIL.getCode());
         assertThat(response.getMessage()).isEqualTo("服务异常");
         assertThat(response.getData()).isNull();
     }

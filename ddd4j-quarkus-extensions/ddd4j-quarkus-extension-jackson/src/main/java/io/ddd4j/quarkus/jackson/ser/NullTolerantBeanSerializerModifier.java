@@ -34,21 +34,39 @@ import java.util.Map;
  */
 public class NullTolerantBeanSerializerModifier extends BeanSerializerModifier {
 
+    /**
+     * 空值数组。
+     */
     private final boolean nullArray;
+    /**
+     * 空数值。
+     */
     private final boolean nullNumber;
+    /**
+     * 空字符串。
+     */
     private final boolean nullString;
+    /**
+     * 空值日期。
+     */
     private final boolean nullDate;
+    /**
+     * 空布尔值。
+     */
     private final boolean nullBoolean;
+    /**
+     * 空 JSON 对象。
+     */
     private final boolean nullJsonObject;
 
     /**
      * 构造 NullTolerantBeanSerializerModifier 实例。
      * @param nullArray  空值数组
-     * @param nullNumber  空值Number
-     * @param nullString  空值String
+     * @param nullNumber  空数值
+     * @param nullString  空字符串
      * @param nullDate  空值日期
-     * @param nullBoolean  空值Boolean
-     * @param nullJsonObject  空值JSONObject
+     * @param nullBoolean  空布尔值
+     * @param nullJsonObject  空 JSON 对象
      */
     public NullTolerantBeanSerializerModifier(boolean nullArray, boolean nullNumber, boolean nullString,
                                               boolean nullDate, boolean nullBoolean, boolean nullJsonObject) {

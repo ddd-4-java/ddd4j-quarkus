@@ -1,7 +1,7 @@
 package io.ddd4j.quarkus.sample.adapter.web;
 
 import io.ddd4j.core.api.R;
-import io.ddd4j.core.api.ResultCode;
+import io.ddd4j.core.api.ApiCode;
 import jakarta.ws.rs.core.MediaType;
 import jakarta.ws.rs.core.Response;
 import jakarta.ws.rs.ext.ExceptionMapper;
@@ -30,11 +30,11 @@ public class OrderExceptionMapper implements ExceptionMapper<IllegalArgumentExce
     @Override
     public Response toResponse(IllegalArgumentException exception) {
         String message = exception.getMessage() == null
-                ? ResultCode.BAD_REQUEST.getDesc() : exception.getMessage();
+                ? ApiCode.BAD_REQUEST.getDesc() : exception.getMessage();
         log.debugf("Bad request mapped to 400: %s", message);
         return Response.status(Response.Status.BAD_REQUEST)
                 .type(MediaType.APPLICATION_JSON_TYPE)
-                .entity(R.fail(ResultCode.BAD_REQUEST.getCode(), message))
+                .entity(R.of(ApiCode.BAD_REQUEST.getCode(), message))
                 .build();
     }
 }

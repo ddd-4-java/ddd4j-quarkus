@@ -19,8 +19,17 @@ public class OrderCreatedEvent extends MQEvent {
 
     private static final long serialVersionUID = 1L;
 
+    /**
+     * 订单标识。
+     */
     private final String orderId;
+    /**
+     * 订单编号。
+     */
     private final String orderNo;
+    /**
+     * 买家名称。
+     */
     private final String buyerName;
 
     /**

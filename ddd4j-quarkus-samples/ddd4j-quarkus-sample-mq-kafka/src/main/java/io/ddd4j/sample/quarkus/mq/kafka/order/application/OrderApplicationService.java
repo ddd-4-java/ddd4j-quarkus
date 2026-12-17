@@ -16,6 +16,10 @@ public class OrderApplicationService {
 
     /**
      * 创建订单并发布 OrderCreatedEvent。
+     * @param orderNo 订单编号
+     * @param buyerId 买家标识
+     * @param buyerName 买家姓名
+     * @return 已创建的订单
      */
     public Order createOrder(String orderNo, String buyerId, String buyerName) {
         Objects.requireNonNull(orderNo, "orderNo must not be null");

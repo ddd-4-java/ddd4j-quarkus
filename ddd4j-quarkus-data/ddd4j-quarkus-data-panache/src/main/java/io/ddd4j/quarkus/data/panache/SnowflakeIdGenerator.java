@@ -27,8 +27,11 @@ public class SnowflakeIdGenerator implements IdentifierGenerator {
 
     private static final SnowflakeIdGenerator INSTANCE = new SnowflakeIdGenerator();
 
+    /** 当前生成器的节点编号。 */
     private final int nodeId;
+    /** 上一次分配 ID 的相对毫秒数，首次分配前为 -1。 */
     private volatile long lastTimestamp = -1L;
+    /** 同一毫秒内已分配的序列号。 */
     private volatile long sequence = 0L;
 
     /**

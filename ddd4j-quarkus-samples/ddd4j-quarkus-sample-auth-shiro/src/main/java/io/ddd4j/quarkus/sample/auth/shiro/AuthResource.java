@@ -41,6 +41,11 @@ public class AuthResource {
         return runtime.invoke(invocation, headers.getHeaderString("X-Session-Id"));
     }
 
+    /**
+     * 登录示例账号。
+     * @param userId 用户标识
+     * @return 登录结果
+     */
     @POST
     @Path("/login")
     public Map<String, Object> login(String userId) {
@@ -59,6 +64,10 @@ public class AuthResource {
         return result;
     }
 
+    /**
+     * 注销当前会话。
+     * @return 注销结果
+     */
     @POST
     @Path("/logout")
     public Map<String, Object> logout() {
@@ -66,6 +75,10 @@ public class AuthResource {
         return Map.of("success", true);
     }
 
+    /**
+     * 查询当前登录用户。
+     * @return 当前用户身份信息或未认证状态
+     */
     @GET
     @Path("/me")
     public Map<String, Object> me() {
@@ -80,6 +93,11 @@ public class AuthResource {
         return result;
     }
 
+    /**
+     * 检查当前用户的权限。
+     * @param permission 权限标识
+     * @return 权限标识及检查结果
+     */
     @GET
     @Path("/check/permission")
     public Map<String, Object> checkPermission(@QueryParam("permission") String permission) {
@@ -87,6 +105,11 @@ public class AuthResource {
         return Map.of("permission", permission, "has", has);
     }
 
+    /**
+     * 检查当前用户的角色。
+     * @param role 角色编码
+     * @return 角色编码及检查结果
+     */
     @GET
     @Path("/check/role")
     public Map<String, Object> checkRole(@QueryParam("role") String role) {
@@ -94,6 +117,10 @@ public class AuthResource {
         return Map.of("role", role, "has", has);
     }
 
+    /**
+     * 查询认证状态。
+     * @return 当前认证状态
+     */
     @GET
     @Path("/status")
     public Map<String, Object> status() {

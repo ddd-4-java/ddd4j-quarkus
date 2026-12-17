@@ -28,6 +28,8 @@ public class AuthResource {
 
     /**
      * 登录：SubjectKit.login(AuthRequest)
+     * @param userId 用户标识
+     * @return 登录结果
      */
     @POST
     @Path("/login")
@@ -49,6 +51,7 @@ public class AuthResource {
 
     /**
      * 登出：SubjectKit.logout()
+     * @return 注销结果
      */
     @POST
     @Path("/logout")
@@ -59,6 +62,7 @@ public class AuthResource {
 
     /**
      * 当前用户：SubjectKit.getPrincipal()
+     * @return 当前登录用户信息
      */
     @GET
     @Path("/me")
@@ -77,6 +81,8 @@ public class AuthResource {
 
     /**
      * 权限校验：SubjectKit.hasPermission()
+     * @param permission 权限标识
+     * @return 指定权限的检查结果
      */
     @GET
     @Path("/check/permission")
@@ -87,6 +93,8 @@ public class AuthResource {
 
     /**
      * 角色校验：SubjectKit.hasRole()
+     * @param role 角色编码
+     * @return 指定角色的检查结果
      */
     @GET
     @Path("/check/role")
@@ -97,6 +105,7 @@ public class AuthResource {
 
     /**
      * 登录状态：SubjectKit.isLogin()
+     * @return 当前认证状态
      */
     @GET
     @Path("/status")

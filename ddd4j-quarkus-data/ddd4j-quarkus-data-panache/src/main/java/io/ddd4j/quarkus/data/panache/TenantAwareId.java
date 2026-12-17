@@ -11,7 +11,9 @@ import java.util.Objects;
  */
 public class TenantAwareId implements Serializable {
 
+    /** 租户内的实体标识。 */
     private Long id;
+    /** 实体所属租户的标识。 */
     private String tenantId;
 
     /**
@@ -34,7 +36,7 @@ public class TenantAwareId implements Serializable {
      * 执行 of 操作。
      * @param id  标识
      * @param tenantId  租户标识
-     * @return 方法返回结果
+     * @return 由实体标识与租户标识组成的复合主键
      */
     public static TenantAwareId of(Long id, String tenantId) {
         return new TenantAwareId(id, tenantId);

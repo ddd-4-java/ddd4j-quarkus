@@ -6,9 +6,9 @@
  *   <li>{@link io.ddd4j.quarkus.cola.ColaCdiProducer} — COLA CDI Producer
  *       （响应 Handler + 异常处理器 Bean，{@code ddd4j.cola.enabled} 构建期条件）</li>
  *   <li>{@link io.ddd4j.quarkus.cola.exception.ColaExceptionHandler} — COLA 业务异常到
- *       {@code ApiRestResponse} 的 JAX-RS {@code ExceptionMapper} 转换</li>
+ *       {@code R} 的 JAX-RS {@code ExceptionMapper} 转换</li>
  *   <li>{@link io.ddd4j.quarkus.cola.exception.ColaSysExceptionHandler} — COLA 系统异常到
- *       {@code ApiRestResponse} 的 JAX-RS {@code ExceptionMapper} 转换（HTTP 500）</li>
+ *       {@code R} 的 JAX-RS {@code ExceptionMapper} 转换（HTTP 500）</li>
  *   <li>{@link io.ddd4j.quarkus.cola.handler.Ddd4jResponseHandler} — catchlog 的
  *       ResponseHandler 扩展</li>
  * </ul>

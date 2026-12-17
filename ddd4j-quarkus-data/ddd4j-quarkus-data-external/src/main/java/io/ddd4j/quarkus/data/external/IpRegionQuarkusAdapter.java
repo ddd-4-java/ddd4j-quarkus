@@ -23,6 +23,8 @@ public class IpRegionQuarkusAdapter {
 
     /**
      * 暴露兜底 IP 归属地查询 Template（never returns null）。
+     *
+     * @return 不依赖外部服务的空归属地查询实现
      */
     @Produces
     @ApplicationScoped

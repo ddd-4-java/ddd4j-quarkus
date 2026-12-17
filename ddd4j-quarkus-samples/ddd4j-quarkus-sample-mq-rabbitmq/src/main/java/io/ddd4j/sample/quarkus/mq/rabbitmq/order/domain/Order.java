@@ -30,6 +30,12 @@ public class Order {
 
     /**
      * 全量构造器（用于从仓储加载聚合）。
+     * @param id 订单标识
+     * @param orderNo 订单编号
+     * @param buyerId 买家标识
+     * @param buyerName 买家姓名
+     * @param status 订单状态
+     * @param totalAmount 订单总金额
      */
     public Order(String id, String orderNo, String buyerId, String buyerName, OrderStatus status, BigDecimal totalAmount) {
         this.id = id;

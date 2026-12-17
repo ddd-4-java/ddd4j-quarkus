@@ -118,6 +118,12 @@ public class OrderResource {
 
         private final String buyerName;
 
+        /**
+         * 根据请求参数构造订单创建请求。
+         * @param orderNo 订单编号
+         * @param buyerId 买家标识
+         * @param buyerName 买家姓名
+         */
         @JsonCreator()
         public CreateOrderRequest(@JsonProperty("orderNo") String orderNo, @JsonProperty("buyerId") String buyerId, @JsonProperty("buyerName") String buyerName) {
             this.orderNo = orderNo;
@@ -125,16 +131,28 @@ public class OrderResource {
             this.buyerName = buyerName;
         }
 
+        /**
+         * 读取订单编号。
+         * @return 订单编号
+         */
         @JsonProperty("orderNo")
         public String orderNo() {
             return orderNo;
         }
 
+        /**
+         * 读取买家标识。
+         * @return 买家标识
+         */
         @JsonProperty("buyerId")
         public String buyerId() {
             return buyerId;
         }
 
+        /**
+         * 读取买家姓名。
+         * @return 买家姓名
+         */
         @JsonProperty("buyerName")
         public String buyerName() {
             return buyerName;
@@ -193,6 +211,15 @@ public class OrderResource {
 
         private final BigDecimal totalAmount;
 
+        /**
+         * 构造订单详情响应。
+         * @param id 订单标识
+         * @param orderNo 订单编号
+         * @param buyerId 买家标识
+         * @param buyerName 买家姓名
+         * @param status 订单状态
+         * @param totalAmount 订单总金额
+         */
         @JsonCreator()
         public OrderResponse(@JsonProperty("id") String id, @JsonProperty("orderNo") String orderNo, @JsonProperty("buyerId") String buyerId, @JsonProperty("buyerName") String buyerName, @JsonProperty("status") String status, @JsonProperty("totalAmount") BigDecimal totalAmount) {
             this.id = id;
@@ -203,31 +230,52 @@ public class OrderResource {
             this.totalAmount = totalAmount;
         }
 
+        /**
+         * 读取订单标识。
+         * @return 订单标识
+         */
         @JsonProperty("id")
         public String id() {
             return id;
         }
 
+        /**
+         * @return 订单编号
+         */
         @JsonProperty("orderNo")
         public String orderNo() {
             return orderNo;
         }
 
+        /**
+         * @return 买家标识
+         */
         @JsonProperty("buyerId")
         public String buyerId() {
             return buyerId;
         }
 
+        /**
+         * @return 买家姓名
+         */
         @JsonProperty("buyerName")
         public String buyerName() {
             return buyerName;
         }
 
+        /**
+         * 查询认证状态。
+         * @return 订单状态
+         */
         @JsonProperty("status")
         public String status() {
             return status;
         }
 
+        /**
+         * 读取订单总金额。
+         * @return 订单总金额
+         */
         @JsonProperty("totalAmount")
         public BigDecimal totalAmount() {
             return totalAmount;
@@ -272,11 +320,19 @@ public class OrderResource {
 
         private final String message;
 
+        /**
+         * 构造错误响应。
+         * @param message 错误说明
+         */
         @JsonCreator()
         public ErrorResponse(@JsonProperty("message") String message) {
             this.message = message;
         }
 
+        /**
+         * 读取错误说明。
+         * @return 错误说明
+         */
         @JsonProperty("message")
         public String message() {
             return message;

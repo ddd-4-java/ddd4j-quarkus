@@ -39,6 +39,8 @@ public class OrderResource {
 
     /**
      * 创建订单（触发 OrderCreatedEvent → Kafka → @MQEventListener）。
+     * @param request 订单创建请求
+     * @return 已创建的订单
      */
     @POST
     public Response create(CreateOrderRequest request) {
@@ -61,6 +63,12 @@ public class OrderResource {
 
         private final String buyerName;
 
+        /**
+         * 根据请求参数构造订单创建请求。
+         * @param orderNo 订单编号
+         * @param buyerId 买家标识
+         * @param buyerName 买家姓名
+         */
         @JsonCreator()
         public CreateOrderRequest(@JsonProperty("orderNo") String orderNo, @JsonProperty("buyerId") String buyerId, @JsonProperty("buyerName") String buyerName) {
             this.orderNo = orderNo;
@@ -68,16 +76,28 @@ public class OrderResource {
             this.buyerName = buyerName;
         }
 
+        /**
+         * 读取订单编号。
+         * @return 订单编号
+         */
         @JsonProperty("orderNo")
         public String orderNo() {
             return orderNo;
         }
 
+        /**
+         * 读取买家标识。
+         * @return 买家标识
+         */
         @JsonProperty("buyerId")
         public String buyerId() {
             return buyerId;
         }
 
+        /**
+         * 读取买家姓名。
+         * @return 买家姓名
+         */
         @JsonProperty("buyerName")
         public String buyerName() {
             return buyerName;

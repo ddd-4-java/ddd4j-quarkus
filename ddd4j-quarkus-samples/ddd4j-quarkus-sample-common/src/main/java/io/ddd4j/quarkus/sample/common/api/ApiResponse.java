@@ -1,7 +1,7 @@
 package io.ddd4j.quarkus.sample.common.api;
 
 import io.ddd4j.core.api.R;
-import io.ddd4j.core.api.ResultCode;
+import io.ddd4j.core.api.ApiCode;
 
 import java.io.Serializable;
 import java.util.Objects;
@@ -59,7 +59,7 @@ public class ApiResponse<T> {
      * @return 成功响应
      */
     public static <T> ApiResponse<T> ok() {
-        return new ApiResponse<>(ResultCode.OK.getCode(), ResultCode.OK.getDesc(), null);
+        return new ApiResponse<>(ApiCode.OK.getCode(), ApiCode.OK.getDesc(), null);
     }
 
     /**
@@ -70,7 +70,7 @@ public class ApiResponse<T> {
      * @return 成功响应
      */
     public static <T> ApiResponse<T> ok(T data) {
-        return new ApiResponse<>(ResultCode.OK.getCode(), ResultCode.OK.getDesc(), data);
+        return new ApiResponse<>(ApiCode.OK.getCode(), ApiCode.OK.getDesc(), data);
     }
 
     /**
@@ -93,7 +93,7 @@ public class ApiResponse<T> {
      * @return 失败响应
      */
     public static <T> ApiResponse<T> fail(String message) {
-        return fail(ResultCode.FAIL.getCode(), message);
+        return fail(ApiCode.FAIL.getCode(), message);
     }
 
     /**

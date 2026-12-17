@@ -158,6 +158,14 @@ public abstract class TenantAwareEntityBase extends PanacheEntityBase {
 
     /**
      * 使用 Panache {@link Parameters} 的分页重载。
+     *
+     * @param <T> 当前租户下的实体类型
+     * @param query Panache 查询条件
+     * @param params 查询条件中的命名参数
+     * @param sort 分页前应用的排序规则
+     * @param page 从 1 开始的页码
+     * @param pageSize 每页的记录数
+     * @return 包含总条数和当前页记录的分页结果
      */
     public static <T extends TenantAwareEntityBase> Page<T> toPage(String query, Parameters params, Sort sort, long page, long pageSize) {
         return toPage(query, params.map(), sort, page, pageSize);

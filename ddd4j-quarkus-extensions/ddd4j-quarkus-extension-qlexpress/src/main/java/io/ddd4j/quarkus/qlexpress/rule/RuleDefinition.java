@@ -11,17 +11,28 @@ import java.time.LocalDateTime;
  */
 public class RuleDefinition implements Serializable {
 
+    /** 序列化版本号。 */
     private static final long serialVersionUID = 1L;
 
+    /** 规则唯一标识。 */
     private String id;
+    /** 规则编码（业务侧唯一键）。 */
     private String code;
+    /** 规则名称。 */
     private String name;
+    /** 规则表达式（QLExpress 脚本）。 */
     private String expression;
+    /** 规则描述。 */
     private String description;
+    /** 规则类型。 */
     private RuleType type;
+    /** 是否启用，默认启用。 */
     private Boolean enabled = true;
+    /** 优先级，数值越大越优先，默认 0。 */
     private Integer priority = 0;
+    /** 创建时间。 */
     private LocalDateTime createdAt;
+    /** 最后更新时间。 */
     private LocalDateTime updatedAt;
 
     /**

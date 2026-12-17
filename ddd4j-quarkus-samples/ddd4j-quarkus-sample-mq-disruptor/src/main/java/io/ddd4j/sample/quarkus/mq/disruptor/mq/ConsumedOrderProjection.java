@@ -16,6 +16,7 @@ public class ConsumedOrderProjection {
 
     /**
      * 由 MQ listener 记录已消费的订单事件。
+     * @param event 消费到的订单创建事件
      */
     public void record(OrderCreatedEvent event) {
         orders.put(event.getOrderId(), event);
@@ -23,6 +24,8 @@ public class ConsumedOrderProjection {
 
     /**
      * 按订单 ID 查询消费结果。
+     * @param orderId 订单标识
+     * @return 匹配的订单创建事件，尚未消费时为空
      */
     public Optional<OrderCreatedEvent> find(String orderId) {
         return Optional.ofNullable(orders.get(orderId));

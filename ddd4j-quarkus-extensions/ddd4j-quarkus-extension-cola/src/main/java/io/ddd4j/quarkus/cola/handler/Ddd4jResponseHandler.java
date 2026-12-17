@@ -3,8 +3,7 @@ package io.ddd4j.quarkus.cola.handler;
 import com.alibaba.cola.catchlog.ResponseHandlerI;
 import com.alibaba.cola.dto.Response;
 import com.alibaba.cola.exception.BaseException;
-import io.ddd4j.core.ApiCode;
-import io.ddd4j.core.ApiRestResponse;
+import io.ddd4j.core.api.R;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
@@ -12,10 +11,10 @@ import org.slf4j.LoggerFactory;
  * COLA catchlog 的 ResponseHandler 扩展（Quarkus 版）。
  *
  * <p>实现 COLA 的 {@link ResponseHandlerI} 接口，在 catchlog 捕获异常后，
- * 将 COLA 的 {@code Response} 格式转换为 ddd4j 的 {@link ApiRestResponse} 格式。
+ * 将 COLA 的 {@code Response} 格式转换为 ddd4j 的 {@link R} 格式。
  *
  * <p>这样 COLA 的 {@code @CatchAndLog} AOP 产出的异常响应与 ddd4j 的其他接口风格一致，
- * 前端只需处理一种响应格式（{@code ApiRestResponse}）。
+ * 前端只需处理一种响应格式（{@code R}）。
  *
  * <p>与 boot 版差异：boot 版标注 {@code @Component @Order(0)}（Spring），Quarkus 版为纯
  * Java 类，由 {@code ColaCdiProducer} 装配为 CDI Bean，无 Spring 注解。
@@ -31,9 +30,9 @@ public class Ddd4jResponseHandler implements ResponseHandlerI {
     public Object handle(Class returnType, String errCode, String errMsg) {
         log.debug("COLA catchlog 捕获异常: errCode={}, errMsg={}", errCode, errMsg);
 
-        // 如果返回类型是 ddd4j 的 ApiRestResponse，直接构造
-        if (ApiRestResponse.class.isAssignableFrom(returnType)) {
-            return ApiRestResponse.fail(errMsg);
+        // 如果返回类型是 ddd4j 的 R，直接构造
+        if (R.class.isAssignableFrom(returnType)) {
+            return R.fail(errMsg);
         }
 
         // 如果返回类型是 COLA 的 Response，构造 COLA 格式（保持兼容）
@@ -63,7 +62,7 @@ public class Ddd4jResponseHandler implements ResponseHandlerI {
      * @return 构造的响应对象
      */
     public Object handle(Class returnType, BaseException exception) {
-        String errCode = exception.getErrCode() != null ? exception.getErrCode() : ApiCode.SC_FAIL.name();
+        String errCode = exception.getErrCode() != null ? exception.getErrCode() : "SC_FAIL";
         String errMsg = exception.getMessage() != null ? exception.getMessage() : "COLA 业务异常";
         return handle(returnType, errCode, errMsg);
     }

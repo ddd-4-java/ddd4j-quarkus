@@ -17,6 +17,9 @@ import akka.actor.Props;
  */
 public class AkkaCdiExtension extends AbstractExtensionId<AkkaCdiExtension.AkkaCdiExt> {
 
+    /**
+     * 供 ActorSystem 注册和查找 CDI 扩展的共享实例。
+     */
     public static final AkkaCdiExtension AKKA_CDI_EXTENSION_PROVIDER = new AkkaCdiExtension();
 
     /**

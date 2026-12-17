@@ -23,16 +23,22 @@ import java.util.Objects;
  */
 public final class CreateOrderCommand implements Serializable {
 
+    /** 订单编号。 */
     private final String orderNo;
 
+    /** 买家标识。 */
     private final String buyerId;
 
+    /** 买家姓名。 */
     private final String buyerName;
 
     private static final long serialVersionUID = 1L;
 
     /**
      * 紧凑构造器：参数校验，保证命令不可为非法状态。
+     * @param orderNo 订单编号
+     * @param buyerId 买家标识
+     * @param buyerName 买家姓名
      */
     @JsonCreator()
     public CreateOrderCommand(@JsonProperty("orderNo") String orderNo, @JsonProperty("buyerId") String buyerId, @JsonProperty("buyerName") String buyerName) {
@@ -44,16 +50,25 @@ public final class CreateOrderCommand implements Serializable {
         this.buyerName = buyerName;
     }
 
+    /**
+     * @return 订单编号
+     */
     @JsonProperty("orderNo")
     public String orderNo() {
         return orderNo;
     }
 
+    /**
+     * @return 买家标识
+     */
     @JsonProperty("buyerId")
     public String buyerId() {
         return buyerId;
     }
 
+    /**
+     * @return 买家姓名
+     */
     @JsonProperty("buyerName")
     public String buyerName() {
         return buyerName;

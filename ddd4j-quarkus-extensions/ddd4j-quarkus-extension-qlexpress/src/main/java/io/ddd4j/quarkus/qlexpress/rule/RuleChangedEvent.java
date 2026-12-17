@@ -31,19 +31,35 @@ public final class RuleChangedEvent {
      */
     public enum Operation {
 
-        CREATED, UPDATED, DELETED, ENABLED, DISABLED
+        /** 规则已创建。 */
+        CREATED,
+        /** 规则已更新。 */
+        UPDATED,
+        /** 规则已删除。 */
+        DELETED,
+        /** 规则已启用。 */
+        ENABLED,
+        /** 规则已停用。 */
+        DISABLED
     }
 
     /**
-     * 执行 of 操作。
+     * 根据规则和当前时间构造变更事件。
      * @param rule  规则
      * @param operation  操作
-     * @return 方法返回结果
+     * @return 本次规则变更事件
      */
     public static RuleChangedEvent of(RuleDefinition rule, Operation operation) {
         return new RuleChangedEvent(rule.getId(), rule.getCode(), operation, LocalDateTime.now());
     }
 
+    /**
+     * 从消息载荷恢复规则变更事件。
+     * @param ruleId 规则标识
+     * @param ruleCode 规则编码
+     * @param operation 变更类型
+     * @param occurredAt 业务变更时间
+     */
     @JsonCreator()
     public RuleChangedEvent(@JsonProperty("ruleId") String ruleId, @JsonProperty("ruleCode") String ruleCode, @JsonProperty("operation") Operation operation, @JsonProperty("occurredAt") LocalDateTime occurredAt) {
         this.ruleId = ruleId;
@@ -52,21 +68,41 @@ public final class RuleChangedEvent {
         this.occurredAt = occurredAt;
     }
 
+    /**
+     * 获取变更所属的规则标识。
+     *
+     * @return 规则标识
+     */
     @JsonProperty("ruleId")
     public String ruleId() {
         return ruleId;
     }
 
+    /**
+     * 获取变更时的规则编码。
+     *
+     * @return 规则编码
+     */
     @JsonProperty("ruleCode")
     public String ruleCode() {
         return ruleCode;
     }
 
+    /**
+     * 获取触发事件的操作。
+     *
+     * @return 变更类型
+     */
     @JsonProperty("operation")
     public Operation operation() {
         return operation;
     }
 
+    /**
+     * 获取原始变更时间。
+     *
+     * @return 变更发生时间
+     */
     @JsonProperty("occurredAt")
     public LocalDateTime occurredAt() {
         return occurredAt;

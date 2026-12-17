@@ -44,6 +44,7 @@ public class Ddd4jSaTokenQuarkusConfig {
 
     /**
      * 提供 SubjectProvider CDI Bean（@Produces 使方法成为 producer），同时写回 SubjectKit。
+     * @return 注册到 SubjectKit 的当前身份提供者
      */
     @Produces
     @Singleton
@@ -55,6 +56,7 @@ public class Ddd4jSaTokenQuarkusConfig {
 
     /**
      * 多账号混合登录注解处理器。
+     * @return 混合账号登录校验处理器
      */
     @Produces
     @Singleton
@@ -64,6 +66,7 @@ public class Ddd4jSaTokenQuarkusConfig {
 
     /**
      * 内部服务 API Key 注解处理器。
+     * @return 内部服务访问校验处理器
      */
     @Produces
     @Singleton
