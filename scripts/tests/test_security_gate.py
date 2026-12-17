@@ -1,0 +1,53 @@
+import json
+import os
+import subprocess
+import tempfile
+import unittest
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[2]
+
+
+class SecurityGateTest(unittest.TestCase):
+    def test_contract(self):
+        subprocess.run(["ruby", "scripts/verify-security-workflow.rb"], cwd=ROOT, check=True)
+        workflow = (ROOT / ".github/workflows/security.yml").read_text()
+        if (ROOT / "pom.xml").exists():
+            self.assertEqual(1, workflow.count("secrets.NVD_API_KEY"))
+            self.assertIn("environment: ddd4j-security-scan", workflow)
+            self.assertIn("wait-for-processing: true", workflow)
+        else:
+            self.assertNotIn("secrets.", workflow)
+            self.assertIn("workflow_dispatch", workflow)
+
+    def test_fail_closed(self):
+        if not (ROOT / "pom.xml").exists():
+            self.assertIn("expected_sha", (ROOT / ".github/workflows/security.yml").read_text())
+            return
+        with tempfile.TemporaryDirectory() as directory:
+            base = Path(directory)
+            def check():
+                return subprocess.run(["python3", str(ROOT / "scripts/verify-security-reports.py")],
+                                      cwd=base, env=dict(os.environ, GITHUB_SHA="a"*40),
+                                      capture_output=True).returncode
+            self.assertNotEqual(0, check())
+            prefix = "target/dependency-check/dependency-check-report."
+            files = {prefix+"html": "<html>Dependency-Check</html>",
+                     prefix+"json": json.dumps({"dependencies": [{"fileName": "a.jar"}]}),
+                     prefix+"sarif": json.dumps({"version": "2.1.0", "runs": [
+                         {"tool": {"driver": {"name": "Dependency-Check"}}, "results": []}]})}
+            for scope in ("runtime", "build-test"):
+                path = "target/sbom/" + scope + "/bom."
+                files[path+"json"] = json.dumps({"bomFormat": "CycloneDX", "components": [{"name": "a"}]})
+                files[path+"xml"] = "<bom><components><component/></components></bom>"
+            for name, data in files.items():
+                (base / name).parent.mkdir(parents=True, exist_ok=True)
+                (base / name).write_text(data)
+            self.assertEqual(0, check())
+            for name, data in files.items():
+                (base / name).write_text("")
+                self.assertNotEqual(0, check(), name)
+                (base / name).write_text(data)
+            for invalid in ('{"dependencies":[]}', '{"dependencies":[{}],"url":"https://user:pass@example.org"}'):
+                (base / (prefix+"json")).write_text(invalid)
+                self.assertNotEqual(0, check())

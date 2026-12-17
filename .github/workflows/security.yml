@@ -1,122 +1,158 @@
 name: Security gate
-
-# GitHub evaluates scheduled workflows only from the default branch. The
-# scheduled matrix below becomes active after this workflow is synchronized to
-# master; until then each maintenance branch remains covered by protected push
-# and controlled workflow_dispatch runs.
 on:
   workflow_dispatch:
+    inputs:
+      expected_sha:
+        description: Optional commit pinned by the controller
+        type: string
   push:
-    branches:
-      - master
-      - 'feature/**'
+    branches: [master, 'feature/**']
   pull_request:
-  schedule:
-    - cron: '23 3 * * 1'
 
 permissions:
   contents: read
 
-concurrency:
-  group: security-${{ github.workflow }}-${{ github.ref }}
-  cancel-in-progress: true
-
 jobs:
-  push-contract:
-    name: Verify security workflow on unprotected pushes
-    if: ${{ github.event_name == 'push' && !github.ref_protected }}
+  contract:
+    name: Security contract
     runs-on: ubuntu-latest
-    permissions:
-      contents: read
     steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
           persist-credentials: false
-      - name: Verify workflow and Maven invocation without secrets
-        run: |
+      - run: |
           ruby scripts/verify-security-workflow.rb
+          python3 -B -m unittest discover -s scripts/tests -p 'test_security*.py'
           python3 -B -m unittest discover -s scripts/tests -p 'test_quarkus_maven*entrypoint.py'
-
-  pull-request-contract:
-    name: Unprivileged security contract check
-    if: ${{ github.event_name == 'pull_request' }}
-    runs-on: ubuntu-latest
-    permissions:
-      contents: read
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-      - name: Verify workflow structure without secrets
-        run: ruby scripts/verify-security-workflow.rb
-      - uses: reviewdog/action-actionlint@0226391db11971cf3c42df3c907fd647e8dc1673 # v1
+      - uses: reviewdog/action-actionlint@0226391db11971cf3c42df3c907fd647e8dc1673
         with:
           fail_level: error
           filter_mode: nofilter
-      - name: Record deferred privileged scan
-        run: |
-          {
-            echo "### Privileged dependency scan deferred"
-            echo "This PR job intentionally has no Maven or NVD secrets."
-            echo "A protected push or controlled workflow dispatch must pass before release."
-          } >> "$GITHUB_STEP_SUMMARY"
+      - if: github.event_name == 'pull_request' || !github.ref_protected
+        run: echo 'Privileged dependency scan deferred. Release requires a protected scan.' >> "$GITHUB_STEP_SUMMARY"
 
-  privileged-current-line:
-    name: Privileged current-line dependency gate
-    if: >-
-      ${{ github.ref_protected &&
-          (github.event_name == 'workflow_dispatch' || github.event_name == 'push') }}
+  authorize:
+    needs: contract
+    if: github.event_name == 'workflow_dispatch' || (github.event_name == 'push' && github.ref == 'refs/heads/feature/4.0.x')
     runs-on: ubuntu-latest
-    timeout-minutes: 90
-    permissions:
-      contents: read
-      security-events: write
     steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-      - name: Verify trusted workflow structure
-        run: ruby scripts/verify-security-workflow.rb
-      - name: Run privileged aggregate security scan
-        uses: ./.github/actions/security-scan
+      - env:
+          TRUSTED: ${{ github.repository == 'ddd-4-java/ddd4j-quarkus' && github.ref_protected && github.ref == 'refs/heads/feature/4.0.x' && (github.event_name == 'workflow_dispatch' || github.event_name == 'push') }}
+          EXPECTED: ${{ inputs.expected_sha }}
+        run: |
+          test "$TRUSTED" = true
+          test -z "$EXPECTED" || test "$EXPECTED" = "$GITHUB_SHA"
+
+  update:
+    needs: authorize
+    if: github.repository == 'ddd-4-java/ddd4j-quarkus' && github.ref_protected && github.ref == 'refs/heads/feature/4.0.x' && (github.event_name == 'workflow_dispatch' || github.event_name == 'push')
+    runs-on: ubuntu-latest
+    timeout-minutes: 105
+    environment: ddd4j-security-scan
+    permissions: {}
+    concurrency: ddd4j-nvd-refresh
+    outputs:
+      key: ${{ steps.cache.outputs.key }}
+    steps:
+      - uses: actions/setup-java@de7274f081f381c8f8158605e0321c36c376e2e6
+        with:
+          distribution: temurin
+          java-version: '21'
+      - id: cache
+        run: echo "key=odc-12.2.2-schema11-4.0.x-$(date -u +%F)-$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT" >> "$GITHUB_OUTPUT"
+      - uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9
+        with:
+          path: ${{ runner.temp }}/odc
+          key: ${{ steps.cache.outputs.key }}
+          restore-keys: odc-12.2.2-schema11-4.0.x-
+      - name: Require NVD key and update database outside the repository
+        env:
+          NVD_API_KEY: ${{ secrets.NVD_API_KEY }}
+        run: |
+          set -euo pipefail
+          if [[ -z "$NVD_API_KEY" ]]; then echo "::error::Missing environment secret NVD_API_KEY"; exit 1; fi
+          umask 077
+          cd "$RUNNER_TEMP"
+          printf '%s\n' '<project><modelVersion>4.0.0</modelVersion><groupId>io.ddd4j</groupId><artifactId>security-update</artifactId><version>1</version></project>' > pom.xml
+          trap 'rm -f update.log' EXIT
+          if ! mvn -B -U -ntp org.owasp:dependency-check-maven:12.2.2:update-only \
+            -DnvdApiKeyEnvironmentVariable=NVD_API_KEY -DnvdMaxRetryCount=10 -DnvdValidForHours=0 \
+            -Ddependency-check.skip=false -DfailOnError=true -DdataDirectory="$RUNNER_TEMP/odc" >update.log 2>&1; then
+            echo "::error::Dependency-Check update failed"
+            grep -Eo 'HTTP (401|403|429|50[0-9])|UpdateException|DownloadFailedException|PluginResolutionException' update.log | sort -u || true
+            exit 1
+          fi
+          test -s odc/odc.mv.db
+      - uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9
+        with:
+          path: ${{ runner.temp }}/odc
+          key: ${{ steps.cache.outputs.key }}
+
+  scan:
+    needs: update
+    if: github.repository == 'ddd-4-java/ddd4j-quarkus' && github.ref_protected && github.ref == 'refs/heads/feature/4.0.x' && (github.event_name == 'workflow_dispatch' || github.event_name == 'push')
+    runs-on: ubuntu-latest
+    timeout-minutes: 125
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9
+        with:
+          path: ${{ runner.temp }}/odc
+          key: ${{ needs.update.outputs.key }}
+          fail-on-cache-miss: true
+      - run: test -s "$RUNNER_TEMP/odc/odc.mv.db"
+      - uses: ./.github/actions/security-scan
         with:
           java-version: '21'
-          artifact-suffix: current-4.0.x
           maven-settings-xml: ${{ secrets.MAVEN_SETTINGS_XML }}
-          nvd-api-key: ${{ secrets.NVD_API_KEY }}
+      - name: Remove settings and validate evidence even on CVSS failure
+        id: evidence
+        if: always()
+        run: |
+          rm -f "$HOME/.m2/settings.xml"
+          python3 -B scripts/verify-security-reports.py
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        if: always() && steps.evidence.outcome == 'success'
+        with:
+          name: security-reports-${{ github.sha }}-${{ github.run_id }}-${{ github.run_attempt }}
+          path: |
+            target/security-manifest.json
+            target/dependency-check/dependency-check-report.html
+            target/dependency-check/dependency-check-report.json
+            target/dependency-check/dependency-check-report.sarif
+            target/sbom/runtime/bom.json
+            target/sbom/runtime/bom.xml
+            target/sbom/build-test/bom.json
+            target/sbom/build-test/bom.xml
+          if-no-files-found: error
+          retention-days: 30
 
-  scheduled-maintenance-lines:
-    name: Weekly ${{ matrix.branch }} dependency gate
-    if: ${{ github.event_name == 'schedule' && github.ref_protected }}
+  publish:
+    needs: scan
+    if: always() && (needs.scan.result == 'success' || needs.scan.result == 'failure') && github.repository == 'ddd-4-java/ddd4j-quarkus' && github.ref_protected && github.ref == 'refs/heads/feature/4.0.x' && (github.event_name == 'workflow_dispatch' || github.event_name == 'push')
     runs-on: ubuntu-latest
-    timeout-minutes: 90
     permissions:
+      actions: read
       contents: read
       security-events: write
-    strategy:
-      fail-fast: false
-      matrix:
-        include:
-          - branch: feature/3.3.x
-            java: '17'
-            suffix: scheduled-3.3.x
-          - branch: feature/4.0.x
-            java: '21'
-            suffix: scheduled-4.0.x
     steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-      - name: Require protected maintenance branch
-        env:
-          GH_TOKEN: ${{ github.token }}
-          TARGET_BRANCH: ${{ matrix.branch }}
-        run: |
-          encoded_branch="${TARGET_BRANCH//\//%2F}"
-          test "$(gh api "repos/$GITHUB_REPOSITORY/branches/$encoded_branch" --jq .protected)" = true
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333
         with:
-          ref: ${{ matrix.branch }}
-      - name: Verify trusted workflow structure
-        run: ruby scripts/verify-security-workflow.rb
-      - name: Run privileged aggregate security scan
-        uses: ./.github/actions/security-scan
+          name: security-reports-${{ github.sha }}-${{ github.run_id }}-${{ github.run_attempt }}
+      - uses: github/codeql-action/upload-sarif@536ab0cf61cdc964bbc218ac93b5274e7c297b2c
         with:
-          java-version: ${{ matrix.java }}
-          artifact-suffix: ${{ matrix.suffix }}
-          maven-settings-xml: ${{ secrets.MAVEN_SETTINGS_XML }}
-          nvd-api-key: ${{ secrets.NVD_API_KEY }}
+          sarif_file: dependency-check/dependency-check-report.sarif
+          category: dependency-check-4.0.x
+          wait-for-processing: true
+
+  complete:
+    name: Full security scan
+    needs: [contract, authorize, update, scan, publish]
+    if: always() && (github.event_name == 'workflow_dispatch' || (github.event_name == 'push' && github.ref == 'refs/heads/feature/4.0.x'))
+    runs-on: ubuntu-latest
+    steps:
+      - env:
+          RESULTS: ${{ toJSON(needs) }}
+        run: jq -e 'length == 5 and all(.[]; .result == "success")' <<< "$RESULTS"

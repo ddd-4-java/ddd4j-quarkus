@@ -17,6 +17,11 @@ runs:
       env:
         MAVEN_SETTINGS_XML: ${{ inputs.maven-settings-xml }}
       run: |
+        if [[ "$GITHUB_EVENT_NAME" == pull_request || "$GITHUB_REF_PROTECTED" != true || "$GITHUB_REF" != refs/heads/feature/4.0.x ]]; then
+          test -z "$MAVEN_SETTINGS_XML"
+          echo 'Untrusted build uses only public repositories'
+          exit 0
+        fi
         if [ -z "$MAVEN_SETTINGS_XML" ]; then
           echo "::error::MAVEN_SETTINGS_XML organization secret is missing"
           exit 1
@@ -41,6 +46,15 @@ runs:
           echo "::error::MAVEN_SETTINGS_XML required server is missing"
           exit 1
         fi
+        python3 - "$P5A_SETTINGS_TMP" <<'PY'
+        import sys
+        import xml.etree.ElementTree as ET
+        for node in ET.parse(sys.argv[1]).iter():
+            if node.tag.split('}')[-1] in ('password', 'passphrase', 'privateKey', 'value') and node.text:
+                for value in node.text.splitlines():
+                    if value.strip():
+                        print("::add-mask::" + value.replace("%", "%25"))
+        PY
         chmod 600 "$P5A_SETTINGS_TMP"
         mv -f "$P5A_SETTINGS_TMP" "$HOME/.m2/settings.xml"
         P5A_SETTINGS_TMP=''
