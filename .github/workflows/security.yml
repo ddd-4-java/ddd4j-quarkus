@@ -1,0 +1,76 @@
+name: Security gate
+on:
+  workflow_dispatch:
+    inputs:
+      expected_sha:
+        description: Optional commit pinned by the controller
+        type: string
+  push:
+    branches: [master, 'feature/**']
+  pull_request:
+  schedule:
+    - cron: '23 3 * * 1'
+permissions:
+  contents: read
+
+jobs:
+  contract:
+    name: Security contract
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - run: |
+          ruby scripts/verify-security-workflow.rb
+          python3 -B -m unittest discover -s scripts/tests -p 'test_security*.py'
+          python3 -B -m unittest discover -s scripts/tests -p 'test_quarkus_maven*entrypoint.py'
+      - uses: reviewdog/action-actionlint@0226391db11971cf3c42df3c907fd647e8dc1673
+        with:
+          fail_level: error
+          filter_mode: nofilter
+      - if: github.event_name == 'pull_request' || !github.ref_protected
+        run: echo 'Privileged dependency scan deferred. Release requires a protected scan.' >> "$GITHUB_STEP_SUMMARY"
+
+  dispatch:
+    needs: contract
+    if: github.repository == 'ddd-4-java/ddd4j-quarkus' && github.ref == 'refs/heads/master' && github.ref_protected && (github.event_name == 'schedule' || github.event_name == 'workflow_dispatch')
+    runs-on: ubuntu-latest
+    timeout-minutes: 260
+    permissions:
+      actions: write
+      contents: read
+    strategy:
+      fail-fast: false
+      max-parallel: 1
+      matrix:
+        branch: [feature/3.3.x, feature/4.0.x]
+    steps:
+      - name: Dispatch and verify protected maintenance scan
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TARGET: ${{ matrix.branch }}
+        run: |
+          set -euo pipefail
+          repo="repos/$GITHUB_REPOSITORY"
+          head_sha() {
+            gh api "$repo/branches/$(jq -rn --arg b "$TARGET" '$b|@uri')" | jq -er 'select(.protected == true) | .commit.sha'
+          }
+          sha=$(head_sha)
+          [[ "$sha" =~ ^[a-f0-9]{40}$ ]]
+          id=$(gh api -H 'X-GitHub-Api-Version: 2026-03-10' "$repo/actions/workflows/security.yml/dispatches" \
+            -f ref="$TARGET" -f "inputs[expected_sha]=$sha" --jq .workflow_run_id)
+          [[ "$id" =~ ^[0-9]+$ ]]
+          echo "[$TARGET @$sha]($GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$id)" | tee -a "$GITHUB_STEP_SUMMARY"
+          api="$repo/actions/runs/$id"
+          while true; do
+            run=$(gh api "$api")
+            jq -e --arg sha "$sha" --arg ref "$TARGET" '.head_sha == $sha and .head_branch == $ref and .event == "workflow_dispatch"' <<< "$run"
+            if [[ $(jq -r .status <<< "$run") == completed ]]; then break; fi
+            sleep 45
+          done
+          jq -e '.conclusion == "success"' <<< "$run"
+          gh api "$api/jobs" | jq -e 'any(.jobs[]; .name == "Full security scan" and .conclusion == "success")'
+          gh api "$api/artifacts" | jq -e --arg name "security-reports-$sha-$id-$(jq -r .run_attempt <<< "$run")" \
+            'any(.artifacts[]; .name == $name and .size_in_bytes > 0 and .expired == false)'
+          test "$(head_sha)" = "$sha"
