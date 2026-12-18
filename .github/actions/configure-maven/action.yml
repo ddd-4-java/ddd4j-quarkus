@@ -72,7 +72,7 @@ runs:
         printf 'DDD4J_QUARKUS_CI_REPO=%s\n' "$DDD4J_QUARKUS_CI_REPO" >> "$GITHUB_ENV"
         if [[ "$DDD4J_PUBLIC_BUILD" == true ]]; then
           export DDD4J_QUARKUS_CI_REPO
-          bash scripts/install-public-snapshots.sh
+          JAVA_HOME="${DDD4J_UPSTREAM_JAVA_HOME:-$JAVA_HOME}" bash scripts/install-public-snapshots.sh
         fi
         ./mvnw -B -U -f .github/maven/ddd4j-remote-consumer/pom.xml \
           -Dmaven.repo.local="$DDD4J_QUARKUS_CI_REPO" \
