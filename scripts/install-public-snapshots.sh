@@ -31,14 +31,20 @@ source_archive easy-4-java/shiro-extension 486dbb51f2a5707b39aa3fb88cb55b602cd35
 # Pin the upstream 2.0.x reactor that still contains both DataScope and Validation.
 source_archive ddd-4-java/ddd4j 79e9a9abe1c92606d256d4ca92bfd54fdd9cb9e5 ddd4j
 
+# The historical logging module depends on Spring MVC. Compile the decoupled module instead.
+source_archive ddd-4-java/ddd4j f57259a04b3857731e477051509565472440a49b current
+
 install_upstream zxing
 install_upstream shiro -pl :shiro-extension-core -am
 modules=(
     bom dependencies parent runtime-quarkus web-quarkus cache auth-satoken auth-shiro
-    data-crypto data-datascope data-external data-jpa data-logs extension-validation
+    data-crypto data-datascope data-external data-jpa extension-validation
     extension-excel extension-license extension-monitor extension-qlexpress extension-qrcode
     mq-activemq mq-disruptor mq-kafka mq-mqtt mq-mqtt-mica mq-nats mq-ons mq-pulsar
     mq-rabbitmq mq-redis-stream mq-rocketmq mq-sqs mq-tdmq
 )
 projects=$(printf ':ddd4j-%s,' "${modules[@]}")
 install_upstream ddd4j -pl "${projects%,}" -am
+mkdir "$root/logs"
+cp -R "$root/current/ddd4j-data/ddd4j-data-logs/." "$root/logs/"
+install_upstream logs
