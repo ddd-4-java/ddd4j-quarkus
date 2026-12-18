@@ -18,6 +18,7 @@
         并由 scripts/verify-auth-runners.sh 执行真实进程 HTTP 验证与尺寸预算门禁。
     </description>
     <modules>
+        <module>ddd4j-quarkus-sample-jwt</module>
         <!-- DDD 分层架构示例骨架：对齐 ddd4j-boot-samples 的通用分层结构，Quarkus 侧按需补实现 -->
         <module>ddd4j-quarkus-sample-layered</module>
         <module>ddd4j-quarkus-sample-domain</module>

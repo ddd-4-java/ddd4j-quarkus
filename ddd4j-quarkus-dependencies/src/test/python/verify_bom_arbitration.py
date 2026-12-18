@@ -67,6 +67,13 @@ def maven_args(repository: Path) -> list[str]:
 def run_maven(repository: Path, args: list[str], *goals: str) -> subprocess.CompletedProcess[str]:
     return subprocess.run([str(repository / "mvnw"), *args, *goals], cwd=repository, check=True, text=True, stdout=subprocess.PIPE, stderr=subprocess.STDOUT)
 
+def local_repository(repository: Path, args: list[str]) -> Path:
+    # The dependencies module imports the reactor BOM, unavailable in a fresh standalone Maven 3 invocation.
+    evaluated = run_maven(repository, args, "-q", "-N", "-f", str(repository / "pom.xml"),
+                          "help:evaluate", "-Dexpression=settings.localRepository", "-DforceStdout")
+    return Path(evaluated.stdout.strip().splitlines()[-1])
+
+
 def main() -> int:
     module = Path(__file__).resolve().parents[3]; repository = module.parent; pom = module / "pom.xml"
     root = parse(pom); properties = root.find("properties"); assert properties is not None
@@ -79,10 +86,9 @@ def main() -> int:
     with tempfile.TemporaryDirectory(prefix="ddd4j-quarkus-bom-") as temp_dir:
         effective_pom = Path(temp_dir) / "reactor-effective-poms.xml"
         run_maven(repository, args, "-q", "-f", str(repository / "pom.xml"), "help:effective-pom", f"-Doutput={effective_pom}")
-        evaluated = run_maven(repository, args, "-q", "-N", "-f", str(pom), "help:evaluate", "-Dexpression=settings.localRepository", "-DforceStdout").stdout.strip().splitlines()
-        local_repository = Path(evaluated[-1].split()[-1])
-        quarkus_pom = local_repository / "io/quarkus/platform/quarkus-bom" / quarkus_version / f"quarkus-bom-{quarkus_version}.pom"
-        if not quarkus_pom.is_file(): print(f"Maven did not cache the Quarkus BOM in {local_repository}", file=sys.stderr); return 1
+        cache = local_repository(repository, args)
+        quarkus_pom = cache / "io/quarkus/platform/quarkus-bom" / quarkus_version / f"quarkus-bom-{quarkus_version}.pom"
+        if not quarkus_pom.is_file(): print(f"Maven did not cache the Quarkus BOM in {cache}", file=sys.stderr); return 1
         platform = managed_versions(quarkus_pom)
         aggregate = parse(effective_pom)
         try:

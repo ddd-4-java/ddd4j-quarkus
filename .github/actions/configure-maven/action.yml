@@ -20,12 +20,16 @@ runs:
         if [[ "$GITHUB_EVENT_NAME" == pull_request || "$GITHUB_REF_PROTECTED" != true || "$GITHUB_REF" != refs/heads/feature/3.3.x ]]; then
           test -z "$MAVEN_SETTINGS_XML"
           echo 'Untrusted build uses only public repositories'
+          echo "DDD4J_PUBLIC_BUILD=true" >> "$GITHUB_ENV"
+          install -d -m 700 "$HOME/.m2"
+          install -m 600 .github/maven/public-settings.xml "$HOME/.m2/settings.xml"
           exit 0
         fi
         if [ -z "$MAVEN_SETTINGS_XML" ]; then
           echo "::error::MAVEN_SETTINGS_XML organization secret is missing"
           exit 1
         fi
+        echo "DDD4J_PUBLIC_BUILD=false" >> "$GITHUB_ENV"
         install -d -m 700 "$HOME/.m2"
         umask 077
         P5A_SETTINGS_TMP=''
@@ -60,12 +64,16 @@ runs:
         P5A_SETTINGS_TMP=''
         trap - EXIT
 
-    - name: Verify remote ddd4j snapshot
+    - name: Provision and verify the exact ddd4j snapshot
       shell: bash
       run: |
         DDD4J_QUARKUS_CI_REPO="$RUNNER_TEMP/ddd4j-quarkus-maven-${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}-${GITHUB_JOB}"
         install -d -m 700 "$DDD4J_QUARKUS_CI_REPO"
         printf 'DDD4J_QUARKUS_CI_REPO=%s\n' "$DDD4J_QUARKUS_CI_REPO" >> "$GITHUB_ENV"
+        if [[ "$DDD4J_PUBLIC_BUILD" == true ]]; then
+          export DDD4J_QUARKUS_CI_REPO
+          JAVA_HOME="${DDD4J_UPSTREAM_JAVA_HOME:-$JAVA_HOME}" bash scripts/install-public-snapshots.sh
+        fi
         ./mvnw -B -U -f .github/maven/ddd4j-remote-consumer/pom.xml \
           -Dmaven.repo.local="$DDD4J_QUARKUS_CI_REPO" \
           -Dmaven.resolver.transport=wagon \

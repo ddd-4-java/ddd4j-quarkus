@@ -3,106 +3,96 @@ package io.ddd4j.quarkus.auth.jwt;
 import io.ddd4j.core.auth.AuthPrincipal;
 import io.ddd4j.core.auth.AuthRequest;
 import io.ddd4j.core.subject.Subject;
-import org.eclipse.microprofile.jwt.JsonWebToken;
-import org.jboss.logging.Logger;
+import org.jose4j.jwt.JwtClaims;
+import org.jose4j.jwt.MalformedClaimException;
 
-import java.util.Collections;
-import java.util.HashSet;
-import java.util.Map;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Objects;
 import java.util.Set;
 
-/**
- * 基于 SmallRye JWT 的无状态 {@link Subject} 实现。
- *
- * <p>认证主体（{@link AuthPrincipal}）的构建策略（按 cloud-das 实际技术栈对齐）：
- * <ul>
- *   <li>{@code loginId} / {@code userId}：优先从 JWT claim（{@code upn}/{@code sub}/{@code uid}）获取，
- *       兜底从 HTTP 请求头 {@code uid} 解析（由 {@link JwtSubjectProvider} 注入 HeaderContext）</li>
- *   <li>{@code userType}：从 JWT claim {@code userType} 或 Header {@code utype} 读取</li>
- *   <li>角色（{@code roles}）：直接取 JWT 的 {@link JsonWebToken#getGroups()}（即 SmallRye JWT 的 groups claim，
- *       对齐 {@code @RolesAllowed}）</li>
- *   <li>权限（{@code perms}）：无状态 JWT 不携带细粒度权限，留空（由业务层自行实现权限校验）</li>
- *   <li>扩展信息（{@code profile}）：JWT 的其余 claim 全部写入 profile，可通过 {@code Subject.getExtra(key)} 访问</li>
- * </ul>
- *
- * <h2>无状态语义</h2>
- * SmallRye JWT 是<strong>纯验证型</strong>（Verify-only），不管理会话生命周期。
- * 因此会话类方法（{@link #login}、{@link #logout}、{@link #kickout}、{@link #refresh}、{@link #disable}、{@link #untieDisable}）
- * 抛出 {@link UnsupportedOperationException}，调用方应改用「签发新 JWT / 缩短有效期 / 黑名单」等无状态方案。
- *
- * <h2>与 satoken/security/shiro 的区别</h2>
- * 这三套是有状态会话型鉴权（管理 Session/Token 存储），本类是无状态验证型，
- * 适用于「JWT Bearer Token + @RolesAllowed + 网关鉴权」的云原生场景（如 cloud-das）。
- *
- * @author <a href="https://github.com/partme-ai">PartMe.AI</a>
- * @since 3.3.x
- */
+/** 每次请求独享的主体。授权只依赖签名声明，匿名主体不能通过身份校验。 */
 public class JwtSubject implements Subject {
+    private final JwtVerifier verifier;
+    private final AuthPrincipal principal = new AuthPrincipal();
+    private final Set<String> roles;
+    private final Set<String> permissions;
+    private final String subject;
 
-    private static final Logger logger = Logger.getLogger(JwtSubject.class);
+    private JwtSubject() {
+        verifier = null;
+        subject = null;
+        roles = Set.of();
+        permissions = Set.of();
+        principal.setVerify(false);
+    }
 
-    /**
-     * 当前请求的 JWT（可能为空 —— 公开端点无 JWT）。
-     */
-    private final JsonWebToken jwt;
+    static JwtSubject anonymous() {
+        return new JwtSubject();
+    }
 
-    /**
-     * 当前请求的 HTTP 头上下文（tenantId/uid 等多租户信息）。
-     */
-    private final HeaderContext headers;
+    JwtSubject(JwtVerifier verifier, JwtClaims claims) throws MalformedClaimException {
+        this.verifier = verifier;
+        subject = claims.getSubject();
+        roles = strings(claims, "groups");
+        permissions = strings(claims, "permissions");
+        principal.setLoginId(subject);
+        principal.setUserId(subject);
+        principal.setUserType(claims.getStringClaimValue("userType"));
+        principal.setPerms(permissions);
+        List<AuthPrincipal.RolePair> pairs = new ArrayList<>();
+        for (String role : roles) {
+            AuthPrincipal.RolePair pair = new AuthPrincipal.RolePair();
+            pair.setRoleCode(role);
+            pair.setRoleId(role);
+            pair.setRoleName(role);
+            pair.setVerify(true);
+            pairs.add(pair);
+        }
+        principal.setRoles(pairs);
+        principal.getProfile().putAll(claims.getClaimsMap());
+        principal.setVerify(true);
+    }
 
-    /**
-     * 已解析并缓存的 principal（每请求一个 Subject 实例，缓存安全）。
-     */
-    private volatile AuthPrincipal principal;
+    private static Set<String> strings(JwtClaims claims, String key) throws MalformedClaimException {
+        if (!claims.hasClaim(key)) {
+            return Set.of();
+        }
+        List<String> values = claims.getStringListClaimValue(key);
+        if (Objects.isNull(values) || values.stream().anyMatch(v -> Objects.isNull(v) || v.isBlank())) {
+            throw new IllegalArgumentException("Invalid JWT array");
+        }
+        return Set.copyOf(values);
+    }
 
-    /**
-     * 构造 JwtSubject 实例。
-     * @param jwt  参数
-     * @param headers  参数
-     */
-    public JwtSubject(JsonWebToken jwt, HeaderContext headers) {
-        this.jwt = jwt;
-        this.headers = headers;
+    Set<String> roles() {
+        return roles;
     }
 
     @Override
     @SuppressWarnings("unchecked")
     public <T extends AuthPrincipal> T getPrincipal() {
-        AuthPrincipal result = principal;
-        if (result == null) {
-            synchronized (this) {
-                result = principal;
-                if (result == null) {
-                    result = principal = buildPrincipal();
-                }
-            }
-        }
-        return (T) result;
+        return (T) principal;
     }
 
     @Override
     public <T extends AuthPrincipal> T getPrincipalByLoginId(Object loginId) {
-        // 无状态：无法按 loginId 反查历史 principal，仅返回当前请求的 principal
-        return getPrincipal();
+        return isAuthenticated(loginId) ? getPrincipal() : null;
     }
 
     @Override
     public <T extends AuthPrincipal> T getPrincipalByToken(String tokenValue) {
-        // 无状态：无法按 token 反查（token 验证由 SmallRye JWT 容器完成）
-        return getPrincipal();
+        return verify(tokenValue);
     }
 
     @Override
     public boolean isPermitted(String permission) {
-        // JWT 不携带细粒度权限，业务层自行实现（如查库 / RBAC 表）
-        AuthPrincipal p = getPrincipal();
-        return p != null && p.getPerms() != null && p.getPerms().contains(permission);
+        return Objects.nonNull(permission) && permissions.contains(permission);
     }
 
     @Override
     public boolean isPermitted(Object loginId, String permission) {
-        return isPermitted(permission);
+        return isAuthenticated(loginId) && isPermitted(permission);
     }
 
     @Override
@@ -116,7 +106,7 @@ public class JwtSubject implements Subject {
 
     @Override
     public boolean[] isPermitted(Object loginId, String... permissions) {
-        return isPermitted(permissions);
+        return isAuthenticated(loginId) ? isPermitted(permissions) : new boolean[permissions.length];
     }
 
     @Override
@@ -131,7 +121,7 @@ public class JwtSubject implements Subject {
 
     @Override
     public boolean isPermittedAny(Object loginId, String... permissions) {
-        return isPermittedAny(permissions);
+        return isAuthenticated(loginId) && isPermittedAny(permissions);
     }
 
     @Override
@@ -146,20 +136,17 @@ public class JwtSubject implements Subject {
 
     @Override
     public boolean isPermittedAll(Object loginId, String... permissions) {
-        return isPermittedAll(permissions);
+        return isAuthenticated(loginId) && isPermittedAll(permissions);
     }
 
     @Override
     public boolean hasRole(String roleIdentifier) {
-        if (jwt == null || roleIdentifier == null) {
-            return false;
-        }
-        return jwt.getGroups() != null && jwt.getGroups().contains(roleIdentifier);
+        return Objects.nonNull(roleIdentifier) && roles.contains(roleIdentifier);
     }
 
     @Override
     public boolean hasRole(Object loginId, String roleIdentifier) {
-        return hasRole(roleIdentifier);
+        return isAuthenticated(loginId) && hasRole(roleIdentifier);
     }
 
     @Override
@@ -173,7 +160,7 @@ public class JwtSubject implements Subject {
 
     @Override
     public boolean[] hasRoles(Object loginId, String... roleIdentifiers) {
-        return hasRoles(roleIdentifiers);
+        return isAuthenticated(loginId) ? hasRoles(roleIdentifiers) : new boolean[roleIdentifiers.length];
     }
 
     @Override
@@ -188,7 +175,7 @@ public class JwtSubject implements Subject {
 
     @Override
     public boolean hasAnyRole(Object loginId, String... roleIdentifiers) {
-        return hasAnyRole(roleIdentifiers);
+        return isAuthenticated(loginId) && hasAnyRole(roleIdentifiers);
     }
 
     @Override
@@ -203,17 +190,17 @@ public class JwtSubject implements Subject {
 
     @Override
     public boolean hasAllRole(Object loginId, String... roleIdentifiers) {
-        return hasAllRole(roleIdentifiers);
+        return isAuthenticated(loginId) && hasAllRole(roleIdentifiers);
     }
 
     @Override
     public boolean isAuthenticated() {
-        return jwt != null && jwt.getRawToken() != null;
+        return Objects.nonNull(subject);
     }
 
     @Override
     public boolean isAuthenticated(Object loginId) {
-        return isAuthenticated();
+        return isAuthenticated() && subject.equals(loginId);
     }
 
     @Override
@@ -266,9 +253,10 @@ public class JwtSubject implements Subject {
     @Override
     @SuppressWarnings("unchecked")
     public <T extends AuthPrincipal> T verify(String token) {
-        // JWT 验证由 SmallRye JWT 容器在请求入口完成，业务层无需重复验证
-        // 此处返回当前已验证的 principal（若 token 已被容器验证并注入）
-        return getPrincipal();
+        if (Objects.isNull(verifier)) {
+            throw new IllegalStateException("No verifier in anonymous context");
+        }
+        return verifier.verify(token).getPrincipal();
     }
 
     @Override
@@ -287,101 +275,5 @@ public class JwtSubject implements Subject {
     public void untieDisable(Object loginId) {
         throw new UnsupportedOperationException(
                 "JwtSubject is stateless; remove from token blacklist to implement untieDisable()");
-    }
-
-    // ==================== 构建 AuthPrincipal ====================
-
-    /**
-     * 从 JWT claim + HTTP Header 构建认证主体。
-     */
-    private AuthPrincipal buildPrincipal() {
-        AuthPrincipal p = new AuthPrincipal();
-
-        // 1. loginId / userId：优先 JWT claim，兜底 HTTP Header（cloud-das 模式）
-        Object loginId = resolveClaimOrHeader(new String[]{"upn", "sub", "uid"}, "uid");
-        p.setLoginId(loginId);
-        p.setUserId(loginId);
-
-        // 2. userType
-        Object userType = resolveClaimOrHeader(new String[]{"userType", "utype"}, "utype");
-        if (userType != null) {
-            p.setUserType(String.valueOf(userType));
-        }
-
-        // 3. 角色：直接取 JWT groups（对齐 @RolesAllowed）
-        if (jwt != null && jwt.getGroups() != null) {
-            Set<String> roles = new HashSet<>(jwt.getGroups());
-            String roleCodes = String.join(",", roles);
-            AuthPrincipal.RolePair rolePair = new AuthPrincipal.RolePair();
-            rolePair.setRoleId(roleCodes);
-            rolePair.setRoleCode(roleCodes);
-            rolePair.setRoleName(roleCodes);
-            rolePair.setVerify(true);
-            p.setRoles(Collections.singletonList(rolePair));
-        }
-
-        // 4. 扩展信息：JWT 全部 claim 写入 profile（便于 getExtra 访问）
-        if (jwt != null && jwt.getClaimNames() != null) {
-            Map<String, Object> profile = p.getProfile();
-            for (String name : jwt.getClaimNames()) {
-                profile.put(name, jwt.getClaim(name));
-            }
-        }
-        // 同时把 header 的 tenantId 写入 profile（多租户场景常需）
-        if (headers != null) {
-            String tenantId = headers.getTenantId();
-            if (tenantId != null) {
-                p.getProfile().put("tenantId", tenantId);
-            }
-        }
-        p.setVerify(true);
-        return p;
-    }
-
-    /**
-     * 按顺序尝试 JWT claim，全部为空则取 HTTP Header。
-     */
-    private Object resolveClaimOrHeader(String[] claimNames, String headerName) {
-        if (jwt != null) {
-            for (String name : claimNames) {
-                Object value = jwt.getClaim(name);
-                if (value != null && !"".equals(value)) {
-                    return value;
-                }
-            }
-        }
-        if (headers != null) {
-            return headers.get(headerName);
-        }
-        return null;
-    }
-
-    /**
-     * HTTP 请求头上下文：由 {@link JwtSubjectProvider} 从 Vert.x HttpServerRequest 解析并注入。
-     *
-     * <p>解耦 Subject 与 JAX-RS/Vert.x API，便于测试。
-     */
-    public interface HeaderContext {
-        /**
-         * 按头名取值。
-         * @param name  名称
-         * @return 获取字符串内容
-         */
-        String get(String name);
-
-        /**
-         * 租户 ID（兼容 site/tenant-id/tenant_id/tenantId 多种头名）。
-         * @return 租户标识
-         */
-        default String getTenantId() {
-            String[] candidates = {"site", "tenant-id", "tenant_id", "tenantId"};
-            for (String c : candidates) {
-                String v = get(c);
-                if (v != null && !v.isEmpty()) {
-                    return v;
-                }
-            }
-            return null;
-        }
     }
 }

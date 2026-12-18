@@ -8,6 +8,14 @@ REPOSITORY = Path(__file__).parents[2]
 
 class MavenCiFreshRepositoryTest(unittest.TestCase):
 
+    def test_only_public_snapshot_build_uses_upstream_java(self):
+        workflow = (REPOSITORY / ".github/workflows/ci.yml").read_text()
+        self.assertEqual(2, workflow.count('DDD4J_UPSTREAM_JAVA_HOME=$JAVA_HOME'))
+        self.assertEqual(2, workflow.count('java-version: ${{ matrix.java }}'))
+        action = (REPOSITORY / ".github/actions/configure-maven/action.yml").read_text()
+        self.assertIn('JAVA_HOME="${DDD4J_UPSTREAM_JAVA_HOME:-$JAVA_HOME}" bash scripts/install-public-snapshots.sh', action)
+        self.assertNotIn("export JAVA_HOME=", action)
+
     def test_all_ci_maven_invocations_use_one_job_scoped_fresh_repository(self):
         files = sorted((REPOSITORY / ".github").rglob("*.yml"))
         files += sorted((REPOSITORY / ".github").rglob("*.yaml"))

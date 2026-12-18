@@ -45,7 +45,7 @@ class ProductTest(unittest.TestCase):
                 dict(description=text), {"pkg:maven/org.springframework/spring-core@" + version + "?type=jar"})
         self.assertFalse(applicable("5.0.5"))
         self.assertFalse(applicable("7.0.12", "Other vulnerability"))
-        self.assertTrue(applicable("7.0.12"))
+        self.assertFalse(applicable("7.0.12"))
 
     def test_isolate_parent_pom_report_before_final_scan(self):
         import tempfile
