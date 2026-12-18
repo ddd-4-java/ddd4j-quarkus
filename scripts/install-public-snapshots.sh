@@ -45,6 +45,4 @@ modules=(
 )
 projects=$(printf ':ddd4j-%s,' "${modules[@]}")
 install_upstream ddd4j -pl "${projects%,}" -am
-mkdir "$root/logs"
-cp -R "$root/current/ddd4j-data/ddd4j-data-logs/." "$root/logs/"
-install_upstream logs
+install_upstream current/ddd4j-data/ddd4j-data-logs
