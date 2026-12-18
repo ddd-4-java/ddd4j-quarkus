@@ -112,7 +112,7 @@
         <sshd.version>2.20.0</sshd.version>
         <vertx-compat4.version>4.5.36</vertx-compat4.version>
         <additionalparam></additionalparam>
-        <mysql.version>26.7.0</mysql.version>
+        <mysql.version>26.10.0</mysql.version>
         <shiro.version>3.0.2</shiro.version>
         <artemis.version>2.57.0</artemis.version>
         <hutool.version>5.8.47</hutool.version>
@@ -127,6 +127,18 @@
 
     <dependencyManagement>
         <dependencies>
+            <!-- 仅更新 JDBC 驱动。沿用 Quarkus 3 平台对 protobuf 的排除。 -->
+            <dependency>
+                <groupId>com.mysql</groupId>
+                <artifactId>mysql-connector-j</artifactId>
+                <version>${mysql.version}</version>
+                <exclusions>
+                    <exclusion>
+                        <groupId>com.google.protobuf</groupId>
+                        <artifactId>protobuf-java</artifactId>
+                    </exclusion>
+                </exclusions>
+            </dependency>
             <!-- NATS fixture 直接使用 JetStream 管理 API，沿用 ddd4j 兼容客户端版本。 -->
             <dependency>
                 <groupId>io.nats</groupId>
@@ -652,6 +664,35 @@
 
     <build>
         <plugins>
+            <plugin>
+                <groupId>org.apache.maven.plugins</groupId>
+                <artifactId>maven-enforcer-plugin</artifactId>
+                <executions>
+                    <execution>
+                        <id>require-patched-connector-j</id>
+                        <phase>validate</phase>
+                        <goals><goal>enforce</goal></goals>
+                        <configuration>
+                            <rules>
+                                <requireProperty>
+                                    <property>mysql.version</property>
+                                    <regex>26[.]10[.]0</regex>
+                                </requireProperty>
+                                <bannedDependencies>
+                                    <searchTransitive>true</searchTransitive>
+                                    <excludes>
+                                        <exclude>com.mysql:mysql-connector-j</exclude>
+                                        <exclude>mysql:mysql-connector-java</exclude>
+                                    </excludes>
+                                    <includes>
+                                        <include>com.mysql:mysql-connector-j:[26.10.0]</include>
+                                    </includes>
+                                </bannedDependencies>
+                            </rules>
+                        </configuration>
+                    </execution>
+                </executions>
+            </plugin>
             <plugin>
                 <groupId>org.apache.maven.plugins</groupId>
                 <artifactId>maven-javadoc-plugin</artifactId>

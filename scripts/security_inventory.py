@@ -18,6 +18,26 @@ def sha256(path):
         return hashlib.file_digest(stream, "sha256").hexdigest()
 
 
+DRIVER_PURL = "pkg:maven/com.mysql/mysql-connector-j@26.10.0?type=jar"
+DRIVER_SHA256 = "cef70caf532833c9ab8f41f74773ce22c08bf503fad215c9c2ee1e9db87e759e"
+
+
+def check_connector(scope, components):
+    drivers = [item for item in components
+               if (item["group"], item["name"]) in {("com.mysql", "mysql-connector-j"),
+                                                    ("mysql", "mysql-connector-java")}
+               or item["purl"].startswith("pkg:maven/com.mysql/mysql-connector-j@")]
+    if len(drivers) != 1 or any(drivers[0][key] != expected for key, expected in (
+            ("group", "com.mysql"), ("name", "mysql-connector-j"),
+            ("version", "26.10.0"), ("purl", DRIVER_PURL))):
+        raise ValueError(f"{scope} requires exactly one Connector/J 26.10.0")
+
+
+def check_driver_hash(purl, digest):
+    if purl == DRIVER_PURL and digest != DRIVER_SHA256:
+        raise ValueError("Unexpected Connector/J binary")
+
+
 def prepare(repository):
     inputs = TARGET / "security-inputs"
     inputs.mkdir(exist_ok=False)
@@ -26,6 +46,7 @@ def prepare(repository):
         components = json.loads((TARGET / "sbom" / scope / "bom.json").read_text())["components"]
         if not components:
             raise ValueError("Empty " + scope + " SBOM")
+        check_connector(scope, components)
         for component in components:
             group, artifact, version = (component[key] for key in ("group", "name", "version"))
             purl = component["purl"]
@@ -48,6 +69,7 @@ def prepare(repository):
             if not file.is_file() or not file.resolve().is_relative_to(repository):
                 raise ValueError("Unresolved installed component " + purl)
             digest = sha256(file)
+            check_driver_hash(purl, digest)
             hashes = {h["alg"]: h["content"] for h in component.get("hashes", [])}
             if hashes.get("SHA-256", digest) != digest:
                 raise ValueError("SBOM and installed artifact differ for " + purl)

@@ -20,6 +20,9 @@ runs:
       uses: ./.github/actions/configure-maven
       with:
         maven-settings-xml: ${{ inputs.maven-settings-xml }}
+    - name: Verify both effective BOM models before installing artifacts
+      shell: bash
+      run: python3 -B ddd4j-quarkus-dependencies/src/test/python/verify_bom_arbitration.py
     - name: Install reactor artifacts and execute tests in the fresh repository
       shell: bash
       run: >-

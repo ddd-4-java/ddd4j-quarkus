@@ -47,11 +47,19 @@ P5A_REMOTE_REPO="$(mktemp -d /tmp/ddd4j-p5a-remote.XXXXXX)"
 ./mvnw -B -U -f .github/maven/ddd4j-remote-consumer/pom.xml \
   -Dmaven.repo.local="$P5A_REMOTE_REPO" \
   -Dmaven.resolver.transport=wagon dependency:go-offline
-./mvnw -B clean verify -Denforcer.skip=true
+export DDD4J_QUARKUS_CI_REPO="$P5A_REMOTE_REPO"
+python3 -B ddd4j-quarkus-dependencies/src/test/python/verify_bom_arbitration.py
+./mvnw-quarkus -B -U -Dmaven.repo.local="$P5A_REMOTE_REPO" clean verify -DskipTests=false
 ```
 
-第一条命令独立验证远端依赖闭包；第二条使用本机配置的 Maven 仓库运行完整 reactor。
-无需先检出或安装主仓 ddd4j。`-Denforcer.skip=true` 表示本次结果不包含 Enforcer 验收。
+以上命令在同一个新仓库中验证快照依赖、两份有效模型和完整构建。
+Quarkus 3.40.2.1 继续作为运行平台。基准检查仅生成有效 POM，核对平台原有的 Connector/J 26.7.0。
+实际构建只接受 26.10.0。校验器只读取 Quarkus 4.0.2.1 BOM 中的驱动版本，不导入其依赖。
+两份官方 POM 和驱动 JAR 都有独立的 SHA-256 校验。升级时需同步复核指纹、周维护策略和 Enforcer 规则。
+
+PR 不使用 Maven 私有配置。[公开依赖构建脚本](scripts/install-public-snapshots.sh) 从固定提交构建
+Easy4J 和 DDD4J 的快照依赖。其中独立的 DataScope 使用上游移除该模块前的版本。
+脚本只为外部依赖生成构件，项目本身继续运行完整验证。合并后的受保护构建重新下载已发布快照并执行安全扫描。
 
 | P5-A 项目                           | 已核对值                   |
 |-------------------------------------|----------------------------|

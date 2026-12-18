@@ -104,6 +104,8 @@ else
   assert(complete.fetch('needs').sort == jobs.keys.sort - ['complete'] &&
          complete['if'].include?('always()') && complete.fetch('steps').last.fetch('run').include?('all(.[]; .result == "success")'), 'completion')
   commands = action.dig('runs', 'steps').map { |step| step['run'] }.compact
+  assert(commands.shift.strip == 'python3 -B ddd4j-quarkus-dependencies/src/test/python/verify_bom_arbitration.py',
+         'both Connector/J effective models must be verified before install')
   assert(commands.delete_at(3).strip == 'python3 -B scripts/security_inventory.py', 'stage all Maven artifacts')
   raw = Shellwords.split(commands.delete_at(3))
   assert(raw.shift(3) == %w[python3 -B scripts/security_products.py], 'unfiltered product audit')
