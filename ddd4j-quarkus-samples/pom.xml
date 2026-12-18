@@ -15,6 +15,7 @@
         satoken 和 shiro 通过 auth-lite 生成独立的 uber-jar，保留端到端验证与尺寸门禁。
     </description>
     <modules>
+        <module>ddd4j-quarkus-sample-jwt</module>
         <!-- 分层订单和共享业务契约 -->
         <module>ddd4j-quarkus-sample-layered</module>
         <module>ddd4j-quarkus-sample-domain</module>

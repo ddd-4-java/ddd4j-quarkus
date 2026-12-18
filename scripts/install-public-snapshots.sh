@@ -45,7 +45,7 @@ install_upstream plus -pl :mybatis-plus-enhance-extension -am
 install_upstream shiro -pl :shiro-extension-core -am
 modules=(
     bom dependencies parent runtime-quarkus web-quarkus cache ddd-rules-cola
-    auth-satoken auth-security auth-shiro
+    auth-satoken auth-shiro
     data-crypto data-event-store-panache data-external data-jpa data-logs data-mq-store-jpa
     data-mq-store-panache data-mybatis data-mybatisplus data-panache data-r2dbc
     extension-excel extension-license extension-monitor extension-qlexpress extension-qrcode

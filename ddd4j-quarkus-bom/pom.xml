@@ -161,7 +161,7 @@
             </dependency>
             <dependency>
                 <groupId>io.ddd4j.quarkus</groupId>
-                <artifactId>ddd4j-quarkus-auth-license</artifactId>
+                <artifactId>ddd4j-quarkus-extension-license</artifactId>
                 <version>${revision}</version>
             </dependency>
             <dependency>
@@ -177,11 +177,6 @@
             <dependency>
                 <groupId>io.ddd4j.quarkus</groupId>
                 <artifactId>ddd4j-quarkus-auth-satoken</artifactId>
-                <version>${revision}</version>
-            </dependency>
-            <dependency>
-                <groupId>io.ddd4j.quarkus</groupId>
-                <artifactId>ddd4j-quarkus-auth-security</artifactId>
                 <version>${revision}</version>
             </dependency>
             <dependency>

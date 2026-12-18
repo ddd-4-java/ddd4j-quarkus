@@ -47,7 +47,7 @@ python3 -B ddd4j-quarkus-samples/scripts/verify-trade-runners.py
 
 ## 分层订单与消息实战
 
-25 个模块中有 13 个共享模块和 12 个可独立打包的应用。除了上述 8 个交易应用，[分层订单和三种消息应用](ORDERS.md) 可单独构建和启动。它们默认监听 127.0.0.1:8080，建议逐一启动。分层订单使用应用查询参数 `OrderQuery`，充血查询见交易应用的 [TradeService](ddd4j-quarkus-sample-app/src/main/java/io/ddd4j/quarkus/sample/app/TradeService.java)。
+26 个模块中有 13 个共享模块和 13 个可独立打包的应用。除了上述 8 个交易应用，[分层订单和三种消息应用](ORDERS.md) 可单独构建和启动。它们默认监听 127.0.0.1:8080，建议逐一启动。分层订单使用应用查询参数 `OrderQuery`，充血查询见交易应用的 [TradeService](ddd4j-quarkus-sample-app/src/main/java/io/ddd4j/quarkus/sample/app/TradeService.java)。
 
 | 模块 | 运行方式 | 验证重点 |
 |---|---|---|
@@ -108,10 +108,7 @@ Sa-Token 上下文存储绑定真实 Vert.x 请求；Shiro 在每个资源方法
 
 两种模式都执行 `src/session-test/java` 中的 AuthJourneyTest，检查匿名访问、伪造令牌、授权正反例、注销、交错用户和异常后的上下文恢复。默认交易模式额外执行 TradeAuthorizationTest。轻量运行脚本逐一检查独立进程、路由隔离、重复文件和包大小，Sa-Token 上限 50 MiB，Shiro 上限 55 MiB。
 
-## 已移除的 Security 示例
+## 原生 JWT 登录与订单授权
 
-`ddd4j-quarkus-sample-auth-security` 随 P3 Task 2 从源码和 reactor 移除；
-仓库 BOM 原本未管理该 sample，无需删除不存在的坐标。其底层
-`ddd4j-quarkus-auth-security` 仍保留废弃标记，以维护既有依赖兼容性。
-新示例使用上面的 Sa-Token 或 Shiro；迁移说明见
-[auth-security 迁移指南](../docs/MIGRATION-auth-security-to-satoken.md)。
+[独立启动和验证](ddd4j-quarkus-sample-jwt/README.md)覆盖轻量身份、撤销、跨租户拒绝和订单交易。
+应用从 Sa-Token、Shiro 和原生 JWT 中选择一种。[Spring Security 迁移说明](../docs/MIGRATION-auth-security-to-satoken.md)。

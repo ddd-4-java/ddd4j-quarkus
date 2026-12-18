@@ -16,7 +16,7 @@ import org.jboss.logging.Logger;
  * </pre>
  *
  * <p>在非请求线程（如定时任务、MQ 消费）调用时，{@link JwtSubject} 的请求作用域不可用，
- * 此时返回一个匿名 JWT（principal 为空），业务层应判断 {@code getPrincipal() == null}。
+ * 此时返回一个匿名 JWT（principal 未认证），业务层应判断 {@code !isAuthenticated()}。
  *
  * @author <a href="https://github.com/partme-ai">PartMe.AI</a>
  * @since 3.3.x
@@ -36,7 +36,7 @@ public class JwtSubjectProvider implements SubjectProvider {
         ArcContainer container = Arc.container();
         if (container == null) {
             logger.debug("Arc container not active, returning empty JwtSubject");
-            return new JwtSubject(null, null);
+            return JwtSubject.anonymous();
         }
         try {
             JwtSubject instance = container.instance(JwtSubject.class).get();
@@ -48,10 +48,10 @@ public class JwtSubjectProvider implements SubjectProvider {
                 return instance;
             }
         } catch (Exception e) {
-            logger.debugf(e, "JwtSubject not resolvable in current context (likely non-request thread)");
+            logger.debug("No active JWT request");
         }
-        // 非请求线程兜底：返回空 Subject（principal 为 null）
-        return new JwtSubject(null, null);
+        // 非请求线程兜底：返回空 Subject（principal 未认证）
+        return JwtSubject.anonymous();
     }
 
     @Override

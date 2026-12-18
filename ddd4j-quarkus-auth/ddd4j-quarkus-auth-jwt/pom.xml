@@ -10,12 +10,7 @@
     </parent>
 
     <artifactId>ddd4j-quarkus-auth-jwt</artifactId>
-    <description>
-        ddd4j-quarkus + SmallRye JWT 整合：无状态 JWT 认证场景的 SubjectProvider CDI 实现。
-        适配 cloud-das 这类「SmallRye JWT（PEM 公私钥）+ @RolesAllowed + HTTP Header 多租户」技术栈，
-        解锁 ddd4j Subject API（SubjectKit.getSubject()）在纯 JWT 模式下的可用性。
-        与 satoken/security/shiro 三鉴权互斥，按需引入其一。
-    </description>
+    <description>原生 Bearer JWT 验签与请求级 DDD4J 身份映射</description>
 
     <dependencies>
         <!-- ddd4j core（Subject / SubjectProvider / SubjectKit / AuthPrincipal） -->
@@ -29,20 +24,17 @@
             <groupId>io.quarkus</groupId>
             <artifactId>quarkus-arc</artifactId>
         </dependency>
-        <!-- SmallRye JWT：JsonWebToken Bean + JWT 验证（mp.jwt.verify.*） -->
         <dependency>
             <groupId>io.quarkus</groupId>
-            <artifactId>quarkus-smallrye-jwt</artifactId>
+            <artifactId>quarkus-security</artifactId>
         </dependency>
-        <!-- Vert.x HttpServerRequest：从请求头解析 tenantId/uid（多租户场景） -->
         <dependency>
             <groupId>io.quarkus</groupId>
-            <artifactId>quarkus-vertx</artifactId>
+            <artifactId>quarkus-vertx-http</artifactId>
         </dependency>
-        <!-- Jakarta REST（ExceptionMapper 需要） -->
         <dependency>
-            <groupId>jakarta.ws.rs</groupId>
-            <artifactId>jakarta.ws.rs-api</artifactId>
+            <groupId>org.bitbucket.b_c</groupId>
+            <artifactId>jose4j</artifactId>
         </dependency>
         <!-- Test -->
         <dependency>

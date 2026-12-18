@@ -355,24 +355,6 @@
       "apache:shiro": "Easy4j extension. Apache Shiro jars are scanned independently."
     }
   },
-  "b78d4d1c5906cc75f28c1cb3a6c8244b65874222a677e0720f29276cafde2e2e": {
-    "file": "spring-security-core-7.1.4.jar",
-    "products": {
-      "pivotal_software:spring_security": "Require Spring Framework 7.0.12 and the advisory prerequisite of Framework 5.0.5."
-    }
-  },
-  "0927882aadae5056721a56f260a460598883c150b29aaf4172ddd367170f18d3": {
-    "file": "spring-security-crypto-7.1.4.jar",
-    "products": {
-      "pivotal_software:spring_security": "Require Spring Framework 7.0.12 and the advisory prerequisite of Framework 5.0.5."
-    }
-  },
-  "9fd41da6bb2da054df2ff229932f4cd827f1266f4c82f117d55c600511d424e9": {
-    "file": "spring-security-web-7.1.4.jar",
-    "products": {
-      "pivotal_software:spring_security": "Require Spring Framework 7.0.12 and the advisory prerequisite of Framework 5.0.5."
-    }
-  },
   "1fafe80953b9b5ef947035b3ee6ae387466f54c401b6f84c6827a1126746d9b5": {
     "file": "testcontainers-mysql-2.0.5.jar",
     "products": {
