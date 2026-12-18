@@ -55,10 +55,7 @@ mvn -B -ntp -DskipTests=false -pl ddd4j-quarkus-samples -am verify
 授权正反例和注销后的状态。最后一条命令显式覆盖上游依赖 BOM 的跳测默认值，
 包含其他 samples；MQ 的业务端到端完成度另由 P3 Task 3 跟踪。
 
-## 已移除的 Security 示例
+## 原生 JWT 登录与订单授权
 
-`ddd4j-quarkus-sample-auth-security` 随 P3 Task 2 从源码和 reactor 移除；
-仓库 BOM 原本未管理该 sample，无需删除不存在的坐标。其底层
-`ddd4j-quarkus-auth-security` 仍保留废弃标记，以维护既有依赖兼容性。
-新示例使用上面的 Sa-Token 或 Shiro；迁移说明见
-[auth-security 迁移指南](../docs/MIGRATION-auth-security-to-satoken.md)。
+[独立启动和验证](ddd4j-quarkus-sample-jwt/README.md)覆盖轻量身份、撤销、跨租户拒绝和订单交易。
+应用从 Sa-Token、Shiro 和原生 JWT 中选择一种。[Spring Security 迁移说明](../docs/MIGRATION-auth-security-to-satoken.md)。

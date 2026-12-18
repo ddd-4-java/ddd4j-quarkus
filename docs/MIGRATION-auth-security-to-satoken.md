@@ -1,6 +1,6 @@
 # Migration Guide: `ddd4j-quarkus-auth-security` → `ddd4j-quarkus-auth-satoken`
 
-**Status**: `ddd4j-quarkus-auth-security` is deprecated since **3.3.1** and scheduled for removal in **4.0.0**.
+This maintenance line has removed the Spring Security adapter and its BOM entry. Migrate before upgrading.
 
 ## Why deprecate?
 
@@ -120,10 +120,6 @@ public void deleteUser(Long id) { ... }
 - ddd4j-quarkus-auth-satoken sample: `ddd4j-quarkus-samples/ddd4j-quarkus-sample-auth-satoken/`
 - Issue tracker: https://github.com/ddd-4-java/ddd4j-quarkus/issues
 
-## Support
+## Other choices
 
-If you cannot migrate immediately:
-
-- The `ddd4j-quarkus-auth-security` module remains available in 3.x.y versions
-- Binary compatibility is preserved (no API breakage in 3.x)
-- Removal targeted for 4.0.0 (estimated 2026-Q4)
+Use a single provider. Existing Shiro applications can select ddd4j-quarkus-auth-shiro. For stateless services see the [native JWT example](../ddd4j-quarkus-samples/ddd4j-quarkus-sample-jwt/README.md).

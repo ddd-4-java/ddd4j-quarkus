@@ -72,7 +72,7 @@
             业务选型依赖（数据层/调度/JWT/容错/API 文档/Excel 等）不在此处默认提供——
             parent 不应替下游项目确定技术选型。需要时通过 profile 显式激活
             （版本由 ddd4j-quarkus-dependencies 管理，无需声明 version）：
-              -Pddd4j-web      API 文档 + JWT + 容错 + 健康检查
+              -Pddd4j-web      API 文档 + 容错 + 健康检查
               -Pddd4j-data     Panache ORM + 事务 + MySQL 驱动
               -Pddd4j-schedule Quartz 调度
               -Pddd4j-excel    EasyExcel
@@ -140,17 +140,13 @@
             所有依赖版本由 ddd4j-quarkus-dependencies（quarkus-bom + ddd4j-dependencies）管理。
         -->
 
-        <!-- Web 域：API 文档 + JWT + 容错 + 健康检查（REST 实现仍由业务项目显式声明 quarkus-rest / quarkus-resteasy） -->
+        <!-- Web 域：API 文档 + 容错 + 健康检查（REST 实现仍由业务项目显式声明 quarkus-rest / quarkus-resteasy） -->
         <profile>
             <id>ddd4j-web</id>
             <dependencies>
                 <dependency>
                     <groupId>io.quarkus</groupId>
                     <artifactId>quarkus-smallrye-openapi</artifactId>
-                </dependency>
-                <dependency>
-                    <groupId>io.quarkus</groupId>
-                    <artifactId>quarkus-smallrye-jwt</artifactId>
                 </dependency>
                 <dependency>
                     <groupId>io.quarkus</groupId>
@@ -229,10 +225,6 @@
                 <dependency>
                     <groupId>io.quarkus</groupId>
                     <artifactId>quarkus-smallrye-openapi</artifactId>
-                </dependency>
-                <dependency>
-                    <groupId>io.quarkus</groupId>
-                    <artifactId>quarkus-smallrye-jwt</artifactId>
                 </dependency>
                 <dependency>
                     <groupId>io.quarkus</groupId>

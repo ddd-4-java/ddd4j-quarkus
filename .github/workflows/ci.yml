@@ -74,11 +74,20 @@ jobs:
       - name: Verify (unit + contract)
         run: |
           set -o pipefail
-          ./mvnw -B -U -Dmaven.repo.local="$DDD4J_QUARKUS_CI_REPO" verify -DskipTests=false | tee quarkus-verify.log
+          ./mvnw -B -U -Dmaven.repo.local="$DDD4J_QUARKUS_CI_REPO" clean verify -DskipTests=false | tee quarkus-verify.log
       - name: Reject ignored Quarkus configuration
         run: python3 scripts/verify-quarkus-log.py quarkus-verify.log
       - name: Require executed unit and contract tests
-        run: python3 scripts/verify-test-reports.py .
+        run: >-
+          python3 scripts/verify-test-reports.py
+          --require-test io.ddd4j.quarkus.auth.jwt.JwtSubjectProviderQuarkusTest#requestScopedJwtSubjectInjectedWithPrincipalFromTokenAndHeaders
+          --require-test io.ddd4j.quarkus.auth.jwt.JwtSubjectProviderQuarkusTest#rejectsUntrustedHeadersAndInvalidTokens
+          --require-test io.ddd4j.quarkus.auth.jwt.JwtSubjectTest#rejectsInvalidTokens
+          --require-test io.ddd4j.quarkus.sample.jwt.JwtJourneyTest#verifiesIdentityAndRevocation
+          --require-test io.ddd4j.quarkus.sample.jwt.JwtJourneyTest#tradesWithRoleOwnerAndTenantChecks
+          .
+      - name: Exercise both JWT modes and inspect all packaged samples
+        run: python3 -B scripts/verify-jwt-runner.py
 
   auth-production:
     name: Auth runner production smoke (Java ${{ matrix.java }})
@@ -191,7 +200,7 @@ jobs:
       - name: Require Docker for broker integration
         run: docker info
       - name: Run broker integration tests (${{ matrix.broker }})
-        run: ./mvnw -B -U -Dmaven.repo.local="$DDD4J_QUARKUS_CI_REPO" verify -DskipTests=false -Pintegration -pl ddd4j-quarkus-mq/ddd4j-quarkus-mq-${{ matrix.broker }} -am
+        run: ./mvnw -B -U -Dmaven.repo.local="$DDD4J_QUARKUS_CI_REPO" clean verify -DskipTests=false -Pintegration -pl ddd4j-quarkus-mq/ddd4j-quarkus-mq-${{ matrix.broker }} -am
       - name: Require executed broker integration class (${{ matrix.broker }})
         run: >-
           python3 scripts/verify-test-reports.py
