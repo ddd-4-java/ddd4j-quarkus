@@ -37,7 +37,7 @@ source_archive ddd-4-java/ddd4j f57259a04b3857731e477051509565472440a49b current
 install_upstream zxing
 install_upstream shiro -pl :shiro-extension-core -am
 modules=(
-    bom dependencies parent runtime-quarkus web-quarkus cache auth-satoken auth-shiro
+    bom dependencies parent runtime-quarkus web-quarkus cache auth-satoken
     data-crypto data-datascope data-external data-jpa extension-validation
     extension-excel extension-license extension-monitor extension-qlexpress extension-qrcode
     mq-activemq mq-disruptor mq-kafka mq-mqtt mq-mqtt-mica mq-nats mq-ons mq-pulsar
@@ -46,3 +46,5 @@ modules=(
 projects=$(printf ':ddd4j-%s,' "${modules[@]}")
 install_upstream ddd4j -pl "${projects%,}" -am
 install_upstream current/ddd4j-data/ddd4j-data-logs
+# This POM excludes the legacy Jakarta-classified 2.x jars from shiro-extension-core.
+install_upstream current/ddd4j-auth/ddd4j-auth-shiro
