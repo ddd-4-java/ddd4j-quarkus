@@ -1,0 +1,100 @@
+name: Privileged aggregate security scan
+description: Build reactor artifacts, generate scoped SBOMs, and enforce the CVSS gate.
+
+inputs:
+  java-version:
+    description: Java version required by the maintenance line
+    required: true
+  maven-settings-xml:
+    description: Base64-encoded Maven settings.xml
+    required: true
+
+runs:
+  using: composite
+  steps:
+    - uses: actions/setup-java@de7274f081f381c8f8158605e0321c36c376e2e6 # v6.0.1
+      with:
+        distribution: temurin
+        java-version: ${{ inputs.java-version }}
+    - name: Configure Maven and verify ddd4j snapshot
+      uses: ./.github/actions/configure-maven
+      with:
+        maven-settings-xml: ${{ inputs.maven-settings-xml }}
+    - name: Verify both effective BOM models before installing artifacts
+      shell: bash
+      run: python3 -B ddd4j-quarkus-dependencies/src/test/python/verify_bom_arbitration.py
+    - name: Install reactor artifacts and execute tests in the fresh repository
+      shell: bash
+      run: >-
+        ./mvnw-quarkus -B -U -ntp
+        -Dmaven.repo.local="$DDD4J_QUARKUS_CI_REPO"
+        -DskipTests=false -Dmaven.test.skip=false
+        clean install
+    - name: Generate aggregate runtime SBOM
+      shell: bash
+      run: >-
+        ./mvnw-quarkus -B -U
+        -Dmaven.repo.local="$DDD4J_QUARKUS_CI_REPO"
+        org.cyclonedx:cyclonedx-maven-plugin:2.9.2:makeAggregateBom
+        -DoutputDirectory=target/sbom/runtime
+        -DoutputName=bom
+        -DoutputFormat=all
+        -DincludeBomSerialNumber=true
+        -DincludeTestScope=false
+        -DincludeProvidedScope=false
+        -DincludeSystemScope=false
+        -Dcyclonedx.skipAttach=true
+    - name: Generate aggregate build and test supply-chain SBOM
+      shell: bash
+      run: >-
+        ./mvnw-quarkus -B -U
+        -Dmaven.repo.local="$DDD4J_QUARKUS_CI_REPO"
+        org.cyclonedx:cyclonedx-maven-plugin:2.9.2:makeAggregateBom
+        -DoutputDirectory=target/sbom/build-test
+        -DoutputName=bom
+        -DoutputFormat=all
+        -DincludeBomSerialNumber=true
+        -DincludeTestScope=true
+        -DincludeProvidedScope=true
+        -DincludeSystemScope=true
+        -Dcyclonedx.skipAttach=true
+    - name: Stage the exact JARs from both SBOMs
+      shell: bash
+      run: python3 -B scripts/security_inventory.py
+    - name: Verify unmodified findings and prepare exact product identities
+      shell: bash
+      run: >-
+        python3 -B scripts/security_products.py ./mvnw-quarkus -B -U
+        -Dmaven.repo.local="$DDD4J_QUARKUS_CI_REPO"
+        org.owasp:dependency-check-maven:12.2.2:aggregate
+        -Ddependency-check.skip=false
+        -DautoUpdate=false
+        -DfailOnError=true
+        -DfailBuildOnCVSS=7
+        -DskipTestScope=false
+        -DskipProvidedScope=false
+        -DskipSystemScope=false
+        -DscanDirectory=target/security-inputs
+        -Dformats=HTML,JSON,SARIF
+        -DossindexAnalyzerEnabled=false
+        -DdataDirectory="$RUNNER_TEMP/odc"
+        -Dodc.outputDirectory="$GITHUB_WORKSPACE/target/dependency-check"
+    - name: Scan aggregate dependencies (fail on CVSS 7 or higher)
+      shell: bash
+      run: >-
+        ./mvnw-quarkus -B -U
+        -Dmaven.repo.local="$DDD4J_QUARKUS_CI_REPO"
+        org.owasp:dependency-check-maven:12.2.2:aggregate
+        -Ddependency-check.skip=false
+        -DautoUpdate=false
+        -DfailOnError=true
+        -DfailBuildOnCVSS=7
+        -DskipTestScope=false
+        -DskipProvidedScope=false
+        -DskipSystemScope=false
+        -DscanDirectory=target/security-inputs
+        -DsuppressionFile="$GITHUB_WORKSPACE/target/odc-product-mapping.xml"
+        -Dformats=HTML,JSON,SARIF
+        -DossindexAnalyzerEnabled=false
+        -DdataDirectory="$RUNNER_TEMP/odc"
+        -Dodc.outputDirectory="$GITHUB_WORKSPACE/target/dependency-check"

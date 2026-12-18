@@ -1,0 +1,147 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<project xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+         xmlns="http://maven.apache.org/POM/4.1.0"
+         xsi:schemaLocation="http://maven.apache.org/POM/4.1.0 https://maven.apache.org/xsd/maven-4.1.0.xsd">
+    <modelVersion>4.1.0</modelVersion>
+    <parent>
+        <groupId>io.ddd4j.quarkus</groupId>
+        <artifactId>ddd4j-quarkus-parent</artifactId>
+        <version>${revision}</version>
+    </parent>
+    <artifactId>ddd4j-quarkus-samples</artifactId>
+    <packaging>pom</packaging>
+    <description>
+        分层示例、商品交易、认证与 MQ。商品交易的八个独立宿主生成 fast-jar，
+        satoken 和 shiro 通过 auth-lite 生成独立的 uber-jar，保留端到端验证与尺寸门禁。
+    </description>
+    <modules>
+        <module>ddd4j-quarkus-sample-jwt</module>
+        <!-- 分层订单和共享业务契约 -->
+        <module>ddd4j-quarkus-sample-layered</module>
+        <module>ddd4j-quarkus-sample-domain</module>
+        <module>ddd4j-quarkus-sample-client</module>
+        <module>ddd4j-quarkus-sample-app</module>
+        <!-- 共享交易模块与独立存储实现，宿主只选择一种同步适配器。 -->
+        <module>ddd4j-quarkus-sample-infrastructure-common</module>
+        <module>ddd4j-quarkus-sample-infrastructure-jpa</module>
+        <module>ddd4j-quarkus-sample-infrastructure-mybatis</module>
+        <module>ddd4j-quarkus-sample-infrastructure-mybatisplus</module>
+        <module>ddd4j-quarkus-sample-infrastructure-panache</module>
+        <module>ddd4j-quarkus-sample-infrastructure-r2dbc</module>
+        <module>ddd4j-quarkus-sample-adapter-http</module>
+        <module>ddd4j-quarkus-sample-bootstrap</module>
+
+        <module>ddd4j-quarkus-sample-auth-common</module>
+        <module>ddd4j-quarkus-sample-testkit</module>
+        <module>ddd4j-quarkus-sample-panache</module>
+        <module>ddd4j-quarkus-sample-jpa</module>
+        <module>ddd4j-quarkus-sample-mybatis</module>
+        <module>ddd4j-quarkus-sample-mybatisplus</module>
+        <module>ddd4j-quarkus-sample-r2dbc</module>
+        <module>ddd4j-quarkus-sample-cqrs</module>
+        <module>ddd4j-quarkus-sample-satoken</module>
+        <module>ddd4j-quarkus-sample-shiro</module>
+        <!-- 独立消息应用，共享订单用例 -->
+        <module>ddd4j-quarkus-sample-mq-disruptor</module>
+        <module>ddd4j-quarkus-sample-mq-kafka</module>
+        <module>ddd4j-quarkus-sample-mq-rabbitmq</module>
+    </modules>
+
+    <properties>
+        <!-- 共享模块仅打包依赖 jar，十二个应用显式启用 Quarkus 构建 -->
+        <quarkus.build.skip>true</quarkus.build.skip>
+    </properties>
+
+    <dependencyManagement>
+        <!--
+            import ddd4j-quarkus-dependencies（含 quarkus-bom 3.40.2.1 + 轨道覆盖）：
+            samples 直接继承 ddd4j-quarkus 根 POM（其父为 ddd4j 主仓 ddd4j-parent，
+            带主仓 quarkus-bom 的依赖管理，如 agroal-api 2.0）。
+            此处显式 import 使 quarkus 3.40.2.1 轨道版本（如 agroal-api 3.2，
+            含 MultipleAcquisitionAction.LENIENT）在层级上覆盖主仓管理，避免
+            @QuarkusTest 启动时 "Cannot convert lenient" 配置转换失败。
+        -->
+        <dependencies>
+            <dependency>
+                <groupId>io.ddd4j.quarkus</groupId>
+                <artifactId>ddd4j-quarkus-dependencies</artifactId>
+                <version>${revision}</version>
+                <type>pom</type>
+                <scope>import</scope>
+            </dependency>
+            <!-- 仅对齐 R2DBC MySQL 的传输层。Reactor Netty 1.2 使用 Quarkus 3.38 的
+                 Netty 4.1 API，1.3 需要 Netty 4.2 才有的事件循环。 -->
+            <dependency>
+                <groupId>io.projectreactor.netty</groupId>
+                <artifactId>reactor-netty-core</artifactId>
+                <version>1.2.18</version>
+            </dependency>
+            <!-- 上游 mybatis-enhance 随 DDD4J 发布线取值，不能继承本宿主的 4.0.x revision。 -->
+            <dependency>
+                <groupId>io.github.easy4j</groupId>
+                <artifactId>mybatis-enhance-annotation</artifactId>
+                <version>${ddd4j.version}</version>
+            </dependency>
+            <dependency>
+                <groupId>io.github.easy4j</groupId>
+                <artifactId>mybatis-enhance-core</artifactId>
+                <version>${ddd4j.version}</version>
+            </dependency>
+            <dependency>
+                <groupId>io.github.easy4j</groupId>
+                <artifactId>mybatis-enhance-extension</artifactId>
+                <version>${ddd4j.version}</version>
+            </dependency>
+            <dependency>
+                <groupId>io.github.easy4j</groupId>
+                <artifactId>mybatis-enhance-typehandler</artifactId>
+                <version>${ddd4j.version}</version>
+            </dependency>
+        </dependencies>
+    </dependencyManagement>
+
+    <dependencies>
+        <!--
+            JUnit 4（test）：Quarkus Dev Services 处理器（quarkus-devservices-h2/mysql 等）
+            加载时引用 org.junit.rules.TestRule（junit4），Quarkus 3 仅传递 junit-jupiter，
+            缺 junit4 会导致 @QuarkusTest 构建阶段 NoClassDefFoundError。
+            版本由 ddd4j 仓库统一管理（4.13.2）。
+        -->
+        <dependency>
+            <groupId>junit</groupId>
+            <artifactId>junit</artifactId>
+            <scope>test</scope>
+        </dependency>
+    </dependencies>
+
+    <build>
+        <pluginManagement>
+            <plugins>
+                <plugin>
+                    <groupId>org.codehaus.mojo</groupId>
+                    <artifactId>build-helper-maven-plugin</artifactId>
+                    <version>3.6.0</version>
+                </plugin>
+            </plugins>
+        </pluginManagement>
+        <plugins>
+            <plugin>
+                <groupId>org.jacoco</groupId>
+                <artifactId>jacoco-maven-plugin</artifactId>
+                <executions>
+                    <execution>
+                        <!-- Surefire 通过 @{argLine} 读取上游 prepare-agent 的运行时参数。 -->
+                        <id>prepare-agent</id>
+                        <configuration>
+                            <!-- 该第三方生成类的 jjMoveNfa_0 加探针后超过 JVM 方法大小上限。
+                                 仅作用于 agent，保留工程代码、报告与覆盖率检查的原有范围。 -->
+                            <excludes>
+                                <exclude>net.sf.jsqlparser.parser.CCJSqlParserTokenManager</exclude>
+                            </excludes>
+                        </configuration>
+                    </execution>
+                </executions>
+            </plugin>
+        </plugins>
+    </build>
+</project>

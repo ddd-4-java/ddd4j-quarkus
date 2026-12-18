@@ -1,5 +1,8 @@
 # P2 — MQ Testcontainers 设计（14 broker fixtures + 共享基座）
 
+> 历史记录：本文描述 P2 当时的 Testcontainers 1.20.4 与复用策略。当前实现及验证结论以
+> `2026-09-07-p4-dual-branch-testcontainers-maven4-convergence-design.md` 为准。
+
 - 日期: 2026-08-07
 - 作者: ddd-4-java
 - 状态: 设计已确认 / 实施已对齐
@@ -135,6 +138,8 @@ ddd4j-quarkus/ddd4j-quarkus-mq/ddd4j-quarkus-mq-{broker}/src/test/resources/
 
 ## 6. 测试策略
 
+Docker 共享磁盘接近满载时，可以显式设置 `-Dddd4j.test.activemq.tmpfs=true`，让一次性 Artemis 容器单独使用 512 MiB 的内存文件系统存放消息数据。保持默认磁盘路径、代理磁盘保护、就绪条件与全部往返断言。此模式用于进程内消息验证，不验证容器销毁后的磁盘恢复。
+
 每个 broker 测试类遵循：
 
 1. `@QuarkusTest` 启动应用
@@ -145,7 +150,7 @@ ddd4j-quarkus/ddd4j-quarkus-mq/ddd4j-quarkus-mq-{broker}/src/test/resources/
 6. `await().atMost(10, SECONDS)` 异步断言
 7. 验证 manual ack / requeue / dead letter 三种场景
 
-**Docker reuse**：`~/.testcontainers.properties` 设置 `testcontainers.reuse.enable=true`，CI 拉镜像一次复用。
+**Docker reuse（已被 P4 基线取代）**：CI 默认禁止 reuse，fixture 确定性启停自己拥有的容器。
 
 ## 7. 风险与缓解
 
@@ -156,7 +161,7 @@ ddd4j-quarkus/ddd4j-quarkus-mq/ddd4j-quarkus-mq-{broker}/src/test/resources/
 | NATS 8222 monitoring 端口未监听超时                             | 添加 `-m 8222` 参数                               |
 | RabbitMQ TLS 端口超时（5671/15671）                             | `Wait.forListeningPorts(5672, 15672)` 显式列出    |
 | Testcontainers devservices 缺 junit4 `org.junit.rules.TestRule` | pom 添加 `junit:junit` test 依赖                  |
-| Docker 镜像拉取慢（CI 冷启动）                                  | `withReuse(true)` + 阿里云镜像加速                |
+| Docker 镜像拉取慢（CI 冷启动）                                  | 固定镜像版本 + 镜像缓存；不使用实验性 reuse       |
 | 阿里云 snapshot 仓库 metadata 陷阱                              | 主仓依赖本地 install + offline build              |
 
 ## 8. 验收标准

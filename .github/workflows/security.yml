@@ -24,6 +24,7 @@ jobs:
       - run: |
           ruby scripts/verify-security-workflow.rb
           python3 -B -m unittest discover -s scripts/tests -p 'test_security*.py'
+          python3 -B -m unittest discover -s scripts/tests -p 'test_quarkus_maven*entrypoint.py'
           python3 -B -m unittest discover -s scripts/dependencies/tests -p 'test_check_dependencies.py'
       - uses: reviewdog/action-actionlint@0226391db11971cf3c42df3c907fd647e8dc1673
         with:
@@ -98,6 +99,11 @@ jobs:
               for scope in ("runtime", "build-test"):
                   bom = json.loads(archive.read(f"sbom/{scope}/bom.json"))
                   jars.update(c["purl"] for c in bom["components"] if "type=jar" in c["purl"])
+              for purl in jars:
+                  if purl.startswith(("pkg:maven/org.springframework/", "pkg:maven/org.springframework.")) or any(
+                      marker in purl for marker in ("/quarkus-spring-", "/ddd4j-auth-security@", "/ddd4j-quarkus-auth-security@")
+                  ):
+                      raise SystemExit("Forbidden Spring component")
               if not jars or manifest.get("scannedJars") != len(jars):
                   raise SystemExit("Incomplete JAR inventory")
               print("Verified", len(jars), "scanned artifacts and seven report digests")
