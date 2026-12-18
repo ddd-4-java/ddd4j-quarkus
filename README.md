@@ -134,3 +134,7 @@ workflow-lint 实际调用 actionlint。这里描述的是已提交的 CI 设计
 </parent>
 ```
 
+## 用户身份认证
+
+每个应用只引入一个身份适配器。Sa-Token 与 Shiro 提供会话管理，[原生 JWT 示例](ddd4j-quarkus-samples/ddd4j-quarkus-sample-jwt/README.md)演示 Bearer 验签与订单授权。
+本维护线已移除 Spring Security 适配器。许可证校验改用 ddd4j-quarkus-extension-license，Java 包名和配置保持兼容。

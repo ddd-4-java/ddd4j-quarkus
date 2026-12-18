@@ -28,7 +28,11 @@ class CiTestGatesTest(unittest.TestCase):
     def test_reactor_requires_previous_skips_and_native_dns(self):
         self.assertEqual(3, self.workflow.count("scripts/verify-test-reports.py --reject-skipped"))
         for method in (
-            "auth.security.SecurityQuarkusConfigTest#subjectProviderExposedAsCdiBeanAndRegisteredInSubjectKit",
+            "auth.jwt.JwtSubjectProviderQuarkusTest#requestScopedJwtSubjectInjectedWithPrincipalFromTokenAndHeaders",
+            "auth.jwt.JwtSubjectProviderQuarkusTest#rejectsUntrustedHeadersAndInvalidTokens",
+            "auth.jwt.JwtSubjectTest#rejectsInvalidTokens",
+            "sample.jwt.JwtJourneyTest#verifiesIdentityAndRevocation",
+            "sample.jwt.JwtJourneyTest#tradesWithRoleOwnerAndTenantChecks",
             "mq.mqttmica.MicaMqttQuarkusIntegrationTest#shouldPublishAndConsumeOrderCreatedEventEndToEnd",
             "mq.ons.OnsQuarkusIntegrationTest#shouldInjectMQClient",
             "mq.ons.OnsQuarkusIntegrationTest#shouldPublishAndConsumeOrderCreatedEventEndToEnd",

@@ -55,8 +55,8 @@ class TradeSamplesTest(unittest.TestCase):
 
     def test_layered_and_messaging_packages_are_independent(self):
         modules = ET.parse(SAMPLES / "pom.xml").findall("{*}modules/{*}module")
-        self.assertEqual(25, len(modules))
-        for name in ("layered", "mq-disruptor", "mq-kafka", "mq-rabbitmq"):
+        self.assertEqual(26, len(modules))
+        for name in ("jwt", "layered", "mq-disruptor", "mq-kafka", "mq-rabbitmq"):
             with self.subTest(name=name):
                 pom = ET.parse(SAMPLES / (PREFIX + name) / "pom.xml")
                 self.assertEqual("false", pom.findtext("{*}properties/{*}quarkus.build.skip"))

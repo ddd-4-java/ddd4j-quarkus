@@ -44,6 +44,8 @@ require(sarif.get("version") == "2.1.0" and sarif.get("runs"), "SARIF")
 for run in sarif["runs"]:
     require(run["tool"]["driver"]["name"] and isinstance(run["results"], list), "SARIF results")
 
+from security_boundary import check_component
+
 counts = {}
 components = set()
 for scope in ("runtime", "build-test"):
@@ -53,6 +55,8 @@ for scope in ("runtime", "build-test"):
             and bom["components"], scope)
     xml = ET.fromstring(read(stem + "xml"))
     require(xml.tag.split("}")[-1] == "bom" and xml.findall("./{*}components/{*}component"), scope)
+    for component in bom["components"]:
+        check_component(component["purl"])
     components.update(c["purl"] for c in bom["components"])
     counts[scope] = len(bom["components"])
 require(counts["build-test"] >= counts["runtime"], "build/test scope")

@@ -5,11 +5,11 @@
     <modelVersion>4.1.0</modelVersion>
     <parent>
         <groupId>io.ddd4j.quarkus</groupId>
-        <artifactId>ddd4j-quarkus-auth</artifactId>
+        <artifactId>ddd4j-quarkus-extensions</artifactId>
         <version>${revision}</version>
     </parent>
 
-    <artifactId>ddd4j-quarkus-auth-license</artifactId>
+    <artifactId>ddd4j-quarkus-extension-license</artifactId>
     <description>ddd4j-quarkus License 授权校验整合，底层复用 io.ddd4j:ddd4j-extension-license 纯 Java 实现，本层提供
         Quarkus CDI 装配。
     </description>

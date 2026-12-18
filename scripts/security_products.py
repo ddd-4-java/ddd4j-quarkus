@@ -24,12 +24,6 @@ def matches(finding, product):
 def distinct_product(product, issue, inventory):
     """Fail closed on new advisories where CPE alone cannot distinguish the implementation."""
     description = issue["description"]
-    if product == "pivotal_software:spring_security":
-        # This requires Spring Framework 5.0.5 in addition to Spring Security.
-        spring = {p.split("@")[1].split("?")[0] for p in inventory
-                  if p.startswith("pkg:maven/org.springframework/spring-")}
-        return (description.startswith("Spring Framework version 5.0.5 when used in combination")
-                and spring == {"7.0.12"} and not any("spring-core@5.0.5" in p for p in inventory))
     if product == "jetbrains:kotlin":
         return ("unsafe deserialization in the build cache metadata" in description
                 and not any("kotlin-gradle-plugin" in p or "kotlin-compiler" in p for p in inventory))
