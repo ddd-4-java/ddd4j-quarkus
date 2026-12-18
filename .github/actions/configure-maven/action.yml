@@ -22,17 +22,7 @@ runs:
           echo 'Untrusted build uses only public repositories'
           echo "DDD4J_PUBLIC_BUILD=true" >> "$GITHUB_ENV"
           install -d -m 700 "$HOME/.m2"
-          cat > "$HOME/.m2/settings.xml" <<'XML'
-          <settings>
-            <mirrors>
-              <mirror>
-                <id>public-central</id>
-                <mirrorOf>*</mirrorOf>
-                <url>https://repo.maven.apache.org/maven2</url>
-              </mirror>
-            </mirrors>
-          </settings>
-          XML
+          install -m 600 .github/maven/public-settings.xml "$HOME/.m2/settings.xml"
           exit 0
         fi
         if [ -z "$MAVEN_SETTINGS_XML" ]; then

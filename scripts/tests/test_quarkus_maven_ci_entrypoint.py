@@ -30,7 +30,8 @@ class QuarkusMavenCiEntrypointTest(unittest.TestCase):
             root = Path(directory)
             validator = "scripts/verify-security-workflow.rb"
             action = ".github/actions/security-scan/action.yml"
-            for name in (validator, action, ".github/workflows/security.yml", "pom.xml",
+            configure = ".github/actions/configure-maven/action.yml"
+            for name in (validator, action, configure, ".github/workflows/security.yml", "pom.xml",
                          "mvnw-quarkus", ".mvn/maven3-home/conf/settings.xml"):
                 (root / name).parent.mkdir(parents=True, exist_ok=True)
                 shutil.copy2(REPOSITORY / name, root / name)
@@ -40,6 +41,10 @@ class QuarkusMavenCiEntrypointTest(unittest.TestCase):
 
             result = check()
             self.assertEqual(0, result.returncode, result.stderr)
+            bootstrap = (root / configure).read_text()
+            (root / configure).write_text(bootstrap.replace('          exit 0', '          if true; then', 1))
+            self.assertNotEqual(0, check().returncode)
+            (root / configure).write_text(bootstrap)
             original = (root / action).read_text()
             calls = list(re.finditer(r"\./mvnw-quarkus\b", original))
             self.assertEqual(5, len(calls))

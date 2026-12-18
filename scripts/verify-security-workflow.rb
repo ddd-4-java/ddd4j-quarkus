@@ -1,6 +1,7 @@
 #!/usr/bin/env ruby
 # frozen_string_literal: true
 
+require 'open3'
 require 'shellwords'
 require 'yaml'
 
@@ -42,6 +43,15 @@ def values_for_key(node, searched_key, result = [])
     node.each { |value| values_for_key(value, searched_key, result) }
   end
   result
+end
+
+# The runner strips YAML indentation before passing composite steps to bash.
+configure = load_yaml(File.join(ROOT, '.github/actions/configure-maven/action.yml'))
+configure.dig('runs', 'steps').each do |step|
+  next unless step['shell'] == 'bash'
+
+  _, _, status = Open3.capture3('bash', '-n', stdin_data: step.fetch('run'))
+  assert(status.success?, "invalid configure-maven shell step: #{step.fetch('name')}")
 end
 
 workflow = load_yaml(WORKFLOW_PATH)
