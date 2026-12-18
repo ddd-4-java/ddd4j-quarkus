@@ -1,0 +1,116 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<project xmlns="http://maven.apache.org/POM/4.1.0"
+         xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+         xsi:schemaLocation="http://maven.apache.org/POM/4.1.0 https://maven.apache.org/xsd/maven-4.1.0.xsd">
+    <modelVersion>4.1.0</modelVersion>
+    <parent>
+        <groupId>io.ddd4j.quarkus</groupId>
+        <artifactId>ddd4j-quarkus-samples</artifactId>
+        <version>${revision}</version>
+    </parent>
+
+    <artifactId>ddd4j-quarkus-sample-shiro</artifactId>
+    <description>轻量认证与商品交易 Shiro 会话与租户授权</description>
+
+    <properties>
+        <auth.output>target</auth.output>
+        <auth.resources>src/main/resources</auth.resources>
+        <auth.tests>src/test/java</auth.tests>
+        <quarkus.build.skip>false</quarkus.build.skip>
+    </properties>
+
+    <dependencies>
+        <dependency>
+            <groupId>io.ddd4j.quarkus</groupId>
+            <artifactId>ddd4j-quarkus-sample-auth-common</artifactId>
+            <version>${revision}</version>
+        </dependency>
+        <dependency>
+            <groupId>io.ddd4j.quarkus</groupId>
+            <artifactId>ddd4j-quarkus-auth-shiro</artifactId>
+        </dependency>
+        <dependency>
+            <groupId>io.ddd4j.quarkus</groupId>
+            <artifactId>ddd4j-quarkus-sample-testkit</artifactId>
+            <version>${revision}</version>
+            <scope>test</scope>
+        </dependency>
+    </dependencies>
+
+    <build>
+        <directory>${auth.output}</directory>
+        <testSourceDirectory>${auth.tests}</testSourceDirectory>
+        <resources>
+            <resource>
+                <directory>${auth.resources}</directory>
+            </resource>
+        </resources>
+        <plugins>
+            <plugin>
+                <groupId>org.codehaus.mojo</groupId>
+                <artifactId>build-helper-maven-plugin</artifactId>
+                <executions>
+                    <execution>
+                        <id>auth-add-test-source</id>
+                        <phase>generate-test-sources</phase>
+                        <goals><goal>add-test-source</goal></goals>
+                        <configuration>
+                            <sources><source>src/session-test/java</source></sources>
+                        </configuration>
+                    </execution>
+                </executions>
+            </plugin>
+            <plugin>
+                <groupId>io.quarkus.platform</groupId>
+                <artifactId>quarkus-maven-plugin</artifactId>
+                <extensions>true</extensions>
+                <executions>
+                    <execution>
+                        <goals>
+                            <goal>generate-code</goal>
+                            <goal>generate-code-tests</goal>
+                            <goal>build</goal>
+                        </goals>
+                    </execution>
+                </executions>
+            </plugin>
+        </plugins>
+    </build>
+
+    <profiles>
+        <profile>
+            <id>auth-trade</id>
+            <activation>
+                <!-- Quarkus 重建测试模型时也必须停用交易依赖。由 mvnw-quarkus 同步。 -->
+                <property>
+                    <name>!ddd4j.auth.lite</name>
+                </property>
+            </activation>
+            <dependencies>
+                <dependency>
+                    <groupId>io.ddd4j.quarkus</groupId>
+                    <artifactId>ddd4j-quarkus-sample-bootstrap</artifactId>
+                    <version>${revision}</version>
+                </dependency>
+                <dependency>
+                    <groupId>io.ddd4j.quarkus</groupId>
+                    <artifactId>ddd4j-quarkus-sample-infrastructure-panache</artifactId>
+                    <version>${revision}</version>
+                </dependency>
+                <dependency>
+                    <groupId>io.quarkus</groupId>
+                    <artifactId>quarkus-jdbc-h2</artifactId>
+                </dependency>
+            </dependencies>
+        </profile>
+        <profile>
+            <id>auth-lite</id>
+            <properties>
+                <auth.output>target/auth-lite</auth.output>
+                <auth.resources>src/lite/resources</auth.resources>
+                <auth.tests>src/lite-test/java</auth.tests>
+                <quarkus.package.jar.type>uber-jar</quarkus.package.jar.type>
+            </properties>
+        </profile>
+    </profiles>
+</project>

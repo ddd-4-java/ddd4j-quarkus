@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<project xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+         xmlns="http://maven.apache.org/POM/4.1.0"
+         xsi:schemaLocation="http://maven.apache.org/POM/4.1.0 https://maven.apache.org/xsd/maven-4.1.0.xsd">
+    <modelVersion>4.1.0</modelVersion>
+    <parent>
+        <groupId>io.ddd4j.quarkus</groupId>
+        <artifactId>ddd4j-quarkus-dependencies</artifactId>
+        <version>${revision}</version>
+    </parent>
+
+    <artifactId>ddd4j-quarkus-auth</artifactId>
+    <packaging>pom</packaging>
+    <description>按应用选择 Sa-Token、Shiro 或原生 JWT，与 Quarkus CDI 集成。</description>
+
+    <modules>
+        <module>ddd4j-quarkus-auth-satoken</module>
+        <module>ddd4j-quarkus-auth-shiro</module>
+        <module>ddd4j-quarkus-auth-jwt</module>
+    </modules>
+
+</project>
