@@ -12,16 +12,48 @@
     <artifactId>ddd4j-quarkus-mq-rocketmq</artifactId>
     <description>ddd4j-quarkus MQ - rocketmq：对齐 boot 模块结构，底层复用 ddd4j-mq-rocketmq。</description>
 
+    <properties>
+        <rocketmq.logback.version>1.5.38</rocketmq.logback.version>
+    </properties>
     <dependencies>
         <!-- 保留 gRPC Netty 传输，使用平台修复的 Netty，避免内嵌 4.1.132。 -->
         <dependency>
             <groupId>io.grpc</groupId>
             <artifactId>grpc-netty</artifactId>
         </dependency>
+        <!-- 限定重定位输入，原始日志实现不传递给使用方。 -->
         <dependency>
-            <groupId>io.ddd4j.quarkus</groupId>
-            <artifactId>ddd4j-quarkus-rocketmq-logging</artifactId>
-            <version>${revision}</version>
+            <groupId>ch.qos.logback</groupId>
+            <artifactId>logback-classic</artifactId>
+            <version>${rocketmq.logback.version}</version>
+            <optional>true</optional>
+        </dependency>
+        <dependency>
+            <groupId>ch.qos.logback</groupId>
+            <artifactId>logback-core</artifactId>
+            <version>${rocketmq.logback.version}</version>
+            <optional>true</optional>
+        </dependency>
+        <dependency>
+            <groupId>io.github.aliyunmq</groupId>
+            <artifactId>rocketmq-logback-extensions</artifactId>
+            <version>1.0.1</version>
+            <optional>true</optional>
+            <exclusions>
+                <exclusion>
+                    <groupId>ch.qos.logback</groupId>
+                    <artifactId>logback-classic</artifactId>
+                </exclusion>
+                <exclusion>
+                    <groupId>ch.qos.logback</groupId>
+                    <artifactId>logback-core</artifactId>
+                </exclusion>
+            </exclusions>
+        </dependency>
+        <dependency>
+            <groupId>org.slf4j</groupId>
+            <artifactId>slf4j-api</artifactId>
+            <optional>true</optional>
         </dependency>
         <dependency>
             <groupId>io.ddd4j.quarkus</groupId>
@@ -88,4 +120,113 @@
             </exclusions>
         </dependency>
     </dependencies>
+    <build>
+        <plugins>
+            <!-- 只重定位客户端日志，不改写 CDI 生产者及其依赖。 -->
+            <plugin>
+                <groupId>org.apache.maven.plugins</groupId>
+                <artifactId>maven-shade-plugin</artifactId>
+                <version>3.6.2</version>
+                <executions>
+                    <execution>
+                        <phase>process-classes</phase>
+                        <goals><goal>shade</goal></goals>
+                        <configuration>
+                            <outputFile>${project.build.directory}/private/rocketmq-logging.jar</outputFile>
+                            <createDependencyReducedPom>false</createDependencyReducedPom>
+                            <artifactSet>
+                                <includes>
+                                    <include>ch.qos.logback:logback-classic</include>
+                                    <include>ch.qos.logback:logback-core</include>
+                                    <include>io.github.aliyunmq:rocketmq-logback-extensions</include>
+                                    <include>org.slf4j:slf4j-api</include>
+                                </includes>
+                                <excludes>
+                                    <exclude>${project.groupId}:${project.artifactId}</exclude>
+                                </excludes>
+                            </artifactSet>
+                            <filters>
+                                <filter>
+                                    <artifact>*:*</artifact>
+                                    <excludes>
+                                        <exclude>META-INF/MANIFEST.MF</exclude>
+                                        <exclude>module-info.class</exclude>
+                                        <exclude>META-INF/versions/**/module-info.class</exclude>
+                                    </excludes>
+                                </filter>
+                            </filters>
+                            <relocations>
+                                <relocation>
+                                    <pattern>org.slf4j</pattern>
+                                    <shadedPattern>org.apache.rocketmq.logging.org.slf4j</shadedPattern>
+                                </relocation>
+                                <relocation>
+                                    <pattern>ch.qos.logback</pattern>
+                                    <shadedPattern>org.apache.rocketmq.logging.ch.qos.logback</shadedPattern>
+                                </relocation>
+                                <relocation>
+                                    <rawString>true</rawString>
+                                    <pattern>^logback.configurationFile$</pattern>
+                                    <shadedPattern>rmq.logback.configurationFile</shadedPattern>
+                                </relocation>
+                                <relocation>
+                                    <rawString>true</rawString>
+                                    <pattern>^logback(-test)?.xml$</pattern>
+                                    <shadedPattern>rmq.logback$1.xml</shadedPattern>
+                                </relocation>
+                                <relocation>
+                                    <rawString>true</rawString>
+                                    <pattern>^java:comp/env/logback/(configuration-resource|context-name)$</pattern>
+                                    <shadedPattern>java:comp/env/rmq.logback/$1</shadedPattern>
+                                </relocation>
+                            </relocations>
+                            <transformers>
+                                <transformer implementation="org.apache.maven.plugins.shade.resource.ServicesResourceTransformer"/>
+                                <transformer implementation="org.apache.maven.plugins.shade.resource.ApacheNoticeResourceTransformer"/>
+                            </transformers>
+                        </configuration>
+                    </execution>
+                </executions>
+            </plugin>
+            <!-- 在 test 之前写入类目录，供本模块、ONS 和下游应用使用同一份实现。 -->
+            <plugin>
+                <groupId>org.apache.maven.plugins</groupId>
+                <artifactId>maven-antrun-plugin</artifactId>
+                <version>3.2.0</version>
+                <executions>
+                    <!-- 启用 antrun 会继承上游的应用发行包任务。当前模块只产出库 JAR。 -->
+                    <execution>
+                        <id>prepare-resources</id>
+                        <phase>none</phase>
+                    </execution>
+                    <execution>
+                        <id>build-zip-package</id>
+                        <phase>none</phase>
+                    </execution>
+                    <execution>
+                        <id>embed-rocketmq-logging</id>
+                        <phase>process-classes</phase>
+                        <goals><goal>run</goal></goals>
+                        <configuration>
+                            <target>
+                                <unzip src="${project.build.directory}/private/rocketmq-logging.jar"
+                                       dest="${project.build.outputDirectory}"/>
+                            </target>
+                        </configuration>
+                    </execution>
+                </executions>
+            </plugin>
+            <plugin>
+                <groupId>org.apache.maven.plugins</groupId>
+                <artifactId>maven-surefire-plugin</artifactId>
+                <configuration>
+                    <classpathDependencyExcludes>
+                        <classpathDependencyExclude>ch.qos.logback:logback-classic</classpathDependencyExclude>
+                        <classpathDependencyExclude>ch.qos.logback:logback-core</classpathDependencyExclude>
+                        <classpathDependencyExclude>io.github.aliyunmq:rocketmq-logback-extensions</classpathDependencyExclude>
+                    </classpathDependencyExcludes>
+                </configuration>
+            </plugin>
+        </plugins>
+    </build>
 </project>
