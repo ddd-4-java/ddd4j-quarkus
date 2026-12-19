@@ -20,9 +20,15 @@
         </dependency>
         <dependency>
             <groupId>io.ddd4j.quarkus</groupId>
-            <artifactId>ddd4j-quarkus-rocketmq-logging</artifactId>
+            <artifactId>ddd4j-quarkus-mq-rocketmq</artifactId>
             <version>${revision}</version>
             <scope>test</scope>
+            <exclusions>
+                <exclusion>
+                    <groupId>*</groupId>
+                    <artifactId>*</artifactId>
+                </exclusion>
+            </exclusions>
         </dependency>
         <dependency>
             <groupId>io.ddd4j.quarkus</groupId>

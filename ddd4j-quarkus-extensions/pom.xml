@@ -18,6 +18,7 @@
     </description>
 
     <modules>
+        <module>ddd4j-quarkus-extension-testcontainers</module>
         <module>ddd4j-quarkus-extension-license</module>
         <module>ddd4j-quarkus-extension-akka</module>
         <module>ddd4j-quarkus-extension-cola</module>
