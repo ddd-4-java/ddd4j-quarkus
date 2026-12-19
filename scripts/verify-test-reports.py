@@ -12,6 +12,8 @@ from pathlib import Path
 def report_files(roots: list[Path]) -> list[Path]:
     reports: set[Path] = set()
     for root in roots:
+        if root.name in ("surefire-reports", "failsafe-reports"):
+            reports.update(root.glob("TEST-*.xml"))
         reports.update(root.glob("**/target/surefire-reports/TEST-*.xml"))
         reports.update(root.glob("**/target/failsafe-reports/TEST-*.xml"))
     return sorted(reports)
@@ -31,6 +33,7 @@ def main() -> int:
         default=[],
         help="fully qualified Class#method that must execute without being skipped",
     )
+    parser.add_argument("--reject-skipped", action="store_true", help="fail on any skipped test in the reactor")
     parser.add_argument("roots", nargs="+", type=Path)
     args = parser.parse_args()
 
@@ -54,6 +57,8 @@ def main() -> int:
             is_skipped = testcase.find("skipped") is not None
             if is_skipped:
                 skipped += 1
+                if args.reject_skipped:
+                    print(f"skipped test: {classname}#{testcase.get('name', '')}", file=sys.stderr)
             else:
                 executed_by_class[classname] = executed_by_class.get(classname, 0) + 1
                 executed_tests.add(f"{classname}#{testcase.get('name', '')}")
@@ -70,6 +75,9 @@ def main() -> int:
             f"test reports contain failures or errors: failures={failures} errors={errors}",
             file=sys.stderr,
         )
+        return 1
+
+    if args.reject_skipped and skipped:
         return 1
 
     for required_class in args.require_class:

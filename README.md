@@ -48,6 +48,24 @@ Actions、Enforcer、push/deploy、Native、Dev Mode、云服务、P5-B–E 与 
 clean test 均通过：Web 4 tests、License 5 tests，共 4 suites / 9 tests，failures/errors/skipped 均为 0；随后已由上述已验证提交的双
 JDK 全量门禁覆盖。
 
+## 3.3.x 消息往返与零跳过验收
+
+准备好 Docker 和可解析本线 DDD4J 快照的 Maven 设置，在项目根目录执行以下命令。
+每次使用独立空仓库，保持测试开启。构建成功后还要验证报告，防止部分测试被跳过。
+
+```bash
+repo="$(mktemp -d)" &&
+./mvnw -B -U -Dmaven.repo.local="$repo" clean verify -DskipTests=false &&
+python3 scripts/verify-test-reports.py --reject-skipped \
+  --require-test io.ddd4j.quarkus.mq.mqttmica.MicaMqttQuarkusIntegrationTest#shouldPublishAndConsumeOrderCreatedEventEndToEnd \
+  --require-test io.ddd4j.quarkus.mq.mqttmica.MicaMqttContainerClientIntegrationTest#shouldPublishAndConsumeEventThroughRealMicaMqttContainer \
+  --require-test io.ddd4j.quarkus.mq.ons.OnsQuarkusIntegrationTest#shouldPublishAndConsumeOrderCreatedEventEndToEnd .
+```
+
+Mica MQTT 在 macOS ARM64 和 Linux 上都通过 Mosquitto 验证 CDI 和手动装配的客户端。
+ONS 使用真实 SDK、本机 TLS/gRPC v1 测试端点和容器内的 RocketMQ，验证订单收发及 ACK 后的服务端消费位点。
+本地测试使用临时凭据，阿里云的账号、权限和商业服务可用性仍需在授权环境单独验证。
+
 ## P5-B0 Testcontainers 本地验证（2026-09-10）
 
 `feature/3.3.x` 的 `91ceb9b` 已完成 Java 17/21 本地全量门禁：各 61/61 模块成功、

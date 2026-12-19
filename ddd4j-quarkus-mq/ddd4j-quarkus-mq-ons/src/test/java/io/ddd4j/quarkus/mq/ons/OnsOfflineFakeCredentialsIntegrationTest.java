@@ -9,7 +9,6 @@ import io.ddd4j.mq.serialization.JsonMQEventSerialization;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
-import org.testcontainers.junit.jupiter.Testcontainers;
 
 import java.util.List;
 import java.util.Map;
@@ -21,9 +20,8 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 /**
  * ONS 客户端级契约测试（离线假凭据法，纯 JUnit 手动装配，无容器）。
  *
- * <p><b>为什么不起容器</b>：ONS 是阿里云商业协议消息服务（需 AccessKey 与控制台预建
- * Producer/Consumer ID），Testcontainers 官方模块索引无对应镜像——既有
- * {@link OnsQuarkusIntegrationTest} 的端到端用例也因此 {@code @Disabled}。
+ * <p>这里单独检查客户端预热和缺失凭据的失败行为。真实 SDK 消息往返由
+ * {@link OnsQuarkusIntegrationTest} 在本机协议端点和独立 RocketMQ 容器上验证。
  * 对齐 ddd4j-boot {@code OnsMQBootAutoConfigurationTest} 的最新假凭据写法：
  * 「格式合法的假凭据 + 回环地址 NameServer」让生产者预热在离线环境完整走完
  * （NameServer 非空让 SDK 走本地解析分支、跳过联网探测；心跳/路由刷新均为异步任务，
@@ -34,13 +32,7 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
  * {@code sessionProperties} 对空值直接 NPE）。本测试为纯 Java 手动装配，直接 setter
  * 注入，等价覆盖「假凭据必须非空」这一绑定契约（见
  * {@link #shouldFailFastWhenFakeCredentialsMissing()}）。
- *
- * <p>按任务约定统一标注 {@code @Testcontainers(disabledWithoutDocker = true)}
- * （本类无 {@code @Container}，同 {@code NatsQuarkusTestResourceTest} 先例）。
  */
-// 测试镜像来源: 无（阿里云商业协议消息服务，无本地可启动镜像；https://testcontainers.com/modules/ 索引无对应模块，
-// 故按任务约定对齐 boot 家族最新假凭据离线法，不起容器）
-@Testcontainers(disabledWithoutDocker = true)
 class OnsOfflineFakeCredentialsIntegrationTest {
 
     /** 离线假凭据：仅满足格式校验（非空），endpoint 指向回环地址，不会用于真实建连。 */

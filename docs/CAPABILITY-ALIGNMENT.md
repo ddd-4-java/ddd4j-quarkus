@@ -1,8 +1,10 @@
 # feature/3.3.x P5-A 能力证据
 
-## P5-B0 当前本地证据（2026-09-10）
+当前 MQ 门禁及复现命令见 [3.3.x 消息往返与零跳过验收](../README.md#33x-消息往返与零跳过验收)。以下各次跳过记录仅适用于对应历史提交。
 
-最新已验证源码为 `91ceb9b`：Java 17/21 完整 reactor 各 61/61 SUCCESS、61 suites、
+## P5-B0 历史本地证据（2026-09-10）
+
+当时已验证源码为 `91ceb9b`：Java 17/21 完整 reactor 各 61/61 SUCCESS、61 suites、
 224 tests、0 failures、0 errors、3 skips；4.0.x `fce0e1e` 为 61 suites / 228 tests /
 0 failures / 0 errors / 3 skips。Testcontainers 全部 `2.0.5`。13 broker 共
 52 tests，仅保留 Mica 与 ONS 的两个方法 skip；Security 废弃方法是第三项全仓 skip。
