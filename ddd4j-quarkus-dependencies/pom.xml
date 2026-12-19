@@ -587,7 +587,7 @@
                     <configuration>
                         <systemPropertyVariables>
                             <!-- Testcontainers 和 Docker 传输接口必须由同一个类加载器定义。 -->
-                            <quarkus.class-loading.parent-first-artifacts>io.ddd4j.quarkus:ddd4j-quarkus-testcontainers-transport,com.github.docker-java:docker-java-transport,com.github.docker-java:docker-java-transport-httpclient5,com.github.docker-java:docker-java-api,org.testcontainers:testcontainers</quarkus.class-loading.parent-first-artifacts>
+                            <quarkus.class-loading.parent-first-artifacts>io.ddd4j.quarkus:ddd4j-quarkus-extension-testcontainers,com.github.docker-java:docker-java-transport,com.github.docker-java:docker-java-transport-httpclient5,com.github.docker-java:docker-java-api,org.testcontainers:testcontainers</quarkus.class-loading.parent-first-artifacts>
                             <java.util.logging.manager>org.jboss.logmanager.LogManager</java.util.logging.manager>
                             <maven.home>${maven.home}</maven.home>
                         </systemPropertyVariables>
@@ -601,7 +601,7 @@
                         <classesDirectory>${project.build.outputDirectory}</classesDirectory>
                         <systemPropertyVariables>
                             <!-- Testcontainers 和 Docker 传输接口必须由同一个类加载器定义。 -->
-                            <quarkus.class-loading.parent-first-artifacts>io.ddd4j.quarkus:ddd4j-quarkus-testcontainers-transport,com.github.docker-java:docker-java-transport,com.github.docker-java:docker-java-transport-httpclient5,com.github.docker-java:docker-java-api,org.testcontainers:testcontainers</quarkus.class-loading.parent-first-artifacts>
+                            <quarkus.class-loading.parent-first-artifacts>io.ddd4j.quarkus:ddd4j-quarkus-extension-testcontainers,com.github.docker-java:docker-java-transport,com.github.docker-java:docker-java-transport-httpclient5,com.github.docker-java:docker-java-api,org.testcontainers:testcontainers</quarkus.class-loading.parent-first-artifacts>
                             <java.util.logging.manager>org.jboss.logmanager.LogManager</java.util.logging.manager>
                             <maven.home>${maven.home}</maven.home>
                         </systemPropertyVariables>

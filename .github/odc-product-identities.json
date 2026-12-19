@@ -6,7 +6,7 @@
     }
   },
   "ade8c3d144394700ec32a39264daa61c04c2164b32c257a51f92197f9f5331d5": {
-    "file": "ddd4j-quarkus-rocketmq-logging-3.3.x.20260630-SNAPSHOT.jar (shaded: io.github.aliyunmq:rocketmq-logback-extensions:1.0.1)",
+    "file": "ddd4j-quarkus-mq-rocketmq-3.3.x.20260630-SNAPSHOT.jar (shaded: io.github.aliyunmq:rocketmq-logback-extensions:1.0.1)",
     "products": {
       "apache:rocketmq": "Logback converters and appenders only. No RocketMQ server."
     }

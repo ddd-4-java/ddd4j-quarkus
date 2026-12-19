@@ -9,7 +9,6 @@ import io.ddd4j.mq.mqttmica.MicaMqttMQClient;
 import io.ddd4j.mq.mqttmica.MicaMqttProperties;
 import io.ddd4j.mq.serialization.JsonMQEventSerialization;
 import org.junit.jupiter.api.Test;
-import org.junit.jupiter.api.condition.DisabledIf;
 import org.testcontainers.containers.GenericContainer;
 import org.testcontainers.containers.wait.strategy.Wait;
 import org.testcontainers.junit.jupiter.Container;
@@ -33,7 +32,7 @@ import static org.assertj.core.api.Assertions.assertThat;
  * broker 路由（topic {@code order/created}，订阅 {@code order/created/#}，tag 走应用层
  * {@code TagMatcher} 过滤）→ {@code @MQEventListener} 监听器 → JSON 反序列化全链路，并断言
  * {@code init} 把生产者注册到 {@link BaseContext}（key = {@link MQClient#impl()}）的装配契约。
- * 无 Docker 环境时自动跳过（{@code @Testcontainers(disabledWithoutDocker = true)}），不伪报通过。
+ * 所有平台均要求 Docker 可用。
  *
  * <p>与 {@link MicaMqttQuarkusIntegrationTest}（{@code @QuarkusTest} + Arc 装配）互补：
  * 本测试不启动 Quarkus runtime，直接构造 {@link MicaMqttProperties} / {@link MicaMqttMQClient}
@@ -41,14 +40,11 @@ import static org.assertj.core.api.Assertions.assertThat;
  *
  * <p>容器方案：同 ddd4j-boot 选 {@code eclipse-mosquitto:1.6.15}——mosquitto 1.x 默认配置即
  * 允许匿名连接（2.x 需显式 allow_anonymous），开箱监听 1883；mica-mqtt 按 serverIp + port 连接。
- * mica-mqtt 2.6.6 客户端（smart-socket AIO）在 macOS arm64 上有已知首连缺陷，round-trip 以
- * {@code @DisabledIf("isMacArm64")} 跳过（对齐 {@link MicaMqttQuarkusIntegrationTest} 先例），
- * Linux/Windows 真实执行。
  *
  * @author <a href="https://github.com/partme-ai">PartMe.AI</a>
  * @since 3.3.x
  */
-@Testcontainers(disabledWithoutDocker = true)
+@Testcontainers
 class MicaMqttContainerClientIntegrationTest {
 
     /** round-trip 断言用 topic/tag（按 mqtt-mica 拼接符 {@code /} 组成 topic {@code order/created}）。 */
@@ -62,13 +58,7 @@ class MicaMqttContainerClientIntegrationTest {
             .withExposedPorts(1883)
             .waitingFor(Wait.forListeningPort());
 
-    /**
-     * round-trip：mica-mqtt 2.6.6 客户端（smart-socket AIO）在 macOS arm64 上首连被
-     * broker 拒绝且 publish 静默丢失（核心库 ddd4j-mq-mqtt-mica 的 AIO 发送缺陷，
-     * mosquitto/EMQX 均复现），对齐 javalin Ddd4jMicaMqttMqIT 先例；Linux/Windows CI 继续执行。
-     */
     @Test
-    @DisabledIf("isMacArm64")
     void shouldPublishAndConsumeEventThroughRealMicaMqttContainer() throws Exception {
         // 手动装配（对齐 boot 客户端级测试的装配契约）：broker 必须与 impl() 大小写一致
         // （MQClient#init 的守卫是 Objects.equals(properties.getBroker(), impl())，大小写敏感，
@@ -110,17 +100,6 @@ class MicaMqttContainerClientIntegrationTest {
         } finally {
             client.close();
         }
-    }
-
-    /** 是否为 macOS arm64（mica-mqtt 2.6.6 AIO 已知缺陷平台，round-trip 跳过）。 */
-    static boolean isMacArm64() {
-        return isMacArm64(System.getProperty("os.name", ""), System.getProperty("os.arch", ""));
-    }
-
-    /** 平台判定（分离纯函数便于单元验证，对齐 {@link MicaPlatformConditionTest} 先例）。 */
-    static boolean isMacArm64(String osName, String osArch) {
-        return "Mac OS X".equalsIgnoreCase(osName)
-                && ("aarch64".equalsIgnoreCase(osArch) || "arm64".equalsIgnoreCase(osArch));
     }
 
     /** 从注解构建 {@link MQListener} 定义（与 {@code QuarkusMQListenerRegistrar} 扫描结果等价）。 */

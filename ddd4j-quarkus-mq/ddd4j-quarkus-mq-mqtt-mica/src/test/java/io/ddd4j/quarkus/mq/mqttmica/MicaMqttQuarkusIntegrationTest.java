@@ -13,7 +13,6 @@ import io.quarkus.test.junit.QuarkusTest;
 import jakarta.inject.Inject;
 import org.assertj.core.api.Assertions;
 import org.junit.jupiter.api.Test;
-import org.junit.jupiter.api.condition.DisabledIf;
 
 import java.util.HashMap;
 import java.util.Map;
@@ -26,7 +25,7 @@ import java.util.Map;
  *   <li>{@link MQClient} Bean 被 CDI 正确解析，且 impl() = "mqtt-mica"</li>
  *   <li>{@link MQProperties} Bean 存在且 broker = "MQTT_MICA"</li>
  *   <li>{@link MQEventSerialization} Bean 存在且可注入</li>
- *   <li>round-trip：仅在已知不兼容的 macOS arm64 环境跳过，其余平台真实执行</li>
+ *   <li>在所有受支持的测试平台上通过 Mosquitto 发布和消费订单事件</li>
  * </ul>
  *
  * @author <a href="https://github.com/partme-ai">PartMe.AI</a>
@@ -39,6 +38,11 @@ class MicaMqttQuarkusIntegrationTest extends AbstractMqQuarkusIntegrationTest<Mi
 
     @Inject
     MicaMqttProperties micaMqttProperties;
+
+    static boolean isMacArm64(String osName, String osArch) {
+        return "Mac OS X".equalsIgnoreCase(osName)
+                && ("aarch64".equalsIgnoreCase(osArch) || "arm64".equalsIgnoreCase(osArch));
+    }
 
     @Override
     protected MicaMqttProperties mqPropertiesExtension() {
@@ -74,24 +78,9 @@ class MicaMqttQuarkusIntegrationTest extends AbstractMqQuarkusIntegrationTest<Mi
         Assertions.assertThat(json).contains("key");
     }
 
-    /**
-     * round-trip：mica-mqtt 2.6.6 客户端（smart-socket AIO）在 macOS arm64 上首连被
-     * broker 拒绝且 publish 静默丢失（核心库 ddd4j-mq-mqtt-mica 的 AIO 发送缺陷，
-     * mosquitto/EMQX 均复现），对齐 javalin Ddd4jMicaMqttMqIT 先例；Linux CI 继续执行。
-     */
     @Test
-    @DisabledIf("isMacArm64")
     void shouldPublishAndConsumeOrderCreatedEventEndToEnd() throws Exception {
         runOrderCreatedRoundTrip();
-    }
-
-    static boolean isMacArm64() {
-        return isMacArm64(System.getProperty("os.name", ""), System.getProperty("os.arch", ""));
-    }
-
-    static boolean isMacArm64(String osName, String osArch) {
-        return "Mac OS X".equalsIgnoreCase(osName)
-                && ("aarch64".equalsIgnoreCase(osArch) || "arm64".equalsIgnoreCase(osArch));
     }
 
     /**

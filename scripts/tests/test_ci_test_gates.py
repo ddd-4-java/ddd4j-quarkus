@@ -25,6 +25,17 @@ class CiTestGatesTest(unittest.TestCase):
     def test_all_test_jobs_verify_non_empty_reports(self):
         self.assertEqual(3, self.workflow.count("scripts/verify-test-reports.py"))
 
+    def test_no_job_accepts_skips_and_reactor_requires_all_three_round_trips(self):
+        self.assertEqual(3, self.workflow.count("scripts/verify-test-reports.py --reject-skipped"))
+        reactor = self.workflow.split("  auth-production:", 1)[0]
+        for method in (
+            "mqttmica.MicaMqttQuarkusIntegrationTest#shouldPublishAndConsumeOrderCreatedEventEndToEnd",
+            "mqttmica.MicaMqttContainerClientIntegrationTest#shouldPublishAndConsumeEventThroughRealMicaMqttContainer",
+            "ons.OnsQuarkusIntegrationTest#shouldPublishAndConsumeOrderCreatedEventEndToEnd",
+        ):
+            self.assertIn("--require-test io.ddd4j.quarkus.mq." + method, reactor)
+        self.assertIn("required_test: io.ddd4j.quarkus.mq.ons.OnsQuarkusIntegrationTest#shouldPublishAndConsumeOrderCreatedEventEndToEnd", self.workflow)
+
     def test_full_reactor_log_rejects_unrecognized_quarkus_configuration(self):
         self.assertIn("tee quarkus-verify.log", self.workflow)
         self.assertIn("python3 scripts/verify-quarkus-log.py quarkus-verify.log", self.workflow)

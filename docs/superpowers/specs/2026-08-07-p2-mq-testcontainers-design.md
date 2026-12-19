@@ -19,6 +19,12 @@ testcontainers 容器支持集成测试，但各 broker 镜像版本、暴露端
 3. **Docker reuse 启用**：`testcontainers.properties` 复用容器，CI 拉镜像一次复用
 4. **真实环境验证**：所有 broker 在 Docker daemon 可用时真实运行通过
 
+### 3.3.x 消息往返验收
+
+- macOS ARM64 与 Linux 均须执行 Mica MQTT 的 CDI 和手动客户端两条 Mosquitto 往返。客户端装配、消息内容和监听器校验都必须保留。
+- ONS 离线配置契约继续执行。另使用正式 ONS SDK 经测试专用的本机 gRPC v1 端点转发到容器内 RocketMQ，验证订单内容及 ACK 后的服务端位点。此项未覆盖阿里云账号鉴权。
+- 全仓和分组测试的 XML 报告须拒绝任何跳过。全仓须逐项确认以上三条往返方法确实执行。
+
 ## 3. 总体架构
 
 ### 3.1 共享模块结构

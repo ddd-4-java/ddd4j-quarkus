@@ -22,7 +22,7 @@ Quarkus Hibernate Validator SPI 仅提供构建项。按已核查的 JAR 指纹�
 
 同一份漏洞库和输入执行三次 Dependency-Check。第一遍不加产品映射，只有明确的 CVSS 拦截才可进入复核。第二遍核对纠正后才出现的候选产品，仍然只允许明确的 CVSS 拦截进入复核。最终扫描必须完成原有的 CVSS ≥ 7 校验。每一遍都要求每个 JAR 的 SHA-256 在报告内。按原始报告的 SHA-256、文件名、错误产品和适用条件生成本次的 SHA-1 与 CPE 配对。复核后消失的每条结果都必须能在原始报告中解释，未知差异直接失败。新构件、新适用条件须重新核实，禁止直接复制旧指纹。
 
-Testcontainers 2.0.5 固定调用 ZerodepDockerHttpClient。兼容模块保留该二进制入口，交由非内嵌的 Docker Java HttpClient 5 传输处理。RocketMQ 客户端使用独立命名空间内的 Logback，gRPC 传输使用平台 Netty。上游替换这些内嵌依赖后，应在验证 SBOM、真实容器通信和消息收发后移除兼容实现。
+Testcontainers 2.0.5 固定调用 ZerodepDockerHttpClient。扩展模块 ddd4j-quarkus-extension-testcontainers 保留该二进制入口，交由非内嵌的 Docker Java HttpClient 5 传输处理。ddd4j-quarkus-mq-rocketmq 在自身 JAR 内提供独立命名空间的 Logback，ONS 只在测试时复用该实现，gRPC 传输使用平台 Netty。上游替换这些内嵌依赖后，应在验证 SBOM、真实容器通信和消息收发后移除兼容实现。
 
 ## Quarkus 认证边界
 
