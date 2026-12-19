@@ -1,11 +1,11 @@
 <p align="center">
-  <a href="https://github.com/ddd-4-java/ddd4j-quarkus"><img src="docs/assets/branding/ddd4j-quarkus-logo-v1.png" width="112" alt="Ddd4j Quarkus"></a>
+  <a href="https://github.com/ddd-4-java/ddd4j-quarkus"><img src="docs/assets/branding/ddd4j-quarkus-logo-v1.png" width="104" alt="DDD4J Quarkus"></a>
 </p>
 
-<h1 align="center">Ddd4j Quarkus</h1>
+<h1 align="center">DDD4J Quarkus</h1>
 
 <p align="center">
-  <strong>面向 Quarkus 的领域驱动设计（DDD）与 CQRS 开发框架</strong>
+  <strong>在 Quarkus 云原生应用中使用 DDD4J 的仓储、命令总线和领域事件</strong>
 </p>
 
 <p align="center">
@@ -18,36 +18,33 @@
 <p align="center">
   <a href="README.en.md">English</a> ·
   <a href="#quickstart">快速开始</a> ·
-  <a href="#architecture">项目架构</a> ·
-  <a href="#samples">示例应用</a> ·
   <a href="#integration">接入项目</a> ·
+  <a href="#samples">订单示例</a> ·
+  <a href="#architecture">架构</a> ·
   <a href="#configuration">配置</a> ·
   <a href="#modules">模块</a> ·
+  <a href="#versions">版本</a> ·
   <a href="#docs">文档</a> ·
-  <a href="#contributing">参与贡献</a>
+  <a href="#contributing">贡献</a>
 </p>
 
-**Ddd4j Quarkus** 把 [Ddd4j](https://github.com/ddd-4-java/ddd4j) 的聚合、仓储、命令与事件接入 Quarkus。你可以用 Java 编写业务规则，用 CDI 装配应用服务和仓储，再按需要引入 Panache、读写分离或消息中间件。
+**DDD4J Quarkus** 将 [DDD4J](https://github.com/ddd-4-java/ddd4j) 的领域模型接入 Quarkus。以订单为例，聚合决定订单能否支付或取消，应用服务通过仓储读写订单。分层示例用 CDI 注入内存仓储，让你可以直接测试订单规则。
 
-```text
-POST /orders/{id}/pay
-  └─ Quarkus REST → JWT → OrderResource
-                          ├─ Buyer            → PAID → HTTP 200
-                          ├─ Another buyer   → HTTP 403
-                          └─ Another tenant  → HTTP 404
-```
+<p align="center">
+  <img src="assets/ddd4j-quarkus-layers.zh-CN.svg" width="100%" alt="Quarkus 云原生应用定义用例和事务边界，DDD4J Quarkus 通过 CDI 装配适配器，DDD4J 提供聚合根、仓储接口、命令与领域事件。">
+</p>
 
-- **接入身份认证** → [运行 JWT 订单示例](#quickstart)，验证买家、发货员和不同租户的访问边界。
-- **第一次接触 DDD** → [阅读分层订单](#architecture)，沿支付请求找到应用服务、聚合与仓储。
-- **已有 Quarkus 项目** → [导入 BOM](#integration)，选择需要的数据、鉴权和消息模块。
+**当前分支** · `feature/3.3.x` · Quarkus 3.40.2.1 · JDK 17 / 21 · DDD4J 2.0.x · [其他版本](#versions)
+
+已有 Quarkus 应用可以直接[添加依赖](#integration)。想了解谁可以支付和发货，请看[订单示例](#samples)。
 
 <a id="quickstart"></a>
 
-## 快速开始
+## 快速开始 · 在 Quarkus 中处理一笔订单
 
 使用 [JWT 示例](ddd4j-quarkus-samples/ddd4j-quarkus-sample-jwt/README.md) 启动真实的 Quarkus HTTP 服务。买家创建并支付订单，发货员完成发货。示例使用临时密钥和内存订单，无需外部数据库或独立身份服务。
 
-### 1. 获取源码
+### 1. 构建示例
 
 准备 JDK 17、Git、Bash、curl 7.71+ 和 Python 3。仓库自带 Maven 3.9.16。请使用 JDK 17 编译公开的上游快照。本项目同时在 JDK 17 和 21 上验证，详见[版本选择](#versions)。
 
@@ -56,9 +53,12 @@ git clone --branch feature/3.3.x https://github.com/ddd-4-java/ddd4j-quarkus.git
 cd ddd4j-quarkus
 ```
 
-### 2. 构建示例
+在仓库根目录选择一种构建方式。首次体验可以直接使用公开源码。
 
-**无需私有仓库账号。** 下面的命令从 GitHub 获取固定版本的 Easy4J 与 Ddd4j，在临时 Maven 仓库中构建快照依赖，再编译并测试示例。Maven 和 Quarkus 测试都使用[公开仓库配置](.github/maven/public-settings.xml)，只需访问 GitHub 和 Maven Central。括号内的设置只在本次构建中生效。
+<details>
+<summary>从 GitHub 和 Maven Central 构建，无需私有仓库账号</summary>
+
+[构建脚本](scripts/install-public-snapshots.sh) 从固定提交构建 Easy4J 和 DDD4J，安装到临时 Maven 仓库，再由 Wrapper 构建并测试示例。[公开仓库配置](.github/maven/public-settings.xml) 仅在子 Shell 中生效。
 
 ```bash
 (
@@ -74,8 +74,10 @@ cd ddd4j-quarkus
 )
 ```
 
+</details>
+
 <details>
-<summary>已配置 Ddd4j 快照仓库？使用这条命令即可</summary>
+<summary>使用已配置的 DDD4J 快照仓库</summary>
 
 ```bash
 ./mvnw -B -ntp -pl :ddd4j-quarkus-sample-jwt -am clean verify -DskipTests=false
@@ -83,7 +85,7 @@ cd ddd4j-quarkus
 
 </details>
 
-### 3. 启动应用
+### 2. 运行 JWT 订单示例
 
 在仓库根目录运行打包验证脚本。它会生成一次性口令，先后启动轻量认证和完整交易两个进程，在随机端口发起请求，验证后关闭服务。
 
@@ -98,82 +100,19 @@ JWT packaged runner passed, trade = False
 JWT packaged runner passed, trade = True
 ```
 
+### 3. 验证访问权限
+
 [验证脚本](scripts/verify-jwt-runner.py) 检查匿名请求返回 `401`、其他买家支付返回 `403`、跨租户支付返回 `404`。买家支付得到 `PAID`，发货员发货得到 `SHIPPED`。
 
 需要手工调用时，按 [JWT 运行指南](ddd4j-quarkus-samples/ddd4j-quarkus-sample-jwt/README.md) 设置临时口令并启动 `quarkus-run.jar`。设置 `DEMO_TRADE=false` 可仅运行身份认证。请勿在日志中输出口令和令牌。
 
-<a id="architecture"></a>
-
-## 项目架构
-
-分层订单示例独立于上面的 JWT 应用。它通过 `@QuarkusTest` 启动 HTTP 资源，向 `POST /api/orders/{id}/pay` 发送请求。应用服务通过仓储加载订单，聚合决定是否允许支付。
-
-```mermaid
-flowchart LR
-    HTTP["OrderResource"] --> App["OrderApplicationService"]
-    App -->|pay| Order["Order"]
-    Order -->|register| Event["OrderPaidEvent"]
-    App -->|find / save| Port["OrderRepository"]
-    Port -.-> Memory["InMemoryOrderRepository"]
-```
-
-[Order.pay()](ddd4j-quarkus-samples/ddd4j-quarkus-sample-domain/src/main/java/io/ddd4j/quarkus/sample/domain/order/model/aggregate/Order.java) 只允许新建订单支付。状态检查通过后，聚合修改自身状态并登记领域事件。
-
-```java
-public void pay() {
-    assertStatus(OrderStatus.CREATED, "only created order can be paid");
-    this.status = OrderStatus.PAID;
-    registerEvent(new OrderPaidEvent(id, orderNo));
-}
-```
-
-| 从哪里读起 | 关注什么 |
-| --- | --- |
-| [OrderResource](ddd4j-quarkus-samples/ddd4j-quarkus-sample-adapter/src/main/java/io/ddd4j/quarkus/sample/adapter/web/OrderResource.java) → [OrderApplicationService](ddd4j-quarkus-samples/ddd4j-quarkus-sample-app/src/main/java/io/ddd4j/quarkus/sample/app/order/service/OrderApplicationService.java) | 请求如何进入 `payOrder`，以及保存后的聚合如何转换为 DTO |
-| [OrderRepository](ddd4j-quarkus-samples/ddd4j-quarkus-sample-domain/src/main/java/io/ddd4j/quarkus/sample/domain/order/repository/OrderRepository.java) → [LayeredSampleConfig](ddd4j-quarkus-samples/ddd4j-quarkus-sample-layered/src/main/java/io/ddd4j/quarkus/sample/layered/config/LayeredSampleConfig.java) | CDI 如何将内存仓储注入应用服务 |
-| [OrderRepositoryImpl](ddd4j-quarkus-samples/ddd4j-quarkus-sample-infrastructure/src/main/java/io/ddd4j/quarkus/sample/infrastructure/order/persistence/OrderRepositoryImpl.java) → [LayeredOrderApplicationTest](ddd4j-quarkus-samples/ddd4j-quarkus-sample-layered/src/test/java/io/ddd4j/quarkus/sample/layered/LayeredOrderApplicationTest.java) | 对照基础设施仓储和分层测试中使用的内存实现 |
-
-已配置快照仓库时，可从根目录运行以下命令。使用公开源码时，将快速开始构建命令中的 `:ddd4j-quarkus-sample-jwt` 换成 `:ddd4j-quarkus-sample-layered`。测试会依次验证 `CREATED`、`PAID` 和 `SHIPPED`。
-
-```bash
-./mvnw -B -ntp -pl :ddd4j-quarkus-sample-layered -am clean verify -DskipTests=false
-```
-
-<a id="samples"></a>
-
-## 示例应用
-
-[示例工程](ddd4j-quarkus-samples/README.md) 包含 14 个模块。JWT 和会话示例提供运行包，分层订单和消息示例可通过测试进入。
-
-| 主题 | 模块 | 建议尝试 |
-| --- | --- | --- |
-| 认证与交易 | [jwt](ddd4j-quarkus-samples/ddd4j-quarkus-sample-jwt/README.md) | 独立运行，验证身份、撤销、角色与租户隔离 |
-| 会话认证 | [auth-satoken](ddd4j-quarkus-samples/ddd4j-quarkus-sample-auth-satoken) · [auth-shiro](ddd4j-quarkus-samples/ddd4j-quarkus-sample-auth-shiro) | 比较 satoken 请求头与 Shiro 的 X-Session-Id，注销后再次请求 |
-| 分层订单 | [layered](ddd4j-quarkus-samples/ddd4j-quarkus-sample-layered) | 通过 Quarkus 集成测试跟踪下单、支付和发货 |
-| 订单消息 | [mq-disruptor](ddd4j-quarkus-samples/ddd4j-quarkus-sample-mq-disruptor/README.md) · [mq-kafka](ddd4j-quarkus-samples/ddd4j-quarkus-sample-mq-kafka/README.md) · [mq-rabbitmq](ddd4j-quarkus-samples/ddd4j-quarkus-sample-mq-rabbitmq/README.md) | 比较进程内事件与真实 Broker 投递 |
-| 领域与用例 | [domain](ddd4j-quarkus-samples/ddd4j-quarkus-sample-domain) · [app](ddd4j-quarkus-samples/ddd4j-quarkus-sample-app) · [client](ddd4j-quarkus-samples/ddd4j-quarkus-sample-client) | 订单聚合、应用服务及命令和返回值 |
-| 适配与契约 | [adapter](ddd4j-quarkus-samples/ddd4j-quarkus-sample-adapter) · [infrastructure](ddd4j-quarkus-samples/ddd4j-quarkus-sample-infrastructure) · [common](ddd4j-quarkus-samples/ddd4j-quarkus-sample-common) · [api](ddd4j-quarkus-samples/ddd4j-quarkus-sample-api) | HTTP 资源、仓储实现和共享协议 |
-
-Sa-Token 和 Shiro 示例用演示用户标识创建会话。接入实际系统时，先校验账号凭据，再从业务权限数据源加载角色与权限。
-
 <a id="integration"></a>
 
-## 接入 Quarkus 项目
+## 接入已有 Quarkus 应用
 
-<a id="versions"></a>
+保留项目原有的父 POM 和 Quarkus 平台 BOM。在 `pom.xml` 中导入 [DDD4J Quarkus BOM](ddd4j-quarkus-bom/pom.xml)，再按需选择模块。下面以 DDD 和 Panache 为例。
 
-### 版本选择
-
-| 维护分支 | JDK | Maven Wrapper | Quarkus | Ddd4j |
-| --- | --- | --- | --- | --- |
-| [feature/4.0.x](https://github.com/ddd-4-java/ddd4j-quarkus/tree/feature/4.0.x) | 21 | `./mvnw-quarkus` · 4.0.0-rc-6 | 3.40.2.1 | 3.0.x |
-| [feature/3.3.x](https://github.com/ddd-4-java/ddd4j-quarkus/tree/feature/3.3.x) | 17 / 21 | `./mvnw` · 3.9.16 | 3.40.2.1 | 2.0.x |
-
-两个分支都使用 Quarkus 3。分支号对应 Ddd4j Quarkus 的版本。当前分支的快照版本见 [BOM](ddd4j-quarkus-bom/pom.xml)。
-
-### 使用 BOM 管理版本
-
-已有 Quarkus 项目可以保留自己的父 POM 和 Quarkus 平台 BOM。以下片段适用于能解析 `3.3.x.20260630-SNAPSHOT` 的 Maven 仓库。把条目合并到现有 `pom.xml` 的对应节点中。快速开始使用的是临时仓库，单独的业务项目需要能解析这些构件。
+当前分支使用 `3.3.x.20260630-SNAPSHOT`。请确认应用的 Maven 仓库能解析该快照。快速开始中的 `verify` 只构建和验证示例及其依赖，不会把本仓库的模块安装到本地 Maven 仓库。
 
 ```xml
 <dependencyManagement>
@@ -200,10 +139,12 @@ Sa-Token 和 Shiro 示例用演示用户标识创建会话。接入实际系统�
 </dependencies>
 ```
 
-这里选择了 DDD 与 Panache。使用其他持久化方案时，可移除 `ddd4j-quarkus-data-panache`。新项目也可以继承 [ddd4j-quarkus-parent](ddd4j-quarkus-parent/pom.xml)，复用构建插件配置。
+`ddd4j-quarkus-ddd` 提供 DDD、CQRS 和事件存储集成。使用其他持久化方案时可以省略 `ddd4j-quarkus-data-panache`。要查看本分支如何接入原生 JWT，请参考 [JWT 示例的 POM](ddd4j-quarkus-samples/ddd4j-quarkus-sample-jwt/pom.xml)。
 
 <details>
-<summary>使用 Ddd4j Quarkus 父 POM</summary>
+<summary>新项目也可以继承 DDD4J Quarkus 父 POM</summary>
+
+[ddd4j-quarkus-parent](ddd4j-quarkus-parent/pom.xml) 统一管理两个 BOM 和构建插件。继承后，应用只需声明所用模块的依赖。
 
 ```xml
 <parent>
@@ -216,11 +157,81 @@ Sa-Token 和 Shiro 示例用演示用户标识创建会话。接入实际系统�
 
 </details>
 
+<a id="samples"></a>
+
+## 订单示例 · 角色、订单归属与租户隔离
+
+买家创建了一笔订单。同一租户下的另一位买家能替他付款吗？如果其他租户知道订单 ID，又能看到什么？[验证脚本](scripts/verify-jwt-runner.py)在[快速开始](#quickstart)中用四个账户验证这些边界。
+
+| 操作 | 预期结果 |
+| --- | --- |
+| 未登录时请求 `GET /me` | HTTP 401 |
+| 同一租户的另一位买家为该订单付款 | HTTP 403 |
+| 另一租户的用户为该订单付款 | HTTP 404，不暴露订单是否存在 |
+| 买家尝试发货 | HTTP 403 |
+| 订单所有者付款，发货员发货 | 订单状态依次变为 `PAID` 和 `SHIPPED` |
+| 注销后使用原令牌请求 `GET /me` | HTTP 401 |
+
+### 选择示例应用
+
+[示例工程](ddd4j-quarkus-samples/README.md) 包含 14 个模块。JWT 和会话示例提供运行包，分层订单和消息示例可通过测试进入。
+
+| 主题 | 模块 | 建议尝试 |
+| --- | --- | --- |
+| 认证与交易 | [jwt](ddd4j-quarkus-samples/ddd4j-quarkus-sample-jwt/README.md) | 独立运行，验证身份、撤销、角色与租户隔离 |
+| 会话认证 | [auth-satoken](ddd4j-quarkus-samples/ddd4j-quarkus-sample-auth-satoken) · [auth-shiro](ddd4j-quarkus-samples/ddd4j-quarkus-sample-auth-shiro) | 比较 satoken 请求头与 Shiro 的 X-Session-Id，注销后再次请求 |
+| 分层订单 | [layered](ddd4j-quarkus-samples/ddd4j-quarkus-sample-layered) | 通过[分层集成测试](#architecture)跟踪下单、支付和发货 |
+| 订单消息 | [mq-disruptor](ddd4j-quarkus-samples/ddd4j-quarkus-sample-mq-disruptor/README.md) · [mq-kafka](ddd4j-quarkus-samples/ddd4j-quarkus-sample-mq-kafka/README.md) · [mq-rabbitmq](ddd4j-quarkus-samples/ddd4j-quarkus-sample-mq-rabbitmq/README.md) | 比较进程内事件与真实 Broker 投递 |
+| 领域与用例 | [domain](ddd4j-quarkus-samples/ddd4j-quarkus-sample-domain) · [app](ddd4j-quarkus-samples/ddd4j-quarkus-sample-app) · [client](ddd4j-quarkus-samples/ddd4j-quarkus-sample-client) | 订单聚合、应用服务及命令和返回值 |
+| 适配与契约 | [adapter](ddd4j-quarkus-samples/ddd4j-quarkus-sample-adapter) · [infrastructure](ddd4j-quarkus-samples/ddd4j-quarkus-sample-infrastructure) · [common](ddd4j-quarkus-samples/ddd4j-quarkus-sample-common) · [api](ddd4j-quarkus-samples/ddd4j-quarkus-sample-api) | HTTP 资源、仓储实现和共享协议 |
+
+Sa-Token 和 Shiro 示例用演示用户标识创建会话。接入实际系统时，先校验账号凭据，再从业务权限数据源加载角色与权限。
+
+<a id="architecture"></a>
+
+## Quarkus 如何装配订单仓储
+
+分层订单示例和 JWT 应用分别运行。[LayeredOrderApplicationTest](ddd4j-quarkus-samples/ddd4j-quarkus-sample-layered/src/test/java/io/ddd4j/quarkus/sample/layered/LayeredOrderApplicationTest.java) 通过 `@QuarkusTest` 启动 [OrderResource](ddd4j-quarkus-samples/ddd4j-quarkus-sample-adapter/src/main/java/io/ddd4j/quarkus/sample/adapter/web/OrderResource.java)，向 `POST /api/orders/{id}/pay` 发送请求。[OrderApplicationService](ddd4j-quarkus-samples/ddd4j-quarkus-sample-app/src/main/java/io/ddd4j/quarkus/sample/app/order/service/OrderApplicationService.java) 加载订单、调用聚合，再保存结果并返回 DTO。
+
+```java
+public OrderDTO payOrder(Long orderId) {
+    Order order = findRequired(orderId);
+    order.pay();
+    return orderMapper.toDTO(orderRepository.save(order));
+}
+```
+
+[Order.pay()](ddd4j-quarkus-samples/ddd4j-quarkus-sample-domain/src/main/java/io/ddd4j/quarkus/sample/domain/order/model/aggregate/Order.java) 只允许新建订单支付。状态检查通过后，聚合修改自身状态并登记领域事件。
+
+```java
+public void pay() {
+    assertStatus(OrderStatus.CREATED, "only created order can be paid");
+    this.status = OrderStatus.PAID;
+    registerEvent(new OrderPaidEvent(id, orderNo));
+}
+```
+
+应用服务只依赖 [OrderRepository](ddd4j-quarkus-samples/ddd4j-quarkus-sample-domain/src/main/java/io/ddd4j/quarkus/sample/domain/order/repository/OrderRepository.java) 接口。[LayeredSampleConfig](ddd4j-quarkus-samples/ddd4j-quarkus-sample-layered/src/main/java/io/ddd4j/quarkus/sample/layered/config/LayeredSampleConfig.java) 用 CDI 生产者方法为分层测试提供内存仓储。可以对照基础设施模块中的 [OrderRepositoryImpl](ddd4j-quarkus-samples/ddd4j-quarkus-sample-infrastructure/src/main/java/io/ddd4j/quarkus/sample/infrastructure/order/persistence/OrderRepositoryImpl.java) 阅读持久化逻辑。
+
+```java
+@Produces
+@Singleton
+public OrderRepository orderRepository() {
+    return new InMemoryOrderRepository();
+}
+```
+
+已配置快照仓库时，可从根目录运行以下命令。使用公开源码时，将快速开始构建命令中的 `:ddd4j-quarkus-sample-jwt` 换成 `:ddd4j-quarkus-sample-layered`。测试会依次验证 `CREATED`、`PAID` 和 `SHIPPED`。
+
+```bash
+./mvnw -B -ntp -pl :ddd4j-quarkus-sample-layered -am clean verify -DskipTests=false
+```
+
 <a id="configuration"></a>
 
-## 配置
+## 应用配置
 
-按已引入的模块在 `src/main/resources/application.properties` 中配置。下例把应用端口改为 8081，并为 `ddd4j-quarkus-cache` 选择本地缓存实现。
+在 `src/main/resources/application.properties` 中配置已引入的模块。例如，下面的应用监听 8081 端口，并为 `ddd4j-quarkus-cache` 选择本地缓存。
 
 ```properties
 quarkus.http.port=8081
@@ -232,9 +243,9 @@ ddd4j.cache.default-type=CAFFEINE
 
 <a id="modules"></a>
 
-## 模块
+## Maven 模块
 
-[Ddd4j](https://github.com/ddd-4-java/ddd4j) 的 `io.ddd4j:ddd4j-runtime-quarkus` 提供 CDI、CQRS 和事件存储的通用运行时绑定。本仓提供 Quarkus 集成模块与示例。使用 Spring Boot 的项目可参考 [Ddd4j Boot](https://github.com/ddd-4-java/ddd4j-boot)。
+[DDD4J](https://github.com/ddd-4-java/ddd4j) 的 `io.ddd4j:ddd4j-runtime-quarkus` 提供 CDI、CQRS 和事件存储的通用运行时绑定。本仓提供 Quarkus 集成模块与示例。使用 Spring Boot 的项目可参考 [DDD4J Boot](https://github.com/ddd-4-java/ddd4j-boot)。
 
 | 模块 | 用途 |
 | --- | --- |
@@ -247,15 +258,27 @@ ddd4j.cache.default-type=CAFFEINE
 
 [RocketMQ 模块](ddd4j-quarkus-mq/ddd4j-quarkus-mq-rocketmq) 已包含隔离日志实现。测试中，[Testcontainers 扩展](ddd4j-quarkus-extensions/ddd4j-quarkus-extension-testcontainers) 以 `test` 范围提供 Docker Java 与 HttpClient 5 的兼容支持，[MQ 测试模块](ddd4j-quarkus-mq/ddd4j-quarkus-mq-testcontainers) 负责 Broker 容器生命周期。
 
+<a id="versions"></a>
+
+## 版本兼容矩阵
+
+| 维护分支 | JDK | Maven Wrapper | Quarkus | DDD4J |
+| --- | --- | --- | --- | --- |
+| [feature/4.0.x](https://github.com/ddd-4-java/ddd4j-quarkus/tree/feature/4.0.x) | 21 | `./mvnw-quarkus` · 4.0.0-rc-6 | 3.40.2.1 | 3.0.x |
+| [feature/3.3.x](https://github.com/ddd-4-java/ddd4j-quarkus/tree/feature/3.3.x) | 17 / 21 | `./mvnw` · 3.9.16 | 3.40.2.1 | 2.0.x |
+
+两个分支都使用 Quarkus 3。分支号对应 DDD4J Quarkus 的版本。当前分支的快照版本见 [BOM](ddd4j-quarkus-bom/pom.xml)。
+
 <a id="docs"></a>
 
-## 文档
+## 文档与社区
 
-[示例索引](ddd4j-quarkus-samples/README.md) · [鉴权迁移](docs/MIGRATION-auth-security-to-satoken.md) · [依赖维护](docs/weekly-dependencies.md) · [安全检查](docs/superpowers/specs/2026-12-17-security-gate.md)
+- **从示例开始** · [示例索引](ddd4j-quarkus-samples/README.md) · [鉴权迁移](docs/MIGRATION-auth-security-to-satoken.md)
+- **构建与维护** · [依赖维护](docs/weekly-dependencies.md) · [安全检查](docs/superpowers/specs/2026-12-17-security-gate.md)
 
 <a id="contributing"></a>
 
-## 参与贡献
+### 参与贡献
 
 欢迎通过 [Issues](https://github.com/ddd-4-java/ddd4j-quarkus/issues) 提交可复现的问题或讨论设计。提交 Pull Request 前，请阅读[贡献指南](CONTRIBUTING.md)，为改动补充测试，并注明使用的分支、JDK 和复现命令。
 
@@ -291,6 +314,6 @@ python3 -B scripts/verify-test-reports.py --reject-skipped \
 
 </details>
 
-## 许可证
+### 许可证
 
-Ddd4j Quarkus 使用 [Apache License 2.0](https://github.com/ddd-4-java/ddd4j-quarkus/blob/master/LICENSE)。
+DDD4J Quarkus 使用 [Apache License 2.0](https://github.com/ddd-4-java/ddd4j-quarkus/blob/master/LICENSE)。
