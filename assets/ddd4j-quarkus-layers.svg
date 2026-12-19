@@ -1,0 +1,70 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="0 0 1060 354" width="1060" height="354" role="img" aria-labelledby="title desc">
+  <title id="title">DDD4J Quarkus</title>
+  <desc id="desc">A cloud-native Quarkus application defines use cases. DDD4J Quarkus wires repository and messaging adapters through CDI.</desc>
+  <defs>
+    <linearGradient id="sky" x2="1" y2=".4">
+      <stop stop-color="#dceeff"/><stop offset=".55" stop-color="#f3f9ff"/><stop offset="1" stop-color="#fbfcff"/>
+    </linearGradient>
+    <linearGradient id="case" x2=".8" y2="1">
+      <stop stop-color="#ffdc8f"/><stop offset=".58" stop-color="#ffae38"/><stop offset="1" stop-color="#ff7820"/>
+    </linearGradient>
+    <linearGradient id="boot" x2=".75" y2="1">
+      <stop stop-color="#89bcff"/><stop offset=".6" stop-color="#2478ff"/><stop offset="1" stop-color="#1244d8"/>
+    </linearGradient>
+    <linearGradient id="base" x2=".8" y2="1">
+      <stop stop-color="#87f3ff"/><stop offset=".53" stop-color="#1fc4ee"/><stop offset="1" stop-color="#008cdf"/>
+    </linearGradient>
+    <linearGradient id="edge">
+      <stop stop-color="#fff" stop-opacity=".28"/><stop offset=".48" stop-color="#fff" stop-opacity=".03"/>
+      <stop offset=".5" stop-color="#fff" stop-opacity=".48"/><stop offset=".53" stop-color="#fff" stop-opacity=".06"/>
+      <stop offset="1" stop-color="#141f73" stop-opacity=".26"/>
+    </linearGradient>
+    <pattern id="dot" width="18" height="18" patternUnits="userSpaceOnUse">
+      <circle cx="9" cy="9" r="1.1" fill="#3679bc" opacity=".2"/>
+    </pattern>
+    <path id="face" d="M-134 -7 -15 -61 Q0 -68 15 -61 L134 -7 Q150 0 134 7 L15 61 Q0 68 -15 61 L-134 7 Q-150 0 -134 -7Z"/>
+    <path id="wall" d="M-142 0V18 Q-142 22 -134 26 L-15 80 Q0 87 15 80 L134 26 Q142 22 142 18 V0Z"/>
+    <g id="slab">
+      <use xlink:href="#wall" fill="currentColor"/>
+      <use xlink:href="#wall" fill="url(#edge)"/>
+    </g>
+  </defs>
+  <rect width="1060" height="354" rx="24" fill="url(#sky)"/>
+  <rect x="10" y="10" width="380" height="334" rx="16" fill="url(#dot)"/>
+  <g transform="translate(202 244)">
+    <use xlink:href="#face" y="32" fill="#3767a4" opacity=".11"/>
+    <use xlink:href="#slab" color="#0076c2"/>
+    <use xlink:href="#face" fill="url(#base)" stroke="#82f8ff" stroke-width="2"/>
+  </g>
+  <g transform="translate(202 166)">
+    <use xlink:href="#slab" color="#093ebc"/>
+    <use xlink:href="#face" fill="url(#boot)" stroke="#b9deff" stroke-width="2"/>
+  </g>
+  <g transform="translate(202 88)">
+    <use xlink:href="#slab" color="#ec6517"/>
+    <use xlink:href="#face" fill="url(#case)" stroke="#fff3b7" stroke-width="2"/>
+    <path d="M-29 -11 -57 0 -29 11 M29 -11 57 0 29 11 M16 -18 -16 18" stroke="white" stroke-width="7" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+  </g>
+  <g fill="none" stroke-width="2.5" stroke-linejoin="round">
+    <path d="M356 93 H385 L408 70 H444" stroke="#e87b1a"/>
+    <path d="M356 175 H444" stroke="#1c60d3"/>
+    <path d="M356 257 H385 L408 280 H444" stroke="#009fcb"/>
+  </g>
+  <g stroke="#fff" stroke-width="3">
+    <circle cx="444" cy="70" r="7" fill="#e87b1a"/>
+    <circle cx="444" cy="175" r="7" fill="#1c60d3"/>
+    <circle cx="444" cy="280" r="7" fill="#009fcb"/>
+  </g>
+  <g font-family="Arial, Helvetica, sans-serif">
+    <g fill="#122e54" font-size="33" font-weight="bold">
+      <text x="478" y="66">Cloud-Native Quarkus Application</text>
+      <text x="478" y="171" fill="#164fc1">DDD4J Quarkus</text>
+      <text x="478" y="276">DDD4J</text>
+    </g>
+    <g fill="#3d5772" font-size="23">
+      <text x="479" y="100">REST resources · Services · Transactions</text>
+      <text x="479" y="205">CDI wiring · Persistence · Messaging</text>
+      <text x="479" y="310">Aggregates · Repositories · Commands · Events</text>
+    </g>
+  </g>
+</svg>
