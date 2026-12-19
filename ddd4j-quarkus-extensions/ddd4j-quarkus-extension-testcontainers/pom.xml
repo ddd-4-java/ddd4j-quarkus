@@ -5,10 +5,10 @@
     <modelVersion>4.1.0</modelVersion>
     <parent>
         <groupId>io.ddd4j.quarkus</groupId>
-        <artifactId>ddd4j-quarkus-dependencies</artifactId>
+        <artifactId>ddd4j-quarkus-extensions</artifactId>
         <version>${revision}</version>
     </parent>
-    <artifactId>ddd4j-quarkus-testcontainers-transport</artifactId>
+    <artifactId>ddd4j-quarkus-extension-testcontainers</artifactId>
     <description>Testcontainers 2.0.5 二进制兼容入口，使用平台托管的 HttpClient 5。</description>
     <dependencies>
         <dependency>
