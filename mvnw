@@ -193,7 +193,19 @@ esac
 
 if [ -z "${MVNW_USERNAME-}" ] && command -v curl >/dev/null; then
   verbose "Found curl ... using curl"
-  curl --retry 3 --retry-all-errors --connect-timeout 30 ${__MVNW_QUIET_CURL:+"$__MVNW_QUIET_CURL"} -f -L -o "$TMP_DOWNLOAD_DIR/$distributionUrlName" "$distributionUrl" || die "curl: Failed to fetch $distributionUrl"
+  download_distribution() {
+    curl --retry 3 --retry-all-errors --connect-timeout 30 ${__MVNW_QUIET_CURL:+"$__MVNW_QUIET_CURL"} \
+      --show-error -f -L -o "$TMP_DOWNLOAD_DIR/$distributionUrlName" "$1"
+  }
+  if ! download_distribution "$distributionUrl"; then
+    # Only the pinned public ZIP may use the ASF archive. Never redirect a configured mirror.
+    version=${distributionUrlNameMain#apache-maven-}
+    central="https://repo.maven.apache.org/maven2/org/apache/maven/apache-maven/$version/apache-maven-$version-bin.zip"
+    [ -z "${MVNW_REPOURL-}" ] && [ -n "${distributionSha256Sum-}" ] && [ "$distributionUrl" = "$central" ] ||
+      die "curl: Failed to fetch Maven distribution"
+    archive="https://archive.apache.org/dist/maven/maven-${version%%.*}/$version/binaries/$distributionUrlName"
+    download_distribution "$archive" || die "curl: Failed to fetch Maven distribution from the ASF archive"
+  fi
 elif [ -z "${MVNW_USERNAME-}" ] && command -v wget >/dev/null; then
   verbose "Found wget ... using wget"
   wget --tries=3 --timeout=30 ${__MVNW_QUIET_WGET:+"$__MVNW_QUIET_WGET"} "$distributionUrl" -O "$TMP_DOWNLOAD_DIR/$distributionUrlName" || die "wget: Failed to fetch $distributionUrl"
