@@ -14,13 +14,20 @@ import org.testcontainers.containers.wait.strategy.Wait;
 import org.testcontainers.junit.jupiter.Container;
 import org.testcontainers.junit.jupiter.Testcontainers;
 import org.testcontainers.utility.DockerImageName;
+import redis.clients.jedis.HostAndPort;
+import redis.clients.jedis.RedisClient;
+import redis.clients.jedis.RedisProtocol;
+import redis.clients.jedis.StreamEntryID;
+import redis.clients.jedis.UnifiedJedis;
+import redis.clients.jedis.providers.PooledConnectionProvider;
 
 import java.lang.reflect.Method;
-import java.time.Duration;
+import java.net.URI;
 import java.util.List;
 import java.util.Map;
-import java.util.concurrent.CopyOnWriteArrayList;
-import java.util.function.BooleanSupplier;
+import java.util.Objects;
+import java.util.concurrent.CompletableFuture;
+import java.util.concurrent.TimeUnit;
 import java.util.function.Consumer;
 
 import static org.assertj.core.api.Assertions.assertThat;
@@ -55,6 +62,8 @@ class RedisStreamContainerClientIntegrationTest {
     private static final String TOPIC = "order";
 
     private static final String TAG = "created";
+    private static final String STREAM = TOPIC + ":" + TAG;
+    private static final String GROUP = "ddd4j-it";
 
     @Container
     static final GenericContainer<?> REDIS = new GenericContainer<>(
@@ -67,18 +76,22 @@ class RedisStreamContainerClientIntegrationTest {
     void shouldPublishAndConsumeEventThroughRealRedisStreamContainer() throws Exception {
         String url = "redis://" + REDIS.getHost() + ":" + REDIS.getMappedPort(6379);
 
-        // 手动装配（对齐 boot 客户端级测试的装配契约）：假定属性已绑定，broker 必须与 impl() 大小写一致
-        // （MQClient#init 的守卫是 Objects.equals(properties.getBroker(), impl())，大小写敏感）。
-        RedisStreamMQProperties properties = new RedisStreamMQProperties();
+        OrderCreatedListener listenerBean = new OrderCreatedListener();
+        MQListener listener = listenerDefinition(listenerBean);
+
+        // 客户端仍通过配置工厂分别创建并管理生产、消费连接。探针只观察实际 XACK 的返回值。
+        RedisStreamMQProperties properties = new RedisStreamMQProperties() {
+            @Override
+            public UnifiedJedis newJedis() {
+                return new AckProbe(URI.create(getUrl()), listenerBean);
+            }
+        };
         properties.setEnabled(true);
         properties.setBroker("redisStream");
         properties.setUrl(url);
 
-        OrderCreatedListener listenerBean = new OrderCreatedListener();
-        MQListener listener = listenerDefinition(listenerBean);
-
-        RedisStreamMQClient client = new RedisStreamMQClient(properties);
-        try {
+        try (RedisClient redis = RedisClient.create(url);
+             RedisStreamMQClient client = new RedisStreamMQClient(properties)) {
             client.init(List.of(listener), properties, new JsonMQEventSerialization(), null);
 
             // 装配契约：init 后生产者必须已注册到 BaseContext（key = impl()），否则 publish 只会 warn 后静默丢弃
@@ -87,8 +100,8 @@ class RedisStreamContainerClientIntegrationTest {
             assertThat(publishers).as("init 应把 Redis Stream 生产者注册到 BaseContext").isNotNull();
             assertThat(publishers).containsKey("redisStream");
 
-            // 消费走守护线程轮询，先稳定等待订阅生效再发布，避免 publish 早于 subscribe（对齐骨架 settle 约定）
-            Thread.sleep(3_000L);
+            // initConsumer 同步建组。确认真实订阅已存在，随后才向该 Stream 发送事件。
+            assertThat(redis.xinfoGroups(STREAM)).extracting(group -> group.getName()).contains(GROUP);
 
             OrderCreatedEvent sent = new OrderCreatedEvent();
             sent.setTopic(TOPIC);
@@ -96,14 +109,16 @@ class RedisStreamContainerClientIntegrationTest {
             sent.setOrderId("RS-001");
             sent.publish();
 
-            await(() -> listenerBean.matches("RS-001"), Duration.ofSeconds(30));
-            OrderCreatedEvent received = listenerBean.getReceived();
+            assertThat(listenerBean.acknowledged.get(30, TimeUnit.SECONDS)).as("XACK 应确认订单记录").isEqualTo(1L);
+            assertThat(redis.xpending(STREAM, GROUP).getTotal()).as("消费组不能遗留未确认记录").isZero();
+            OrderCreatedEvent received = listenerBean.received;
             assertThat(received).as("事件应在超时内被监听器收到").isNotNull();
             assertThat(received.getOrderId()).isEqualTo("RS-001");
             assertThat(received.getTopic()).isEqualTo(TOPIC);
             assertThat(received.getTag()).isEqualTo(TAG);
+            assertThat(received.getMsgId()).isEqualTo(sent.getMsgId());
         } finally {
-            client.close();
+            listenerBean.awaitConsumerExit();
         }
     }
 
@@ -113,40 +128,51 @@ class RedisStreamContainerClientIntegrationTest {
         return MQListener.of(bean, method, method.getAnnotation(MQEventListener.class));
     }
 
-    /** 轮询直到条件满足或超时（不引入 awaitility 依赖；失败断言保证可读）。 */
-    private static void await(BooleanSupplier condition, Duration timeout) throws InterruptedException {
-        long deadline = System.nanoTime() + timeout.toNanos();
-        while (System.nanoTime() < deadline) {
-            if (condition.getAsBoolean()) {
-                return;
-            }
-            Thread.sleep(200L);
+    /**
+     * 观察实际 XACK 的返回值。只在监听器处理订单后暂停消费线程，过滤建组占位记录的确认。
+     * 客户端关闭会中断其执行器。确认线程退出后再由 Testcontainers 释放容器。
+     */
+    private static final class AckProbe extends UnifiedJedis {
+        private final OrderCreatedListener listener;
+
+        private AckProbe(URI url, OrderCreatedListener listener) {
+            super(new PooledConnectionProvider(new HostAndPort(url.getHost(), url.getPort())),
+                    RedisProtocol.RESP2);
+            this.listener = listener;
         }
-        assertThat(condition.getAsBoolean()).as("condition not met within " + timeout).isTrue();
+
+        @Override
+        public long xack(String key, String group, StreamEntryID... ids) {
+            long count = super.xack(key, group, ids);
+            if (STREAM.equals(key) && GROUP.equals(group) && Thread.currentThread() == listener.worker) {
+                listener.acknowledged.complete(count);
+                // 完成确认后等待 close 发出中断，防止循环重新进入下一轮阻塞读取。
+                listener.clientClosed.orTimeout(30, TimeUnit.SECONDS).join();
+            }
+            return count;
+        }
     }
 
-    /**
-     * round-trip 监听器（纯 Java 实例，非 CDI Bean——本测试不启动 Quarkus runtime，
-     * 由测试在 init 时以 {@link MQListener#of} 注册）。group 即 Redis Stream 消费组名，
-     * 必须非空（空组名 xgroupCreate 直接失败）。
-     */
+    /** 真实业务回调记录执行线程，仅由该线程为本次订单完成消费确认。 */
     public static class OrderCreatedListener {
 
-        private final List<OrderCreatedEvent> received = new CopyOnWriteArrayList<>();
+        private final CompletableFuture<Long> acknowledged = new CompletableFuture<>();
+        private final CompletableFuture<Void> clientClosed = new CompletableFuture<>();
+        private volatile OrderCreatedEvent received;
+        private volatile Thread worker;
 
-        @MQEventListener(topic = TOPIC, tags = TAG, group = "ddd4j-it")
+        @MQEventListener(topic = TOPIC, tags = TAG, group = GROUP)
         public void onOrderCreated(OrderCreatedEvent event) {
-            received.add(event);
+            received = event;
+            worker = Thread.currentThread();
         }
 
-        /** 是否已收到指定 orderId 的事件（过滤复用 stream 中残留的陈旧消息）。 */
-        public boolean matches(String orderId) {
-            return received.stream().anyMatch(event -> orderId.equals(event.getOrderId()));
-        }
-
-        /** 获取最近一次收到的事件。 */
-        public OrderCreatedEvent getReceived() {
-            return received.isEmpty() ? null : received.get(received.size() - 1);
+        private void awaitConsumerExit() throws InterruptedException {
+            clientClosed.complete(null);
+            if (Objects.nonNull(worker)) {
+                worker.join(TimeUnit.SECONDS.toMillis(10));
+                assertThat(worker.isAlive()).as("Redis Stream 消费线程应在释放容器前退出").isFalse();
+            }
         }
     }
 

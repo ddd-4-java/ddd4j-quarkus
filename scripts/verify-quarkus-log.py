@@ -35,6 +35,10 @@ def main() -> int:
                 failures.append(f"{log}:{line_number}: deprecated Maven settings option")
             if "Unknown module:" in line and "specified to --add-opens" in line:
                 failures.append(f"{log}:{line_number}: unknown module in JVM --add-opens")
+            if "redisStreamMQClient" in line and "Consume MQ" in line and "JedisConnectionException" in line:
+                failures.append(f"{log}:{line_number}: Redis Stream consumer failed")
+            if "SQS ack operation failed" in line:
+                failures.append(f"{log}:{line_number}: SQS acknowledgment failed")
             if "ARJUNA012129:" in line or "java.lang.StackOverflowError" in line:
                 failures.append(f"{log}:{line_number}: transaction callback or stack failure")
             if "Error while instrumenting net/sf/jsqlparser/" in line or (
