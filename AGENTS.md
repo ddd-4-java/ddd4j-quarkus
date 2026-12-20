@@ -2,7 +2,7 @@
 
 ## Quarkus 新项目与业务变更
 
-当前 feature/4.0.x 使用 JDK 21、DDD4J 3.0.x.20260630-SNAPSHOT。先核对 [POM](pom.xml) 和[宿主样例](ddd4j-quarkus-samples/README.md)。可用时读取 `ddd4j-development`。当前主仓 2.0.x 的生成模板采用 JDK 17。这里只复用其业务标准，依赖、包名、Wrapper 和接线以本仓 JDK 21 对应版本为准。
+master 与 feature/4.0.x 使用 JDK 21、DDD4J 3.0.x.20260630-SNAPSHOT。先核对 [POM](pom.xml) 和[宿主样例](ddd4j-quarkus-samples/README.md)。可用时读取 `ddd4j-development`。当前主仓 2.0.x 的生成模板采用 JDK 17。这里只复用其业务标准，依赖、包名、Wrapper 和接线以本仓 JDK 21 对应版本为准。
 
 从 [OrderApplicationService](ddd4j-quarkus-samples/ddd4j-quarkus-sample-app/src/main/java/io/ddd4j/quarkus/sample/app/order/service/OrderApplicationService.java) 追踪支付。[Order](ddd4j-quarkus-samples/ddd4j-quarkus-sample-domain/src/main/java/io/ddd4j/quarkus/sample/domain/order/model/aggregate/Order.java) 校验状态并登记事件。[OrderQuery](ddd4j-quarkus-samples/ddd4j-quarkus-sample-app/src/main/java/io/ddd4j/quarkus/sample/app/order/query/OrderQuery.java) 是现有应用层查询参数对象，不能直接当作已注册的充血 Query。
 

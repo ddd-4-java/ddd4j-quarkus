@@ -11,6 +11,7 @@
 <p align="center">
   <a href="pom.xml"><img src="https://img.shields.io/badge/Java-21-ED8B00" alt="Java 21"></a>
   <a href="ddd4j-quarkus-dependencies/pom.xml"><img src="https://img.shields.io/badge/Quarkus-3.40.2.1-4695EB" alt="Quarkus 3.40.2.1"></a>
+  <a href="https://github.com/ddd-4-java/ddd4j-quarkus/actions/workflows/ci.yml?query=branch%3Amaster"><img src="https://github.com/ddd-4-java/ddd4j-quarkus/actions/workflows/ci.yml/badge.svg?branch=master" alt="CI · master"></a>
   <a href="https://github.com/ddd-4-java/ddd4j-quarkus/actions/workflows/ci.yml?query=branch%3Afeature%2F4.0.x"><img src="https://github.com/ddd-4-java/ddd4j-quarkus/actions/workflows/ci.yml/badge.svg?branch=feature%2F4.0.x" alt="CI · feature/4.0.x"></a>
   <a href="LICENSE"><img src="https://img.shields.io/badge/License-Apache%202.0-2563EB" alt="Apache License 2.0"></a>
 </p>
@@ -34,7 +35,7 @@
   <img src="assets/ddd4j-quarkus-layers.svg" width="100%" alt="The Quarkus application defines use cases and transaction boundaries. DDD4J Quarkus wires adapters through CDI. DDD4J supplies aggregates, repository interfaces, commands and domain events.">
 </p>
 
-**Current branch** · `feature/4.0.x` · Quarkus 3.40.2.1 · JDK 21 · DDD4J 3.0.x · [Other versions](#versions)
+**Branches** · `master` and `feature/4.0.x` · Quarkus 3.40.2.1 · JDK 21 · DDD4J 3.0.x · [Other versions](#versions)
 
 Already using Quarkus? [Add the dependencies](#integration). To see how to retry a payment after a timeout, explore the [checkout example](#samples).
 
@@ -49,7 +50,7 @@ The [layered example](ddd4j-quarkus-samples/ddd4j-quarkus-sample-layered) lets a
 You’ll need JDK 21, Git, Bash, curl 7.71+ and Python 3. The repository includes the Maven Wrapper.
 
 ```bash
-git clone --branch feature/4.0.x https://github.com/ddd-4-java/ddd4j-quarkus.git
+git clone --branch master https://github.com/ddd-4-java/ddd4j-quarkus.git
 cd ddd4j-quarkus
 ```
 
@@ -301,7 +302,9 @@ Branch names track DDD4J Quarkus releases. Both branches use Quarkus 3. See the 
 ## Documentation and community
 
 - **Explore the examples** · [Example guides](ddd4j-quarkus-samples/README.md) · [Authentication migration](docs/MIGRATION-auth-security-to-satoken.md)
-- **Build and maintain** · [Maven 4 and Quarkus](docs/MAVEN4-QUARKUS-SETTINGS-WORKAROUND.md) · [Dependency maintenance](docs/weekly-dependencies.md) · [Security checks](docs/superpowers/specs/2026-12-17-security-gate.md)
+- **Build and maintain** · [Maven 4 and Quarkus](docs/MAVEN4-QUARKUS-SETTINGS-WORKAROUND.md) · [Dependency maintenance](docs/DEPENDENCY-MAINTENANCE.md) · [Security checks](docs/superpowers/specs/2026-12-17-security-gate.md)
+
+On `master`, the [Security gate](.github/workflows/security.yml) runs on a schedule or by manual dispatch. It checks the commit, scan result, and report digest for each maintenance branch. When dispatching manually, set `expected_sha` to the full `master` commit ID to require an identical Git tree on `feature/4.0.x`.
 
 <a id="contributing"></a>
 <a id="p5-a-发布依赖与本地构建"></a>
@@ -313,7 +316,28 @@ Open an [issue](https://github.com/ddd-4-java/ddd4j-quarkus/issues) to report a 
 <details>
 <summary>Run the full build with an empty Maven repository</summary>
 
-These commands require Docker and access to the snapshot repository. Public pull requests use the [upstream build script](scripts/install-public-snapshots.sh) to prepare snapshots.
+Start Docker first. Both `master` and public pull requests use the [upstream build script](scripts/install-public-snapshots.sh) to prepare snapshots.
+
+```bash
+(
+  set -e
+  unset MAVEN_SETTINGS_XML
+  export RUNNER_TEMP="$(mktemp -d)"
+  export DDD4J_QUARKUS_CI_REPO="$RUNNER_TEMP/m2"
+  export MAVEN_ARGS="--settings=$PWD/.github/maven/public-settings.xml"
+  bash scripts/install-public-snapshots.sh
+  ./mvnw-quarkus -B -U -f .github/maven/ddd4j-remote-consumer/pom.xml \
+    -Dmaven.repo.local="$DDD4J_QUARKUS_CI_REPO" \
+    -Dmaven.resolver.transport=wagon dependency:go-offline
+  python3 -B ddd4j-quarkus-dependencies/src/test/python/verify_bom_arbitration.py
+  ./mvnw-quarkus -B -U -Dmaven.repo.local="$DDD4J_QUARKUS_CI_REPO" -Dmaven.settings="$PWD/.github/maven/public-settings.xml" clean verify -DskipTests=false
+  python3 -B scripts/verify-test-reports.py --reject-skipped .
+)
+```
+
+The BOM check verifies both the Quarkus 3 default and the project’s selected Connector/J 26.10.0. The full build requires zero skipped tests. [CI](.github/workflows/ci.yml) also checks build logs, authentication-only packages, and individual messaging adapters. The ONS tests run against a local gRPC endpoint and a RocketMQ container. Verify managed service credentials and permissions in the target environment.
+
+If your Maven settings already provide access to the snapshot repository, you can run the same checks directly.
 
 ```bash
 export DDD4J_QUARKUS_CI_REPO="$(mktemp -d)"
@@ -325,12 +349,10 @@ python3 -B ddd4j-quarkus-dependencies/src/test/python/verify_bom_arbitration.py
 python3 -B scripts/verify-test-reports.py --reject-skipped .
 ```
 
-The BOM check verifies both the Quarkus 3 default and the project’s selected Connector/J 26.10.0. The full build requires zero skipped tests. [CI](.github/workflows/ci.yml) also checks build logs, authentication-only packages, and individual messaging adapters. The ONS tests run against a local gRPC endpoint and a RocketMQ container. Verify managed service credentials and permissions in the target environment.
-
 **Build notes**
 
-- `feature/4.0.x` uses Maven model `4.1.0`. The workspace reader used by Quarkus tests still expects `<modules>`. If you see `Unrecognised tag: subprojects`, check the aggregator POM and use `./mvnw-quarkus`.
-- [Maven setup](.github/actions/configure-maven/action.yml) builds dependencies from pinned commits for public pull requests. Protected builds resolve published snapshots using read-only credentials from `MAVEN_SETTINGS_XML`. Keep credentials out of source control, issues, and build logs.
+- `master` and `feature/4.0.x` use Maven model `4.1.0`. The workspace reader used by Quarkus tests still expects `<modules>`. If you see `Unrecognised tag: subprojects`, check the aggregator POM and use `./mvnw-quarkus`.
+- [Maven setup](.github/actions/configure-maven/action.yml) builds dependencies from pinned commits on master and for public pull requests. Both protected maintenance branches resolve published snapshots using read-only credentials from `MAVEN_SETTINGS_XML`. Keep credentials out of source control, issues, and build logs.
 - The [log check](scripts/verify-quarkus-log.py) detects JaCoCo instrumentation failures and Netty DNS fallback on macOS. The R2DBC example includes native resolvers for both Intel and Apple Silicon.
 
 For historical build records, see [P5-A](docs/superpowers/specs/2026-09-08-quarkus-production-extension-convergence-design.md#9-p5-a-本地完成证据2026-09-09) and [P5-B0](docs/P5-B0-LOCAL-VERIFICATION.md).

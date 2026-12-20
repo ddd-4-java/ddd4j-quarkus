@@ -23,9 +23,9 @@ ddd4j-quarkus 采用 **语义化版本线 + 日期戳** 的命名规则：
 | ddd4j-quarkus 版本线                        | revision                | quarkus-bom | ddd4j 主仓分支 | ddd4j 主仓 revision     | Java |
 |---------------------------------------------|-------------------------|-------------|----------------|-------------------------|------|
 | feature/3.3.x（对应 ddd4j 2.0.x）           | 3.3.x.20260630-SNAPSHOT | 3.40.2.1      | feature/2.0.x  | 2.0.x.20260630-SNAPSHOT | 17   |
-| feature/4.0.x（当前分支，对应 ddd4j 3.0.x） | 4.0.x.20260630-SNAPSHOT | 3.40.2.1      | feature/3.0.x  | 3.0.x.20260630-SNAPSHOT | 21   |
+| master、feature/4.0.x（对应 ddd4j 3.0.x） | 4.0.x.20260630-SNAPSHOT | 3.40.2.1      | feature/3.0.x  | 3.0.x.20260630-SNAPSHOT | 21   |
 
-**注意**：当前分支为 feature/4.0.x（4.0.x 版本线），revision 为 4.0.x.20260630-SNAPSHOT，依赖的 ddd4j 主仓底座为
+**注意**：master 与 feature/4.0.x 同属 4.0.x 版本线，revision 为 4.0.x.20260630-SNAPSHOT，依赖的 ddd4j 主仓底座为
 feature/3.0.x 的 3.0.x.20260630-SNAPSHOT。
 
 ---
@@ -48,7 +48,7 @@ feature/3.0.x 的 3.0.x.20260630-SNAPSHOT。
 | --- | --- | --- |
 | `feature/3.3.x` | DDD4J 2.0.x 维护线 | JDK 17 编译，JDK 17 和 21 验证，`./mvnw` 使用 Maven 3.9.16 |
 | `feature/4.0.x` | DDD4J 3.0.x 维护线 | JDK 21，`./mvnw-quarkus` 使用 Maven 4.0.0-rc-6 |
-| `master` | 默认分支，调度维护线安全扫描和每周依赖维护 | 以目标维护线的提交和工具链为准 |
+| `master` | 默认分支，调度维护线安全扫描和每周依赖维护 | JDK 21，`./mvnw-quarkus`，从固定的公共源码构建快照依赖 |
 
 ## Maven 聚合方式
 
