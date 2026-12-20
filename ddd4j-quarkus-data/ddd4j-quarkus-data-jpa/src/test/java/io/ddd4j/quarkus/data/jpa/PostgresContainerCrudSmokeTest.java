@@ -19,10 +19,9 @@ import static org.assertj.core.api.Assertions.assertThat;
  *
  * <p>使用 Testcontainers 官方 PostgreSQL 模块（org.testcontainers:postgresql）与官方镜像
  * {@code postgres:16-alpine}，通过 JDBC 直连容器完成 建表 → 插入 → 查询 → 更新 → 删除
- * 全链路冒烟；无 Docker 环境时由 {@code @Testcontainers(disabledWithoutDocker = true)}
- * 自动跳过，不会造成假失败。</p>
+ * 全链路冒烟。Docker 不可用时测试失败。</p>
  */
-@Testcontainers(disabledWithoutDocker = true)
+@Testcontainers
 class PostgresContainerCrudSmokeTest {
 
     /** PostgreSQL 容器（JUnit 5 扩展在测试类生命周期内启动/停止）。 */

@@ -10,6 +10,7 @@ import io.ddd4j.quarkus.sample.domain.trade.event.TradeOrderPaymentConfirmed;
 import io.ddd4j.quarkus.sample.domain.trade.repository.TradeSession;
 import io.ddd4j.quarkus.sample.testkit.TradePersistenceAssertions;
 import io.quarkus.runtime.configuration.ConfigUtils;
+import io.restassured.path.json.JsonPath;
 import io.quarkus.test.junit.QuarkusTest;
 import jakarta.enterprise.event.Observes;
 import jakarta.inject.Inject;
@@ -18,6 +19,7 @@ import org.junit.jupiter.api.Test;
 
 import java.sql.Connection;
 import java.sql.SQLException;
+import java.time.Instant;
 import java.util.Map;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.atomic.AtomicInteger;
@@ -28,6 +30,7 @@ import static io.ddd4j.quarkus.sample.testkit.TradeJourney.PAYMENT;
 import static io.restassured.RestAssured.given;
 import static org.hamcrest.Matchers.equalTo;
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertInstanceOf;
 import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
@@ -110,6 +113,11 @@ class PanacheTradeTest {
             String message = manager.createQuery("select o.payload from OutboxRecordEntity o "
                     + "where o.tenantId = :tenant and o.destination = :topic", String.class)
                     .setParameter("tenant", "scope").setParameter("topic", "trade.orders").getSingleResult();
+            JsonPath envelope = JsonPath.from(message);
+            assertEquals("trade.order-placed", envelope.getString("eventType"));
+            assertEquals("A1", envelope.getString("aggregateId"));
+            String occurredAt = assertInstanceOf(String.class, envelope.get("occurredAt"));
+            assertEquals(occurredAt, Instant.parse(occurredAt).toString());
             assertTrue(message.contains("trade.order-placed"));
             assertTrue(message.contains("A1"));
             return null;

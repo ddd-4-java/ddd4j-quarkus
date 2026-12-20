@@ -40,59 +40,33 @@ feature/3.0.x 的 3.0.x.20260630-SNAPSHOT。
 
 - 两条线均遵循平台 Jackson 2.21.8 和 annotations 2.21。4.0.x 底座另用 tools.jackson 3.1.10，与该注解版本兼容。
 
----
+- 运行时和构建测试依赖均要求 `com.mysql:mysql-connector-j:26.10.0`。[BOM 校验](../ddd4j-quarkus-dependencies/src/test/python/verify_bom_arbitration.py)分别对照 Quarkus 3 平台和本仓的有效构建模型。[安全扫描](superpowers/specs/2026-12-17-security-gate.md)对照两份 SBOM 核验最终驱动。
 
 ## 分支管理
 
-### 当前活跃分支
+| 分支 | 用途 | 构建方式 |
+| --- | --- | --- |
+| `feature/3.3.x` | DDD4J 2.0.x 维护线 | JDK 17 编译，JDK 17 和 21 验证，`./mvnw` 使用 Maven 3.9.16 |
+| `feature/4.0.x` | DDD4J 3.0.x 维护线 | JDK 21，`./mvnw-quarkus` 使用 Maven 4.0.0-rc-6 |
+| `master` | 默认分支，调度维护线安全扫描和每周依赖维护 | 以目标维护线的提交和工具链为准 |
 
-| 分支          | 状态                 | 说明                                                  |
-|---------------|----------------------|-------------------------------------------------------|
-| feature/1.0.x | 维护中               | 旧版本线（已冻结）                                    |
-| feature/2.0.x | 维护中               | 旧版本线（已冻结）                                    |
-| feature/3.0.x | 维护中               | 历史主线（4.0.x 版本线前身，已由 feature/4.0.x 接替） |
-| feature/4.0.x | **活跃（当前分支）** | 4.0.x 版本线，Java 21，对齐 ddd4j 3.0.x               |
-| master        | 稳定                 | 发布分支                                              |
+## Maven 聚合方式
 
-### 待创建分支
-
-| 分支          | 目标   | 说明                                                    |
-|---------------|--------|---------------------------------------------------------|
-| feature/3.3.x | 维护中 | 对齐 ddd4j 2.0.x + quarkus-bom 3.40.2.1（Java 17 维护线） |
-
-> feature/4.0.x 已创建并作为当前活跃分支（对齐 ddd4j 3.0.x + quarkus-bom 3.40.2.1）。
-
----
-
-## Maven 4 subprojects 规范
-
-Maven 4 使用 `<subprojects>` 替代 `<modules>`：
+两条维护线都使用 `<modules>`。4.0.x 的[根 POM](../pom.xml)采用 Model 4.1.0，保留 Quarkus 引导解析器可读取的聚合声明。3.3.x 采用 Model 4.0.0。
 
 ```xml
-<!-- Maven 4 正确写法 -->
-<subprojects>
-    <subproject>ddd4j-quarkus-data-event-store-panache</subproject>
-</subprojects>
-
-<!-- Maven 3 旧写法（不再使用） -->
 <modules>
     <module>ddd4j-quarkus-data-event-store-panache</module>
 </modules>
 ```
 
----
+涉及 Maven 模型或 Quarkus 平台的升级，需验证完整工作区中的 `@QuarkusTest`、独立消费和[启动日志](MAVEN4-QUARKUS-SETTINGS-WORKAROUND.md)。
 
 ## GitHub Actions 配置
 
-ddd-4-java 组织已配置 `MAVEN_SETTINGS_XML` secret，用于 GitHub Actions 访问阿里云私有 Maven 仓库。
+[主工作流](../.github/workflows/ci.yml)为每项 Maven 任务创建独立空仓库。公开 PR 通过[源码脚本](../scripts/install-public-snapshots.sh)按固定提交安装上游依赖。受保护维护线推送或手动运行时使用只读 `MAVEN_SETTINGS_XML`，验证独立消费后再执行全仓构建、认证和消息测试。
 
-CI 流程：
-
-1. checkout ddd4j 主仓（feature/3.0.x）
-2. 分层 install ddd4j 主仓模块到本地 Maven 缓存
-3. 运行 ddd4j-quarkus 测试
-
----
+[依赖维护](weekly-dependencies.md)按目标分支策略更新候选版本。[完整安全扫描](superpowers/specs/2026-12-17-security-gate.md)另行核对两条维护线的构件与报告。
 
 ## 参考
 

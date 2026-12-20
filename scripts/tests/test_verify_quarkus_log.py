@@ -79,6 +79,25 @@ class VerifyQuarkusLogTest(unittest.TestCase):
         self.assertNotEqual(0, result.returncode)
         self.assertIn("Netty macOS DNS", result.stderr)
 
+    def test_rejects_empty_log(self):
+        result = self.run_verifier("  \n")
+        self.assertNotEqual(0, result.returncode)
+        self.assertIn("empty build log", result.stderr)
+
+    def test_diagnostics_identify_the_line_without_reprinting_configuration_values(self):
+        for warning in ("Unrecognized configuration key", "config property is deprecated",
+                        "Settings problem encountered"):
+            with self.subTest(warning=warning):
+                result = self.run_verifier(f"Starting\nWARN {warning} SAMPLE_PRIVATE_VALUE\n",
+                                           "--reject-settings-problems")
+                self.assertNotEqual(0, result.returncode)
+                self.assertIn("verify.log:2:", result.stderr)
+                self.assertNotIn("SAMPLE_PRIVATE_VALUE", result.stderr + result.stdout)
+
+    def test_accepts_clean_log(self):
+        result = self.run_verifier("[INFO] BUILD SUCCESS\n", "--reject-settings-problems")
+        self.assertEqual(0, result.returncode, result.stderr)
+
     def test_optionally_rejects_maven_settings_reader_problems(self):
         result = self.run_verifier(
             "WARN Settings problem encountered at apache-maven/conf/settings.xml\n",

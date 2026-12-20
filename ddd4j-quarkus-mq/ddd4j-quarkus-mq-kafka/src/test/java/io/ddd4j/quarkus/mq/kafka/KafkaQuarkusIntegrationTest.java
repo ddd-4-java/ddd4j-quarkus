@@ -7,6 +7,7 @@ import io.ddd4j.mq.event.MQEvent;
 import io.ddd4j.mq.event.MQEventSerialization;
 import io.ddd4j.mq.kafka.KafkaMQProperties;
 import io.ddd4j.mq.listener.MQListener;
+import io.ddd4j.quarkus.mq.testcontainers.JunitJupiterQuarkusTestContainers;
 import io.ddd4j.quarkus.mq.testcontainers.KafkaQuarkusTestResource;
 import io.quarkus.test.common.QuarkusTestResource;
 import io.quarkus.test.common.QuarkusTestResourceLifecycleManager;
@@ -52,6 +53,7 @@ import java.util.concurrent.atomic.AtomicReference;
  */
 @QuarkusTest
 @QuarkusTestResource(KafkaQuarkusIntegrationTest.KafkaTestResource.class)
+@JunitJupiterQuarkusTestContainers
 class KafkaQuarkusIntegrationTest {
 
     @Inject

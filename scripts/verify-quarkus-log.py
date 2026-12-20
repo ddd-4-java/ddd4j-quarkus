@@ -27,6 +27,9 @@ def main() -> int:
             failures.append(f"missing build log: {log}")
             continue
         lines = log.read_text(encoding="utf-8", errors="replace").splitlines()
+        if not any(line.strip() for line in lines):
+            failures.append(f"empty build log: {log}")
+            continue
         for line_number, line in enumerate(lines, 1):
             if "is deprecated" in line and ("The option -gs" in line or "--global-settings" in line):
                 failures.append(f"{log}:{line_number}: deprecated Maven settings option")
@@ -40,37 +43,12 @@ def main() -> int:
                 failures.append(f"{log}:{line_number}: JaCoCo instrumentation failed for JSqlParser")
             if "Unable to load io.netty.resolver.dns.macos.MacOSDnsServerAddressStreamProvider" in line:
                 failures.append(f"{log}:{line_number}: Netty macOS DNS provider failed to load")
-        unrecognized_matches = [
-            f"{line_number}: {line.strip()}"
-            for line_number, line in enumerate(lines, 1)
-            if UNRECOGNIZED_CONFIGURATION in line
-        ]
-        if unrecognized_matches:
-            failures.append(
-                f"{log}: unrecognized Quarkus configuration detected\n  "
-                + "\n  ".join(unrecognized_matches)
-            )
-        deprecated_matches = [
-            f"{line_number}: {line.strip()}"
-            for line_number, line in enumerate(lines, 1)
-            if DEPRECATED_CONFIGURATION in line
-        ]
-        if deprecated_matches:
-            failures.append(
-                f"{log}: deprecated Quarkus configuration detected\n  "
-                + "\n  ".join(deprecated_matches)
-            )
-        if args.reject_settings_problems:
-            settings_matches = [
-                f"{line_number}: {line.strip()}"
-                for line_number, line in enumerate(lines, 1)
-                if SETTINGS_READER_PROBLEM in line
-            ]
-            if settings_matches:
-                failures.append(
-                    f"{log}: Maven settings reader problem detected\n  "
-                    + "\n  ".join(settings_matches)
-                )
+            if UNRECOGNIZED_CONFIGURATION in line:
+                failures.append(f"{log}:{line_number}: unrecognized Quarkus configuration")
+            if DEPRECATED_CONFIGURATION in line:
+                failures.append(f"{log}:{line_number}: deprecated Quarkus configuration")
+            if args.reject_settings_problems and SETTINGS_READER_PROBLEM in line:
+                failures.append(f"{log}:{line_number}: Maven settings reader problem")
 
     if failures:
         print("\n".join(failures), file=sys.stderr)

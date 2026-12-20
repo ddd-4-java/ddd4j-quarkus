@@ -1,7 +1,7 @@
 # Maven 4 / Quarkus settings 兼容说明
 
 `feature/4.0.x` 使用 Maven Model 4.1.0 和 Maven 4 wrapper，同时保留
-`<modules>` 聚合器。Quarkus 3.38.2 的 bootstrap resolver 仍通过 Maven 3
+`<modules>` 聚合器。Quarkus 3.40.2.1 的 bootstrap resolver 仍通过 Maven 3
 settings reader 读取 Maven 4 安装目录下的全局 `conf/settings.xml`，无法识别
 Maven 4 新增的顶层 `<repositories>`，因而会为每次 Quarkus 测试启动输出
 `Settings problem encountered`。
@@ -13,10 +13,9 @@ Unix/macOS 使用 `./mvnw-quarkus`，Windows 使用 `mvnw-quarkus.cmd`。
 测试进程。绝对路径是必要的：Quarkus
 测试可能从嵌套模块目录启动，相对路径会回退到 Maven 4 内置 settings。
 该文件不包含仓库、镜像、服务器或凭据，也不会替代用户级
-`~/.m2/settings.xml`。GitHub Actions 仍由
-`MAVEN_SETTINGS_XML` 写入用户 settings，并从其中取得阿里云私有仓库配置。
+`~/.m2/settings.xml`。[GitHub Actions](../.github/actions/configure-maven/action.yml) 为受保护维护线的构建写入只读 `MAVEN_SETTINGS_XML`，公开 PR 使用仓库内的[公开配置](../.github/maven/public-settings.xml)。
 
-这是 Quarkus 3.38.2 Maven 4 前瞻适配的临时兼容层，不代表上游已完整支持
+这是 Quarkus 3.40.2.1 Maven 4 前瞻适配的临时兼容层，不代表上游已完整支持
 Maven 4 settings 模型。上游 resolver 能直接解析 Maven 4 global settings 后，
 应删除 CI/wrapper 命令中的 `--install-settings` 参数和本兼容文件，并重新执行空缓存消费、
 完整测试和 CI 门禁。
@@ -31,10 +30,16 @@ MQ 测试通过 Surefire 的 classpath 加载 Testcontainers 和 Pulsar，
 
 ## 标准命令
 
-Unix/macOS 本地验证：
+Unix/macOS 本地验证。请先配置只读快照仓库并启动 Docker。
 
 ```bash
-./mvnw-quarkus -B clean verify -DskipTests=false
+(
+  set -eo pipefail
+  repo="$(mktemp -d)"
+  ./mvnw-quarkus -B -U -Dmaven.repo.local="$repo" clean verify -DskipTests=false 2>&1 | tee "$repo/quarkus-verify.log"
+  python3 -B scripts/verify-quarkus-log.py --reject-settings-problems "$repo/quarkus-verify.log"
+  python3 -B scripts/verify-test-reports.py --reject-skipped .
+)
 ```
 
 Windows 本地验证：
@@ -43,11 +48,4 @@ Windows 本地验证：
 mvnw-quarkus.cmd -B clean verify -DskipTests=false
 ```
 
-阿里云 SNAPSHOT 发布（发布前必须完成门禁并取得发布授权）：
-
-```bash
-./mvnw-quarkus -B clean deploy -Dmaven.test.skip=true
-```
-
-发布仍从用户级 `~/.m2/settings.xml` 读取
-`MAVEN_SETTINGS_XML` 安装的私库地址与凭据。
+完整的[贡献与验收流程](../CONTRIBUTING.md)还包括 BOM 校验、具名测试和应用运行检查。发布须单独授权并满足现有门禁，CI 的只读凭据仅用于下载。

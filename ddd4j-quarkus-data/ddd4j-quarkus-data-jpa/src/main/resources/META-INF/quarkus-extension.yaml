@@ -6,7 +6,7 @@ metadata:
     - "jpa"
     - "hibernate-orm"
     - "repository"
-  guide: "https://github.com/partme-ai/ddd4j-boot/tree/main/ddd4j-quarkus-data-jpa"
+  guide: "https://github.com/ddd-4-java/ddd4j-quarkus/blob/feature/4.0.x/README.md"
   categories:
     - "data"
   status: "stable"

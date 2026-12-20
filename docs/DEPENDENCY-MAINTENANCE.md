@@ -1,6 +1,18 @@
-> 2026-10-14 更新：以下内容保留为旧实现记录。当前执行契约、脚本和配置以 `docs/weekly-dependencies.md`、`.github/workflows/weekly-dependencies.yml`、`.github/dependency-policy.json` 与 `scripts/dependencies/check_dependencies.py` 为准；每个分支均保留 CI，读取目标分支策略。下文已退役的 Renovate/旧脚本路径不再作为运行指引。
-
 # 每周依赖维护
+
+当前执行规则见[每周全分支依赖维护统一契约](weekly-dependencies.md)。[工作流](../.github/workflows/weekly-dependencies.yml)在受保护的 `master` 调度，[检查脚本](../scripts/dependencies/check_dependencies.py)读取目标分支的[版本策略](../.github/dependency-policy.json)。先核对原依赖，再验证候选的构建、测试和扫描报告。提交升级 PR 前还会复核维护线及提交 SHA。
+
+本地验证控制器和工作流：
+
+```bash
+python3 -B -m unittest discover -s scripts/dependencies/tests -v
+actionlint .github/workflows/weekly-dependencies.yml
+```
+
+<details>
+<summary>历史记录 · 2026-10-14 前的 Renovate 实现（已退役）</summary>
+
+下文保留旧流程以便查阅历史记录。涉及的工作流名称、脚本、配置及凭据均已退役，不应执行。
 
 `.github/workflows/dependency-maintenance.yml` 每周一北京时间 **10:17** 运行，也可在
 Actions → Weekly dependency maintenance → Run workflow 手动执行。GitHub 的定时任务可能延迟。
@@ -113,3 +125,5 @@ docker run --rm -v "$PWD:/config:ro" ghcr.io/renovatebot/renovate:latest \
 
 本地测试与 schema/workflow 检查不证明真实 API、私仓解析、跨分支更新 PR 或 PR 构建已通过。
 正式启用验收以默认分支上首次 Actions 运行结果为准。
+
+</details>

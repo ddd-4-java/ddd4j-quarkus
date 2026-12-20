@@ -28,7 +28,8 @@ class Ddd4jQuarkusWebConsumerTest {
                 .when().get("/ddd4j/contract")
                 .then()
                 .statusCode(200)
-                .body("tenantId", nullValue());
+                .body("tenantId", nullValue())
+                .body("authorization", nullValue());
     }
 
     @Test
@@ -41,6 +42,9 @@ class Ddd4jQuarkusWebConsumerTest {
                 .then()
                 .statusCode(200)
                 .body("tenantId", equalTo("tenant-lifecycle"))
+                .body("requestId", equalTo("request-lifecycle"))
+                .body("authorization", equalTo("Bearer lifecycle-token"))
+                .header("X-Request-Id", equalTo("request-lifecycle"))
                 .extract().response();
 
         assertThat(response.header("X-Ddd4j-Test-Post-Response-Thread"),
