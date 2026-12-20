@@ -18,6 +18,13 @@
             <artifactId>ddd4j-data-panache</artifactId>
             <version>${ddd4j.version}</version>
         </dependency>
+        <!-- DDD4J 2.0.x 的 Panache 依赖排除了此模块。Hibernate 生成代理时仍需解析
+             JpaEncryptFieldListener 引用的 CryptoStrategy。仅在使用该适配器时引入。 -->
+        <dependency>
+            <groupId>io.ddd4j</groupId>
+            <artifactId>ddd4j-data-crypto</artifactId>
+            <version>${ddd4j.version}</version>
+        </dependency>
         <dependency>
             <groupId>io.ddd4j.quarkus</groupId>
             <artifactId>ddd4j-quarkus-sample-infrastructure-common</artifactId>
