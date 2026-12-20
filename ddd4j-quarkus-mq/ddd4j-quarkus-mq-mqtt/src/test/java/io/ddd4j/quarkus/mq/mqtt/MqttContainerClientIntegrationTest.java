@@ -9,6 +9,9 @@ import io.ddd4j.mq.mqtt.MqttMQClient;
 import io.ddd4j.mq.mqtt.MqttMQProperties;
 import io.ddd4j.mq.serialization.JsonMQEventSerialization;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.io.TempDir;
+import org.junit.jupiter.api.parallel.ResourceLock;
+import org.junit.jupiter.api.parallel.Resources;
 import org.testcontainers.containers.GenericContainer;
 import org.testcontainers.containers.wait.strategy.Wait;
 import org.testcontainers.junit.jupiter.Container;
@@ -16,6 +19,7 @@ import org.testcontainers.junit.jupiter.Testcontainers;
 import org.testcontainers.utility.DockerImageName;
 
 import java.lang.reflect.Method;
+import java.nio.file.Path;
 import java.time.Duration;
 import java.util.List;
 import java.util.Map;
@@ -32,7 +36,7 @@ import static org.assertj.core.api.Assertions.assertThat;
  * broker 路由（topic {@code order/created}，订阅 {@code order/created/#}，tag 走应用层
  * {@code TagMatcher} 过滤）→ {@code @MQEventListener} 监听器 → JSON 反序列化全链路，并断言
  * {@code init} 把生产者注册到 {@link BaseContext}（key = {@link MQClient#impl()}）的装配契约。
- * 无 Docker 环境时自动跳过（{@code @Testcontainers(disabledWithoutDocker = true)}），不伪报通过。
+ * Docker 不可用时测试失败。
  *
  * <p>与 {@link MqttQuarkusIntegrationTest}（{@code @QuarkusTest} + Arc 装配）互补：
  * 本测试不启动 Quarkus runtime，直接构造 {@link MqttMQProperties} / {@link MqttMQClient}
@@ -45,7 +49,7 @@ import static org.assertj.core.api.Assertions.assertThat;
  * @author <a href="https://github.com/partme-ai">PartMe.AI</a>
  * @since 3.3.x
  */
-@Testcontainers(disabledWithoutDocker = true)
+@Testcontainers
 class MqttContainerClientIntegrationTest {
 
     /** round-trip 断言用 topic/tag（按 mqtt 拼接符 {@code /} 组成 topic {@code order/created}）。 */
@@ -59,8 +63,22 @@ class MqttContainerClientIntegrationTest {
             .withExposedPorts(1883)
             .waitingFor(Wait.forListeningPort());
 
+    @TempDir
+    Path persistenceDirectory;
+
     @Test
+    @ResourceLock(Resources.SYSTEM_PROPERTIES)
     void shouldPublishAndConsumeEventThroughRealMqttContainer() throws Exception {
+        // Paho 在 user.dir 下持久化未确认的消息，隔离客户端实例并在初始化失败时恢复原路径。
+        String previousDirectory = System.setProperty("user.dir", persistenceDirectory.toString());
+        try {
+            verifyRoundTrip();
+        } finally {
+            System.setProperty("user.dir", previousDirectory);
+        }
+    }
+
+    private void verifyRoundTrip() throws Exception {
         // 手动装配（对齐 boot 客户端级测试的装配契约）：broker 必须与 impl() 大小写一致
         // （MQClient#init 的守卫是 Objects.equals(properties.getBroker(), impl())，大小写敏感，
         // 不匹配时 init 直接 return，publish 只会 warn 后静默丢弃）。

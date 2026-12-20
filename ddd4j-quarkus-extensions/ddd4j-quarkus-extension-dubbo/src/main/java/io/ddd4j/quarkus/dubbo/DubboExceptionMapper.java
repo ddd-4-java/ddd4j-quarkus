@@ -2,12 +2,14 @@ package io.ddd4j.quarkus.dubbo;
 
 import io.ddd4j.core.api.ApiCode;
 import io.ddd4j.core.api.R;
+import jakarta.ws.rs.core.MediaType;
 import jakarta.ws.rs.core.Response;
 import jakarta.ws.rs.ext.ExceptionMapper;
 import jakarta.ws.rs.ext.Provider;
 import org.apache.dubbo.rpc.RpcException;
-import org.slf4j.Logger;
-import org.slf4j.LoggerFactory;
+import lombok.extern.slf4j.Slf4j;
+
+import java.util.Objects;
 
 /**
  * Dubbo RPC 异常处理器（JAX-RS 版，对应 boot 的 {@code DubboExceptionHandler}）。
@@ -30,13 +32,14 @@ import org.slf4j.LoggerFactory;
  * @since 3.3.x
  */
 @Provider
+@Slf4j
 public class DubboExceptionMapper implements ExceptionMapper<RpcException> {
 
-    /** 供容器实例化 DubboExceptionMapper。 */
+    /**
+     * 无参构造函数。
+     */
     public DubboExceptionMapper() {
     }
-
-    private static final Logger log = LoggerFactory.getLogger(DubboExceptionMapper.class);
 
     @Override
     public Response toResponse(RpcException ex) {
@@ -44,7 +47,7 @@ public class DubboExceptionMapper implements ExceptionMapper<RpcException> {
 
         ApiCode apiCode = mapRpcExceptionToApiCode(ex);
         R<String> body = apiCode.toResponse(getRpcMessage(ex));
-        return Response.status(apiCode.getCode()).entity(body).build();
+        return Response.status(apiCode.getCode()).type(MediaType.APPLICATION_JSON_TYPE).entity(body).build();
     }
 
     /**
@@ -90,12 +93,9 @@ public class DubboExceptionMapper implements ExceptionMapper<RpcException> {
      */
     private String getRpcMessage(RpcException ex) {
         String message = ex.getMessage();
-        if (message != null) {
-            int newline = message.indexOf('\n');
-            if (newline > 0) {
-                message = message.substring(0, newline);
-            }
+        if (Objects.isNull(message)) {
+            return "Dubbo: RPC 调用异常";
         }
-        return message != null ? "Dubbo: " + message : "Dubbo: RPC 调用异常";
+        return "Dubbo: " + message.split("\\R", 2)[0];
     }
 }

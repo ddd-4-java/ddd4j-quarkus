@@ -46,6 +46,11 @@ jobs:
         with:
           fail_level: error
           filter_mode: nofilter
+      - name: Test build gates and check Java sources
+        run: |
+          python3 -B -m unittest discover -s scripts -p 'test_*.py'
+          python3 -B -m unittest discover -s scripts/tests -p 'test_*.py'
+          python3 -B scripts/check_no_records.py
 
   unit-and-contract:
     name: Java ${{ matrix.java }} verify
@@ -80,27 +85,82 @@ jobs:
         run: |
           python3 -m unittest discover -s ddd4j-quarkus-dependencies/src/test/python -p 'test_*.py'
           python3 ddd4j-quarkus-dependencies/src/test/python/verify_bom_arbitration.py
+      - name: Verify DDD4J project guidance and test sources
+        run: python3 scripts/verify-project-standards.py
       - name: Verify (unit + contract)
         run: |
           set -o pipefail
-          ./mvnw -B -U -Dmaven.repo.local="$DDD4J_QUARKUS_CI_REPO" clean verify -DskipTests=false | tee quarkus-verify.log
+          ./mvnw -B -U -Dmaven.repo.local="$DDD4J_QUARKUS_CI_REPO" clean verify -DskipTests=false 2>&1 | tee quarkus-verify.log
       - name: Reject ignored Quarkus configuration
-        run: python3 scripts/verify-quarkus-log.py quarkus-verify.log
-      - name: Require executed unit and contract tests
+        run: python3 scripts/verify-quarkus-log.py --reject-settings-problems quarkus-verify.log
+      - name: Require full execution of unit and contract tests
         run: >-
           python3 scripts/verify-test-reports.py --reject-skipped
-          --require-test io.ddd4j.quarkus.mq.mqttmica.MicaMqttQuarkusIntegrationTest#shouldPublishAndConsumeOrderCreatedEventEndToEnd
-          --require-test io.ddd4j.quarkus.mq.mqttmica.MicaMqttContainerClientIntegrationTest#shouldPublishAndConsumeEventThroughRealMicaMqttContainer
-          --require-test io.ddd4j.quarkus.mq.ons.OnsQuarkusIntegrationTest#shouldInjectMQClient
-          --require-test io.ddd4j.quarkus.mq.ons.OnsQuarkusIntegrationTest#shouldPublishAndConsumeOrderCreatedEventEndToEnd
           --require-test io.ddd4j.quarkus.auth.jwt.JwtSubjectProviderQuarkusTest#requestScopedJwtSubjectInjectedWithPrincipalFromTokenAndHeaders
           --require-test io.ddd4j.quarkus.auth.jwt.JwtSubjectProviderQuarkusTest#rejectsUntrustedHeadersAndInvalidTokens
           --require-test io.ddd4j.quarkus.auth.jwt.JwtSubjectTest#rejectsInvalidTokens
           --require-test io.ddd4j.quarkus.sample.jwt.JwtJourneyTest#verifiesIdentityAndRevocation
           --require-test io.ddd4j.quarkus.sample.jwt.JwtJourneyTest#tradesWithRoleOwnerAndTenantChecks
+          --require-test io.ddd4j.quarkus.mq.mqttmica.MicaMqttQuarkusIntegrationTest#shouldPublishAndConsumeOrderCreatedEventEndToEnd
+          --require-test io.ddd4j.quarkus.mq.mqttmica.MicaMqttContainerClientIntegrationTest#shouldPublishAndConsumeEventThroughRealMicaMqttContainer
+          --require-test io.ddd4j.quarkus.mq.ons.OnsQuarkusIntegrationTest#shouldInjectMQClient
+          --require-test io.ddd4j.quarkus.mq.ons.OnsQuarkusIntegrationTest#shouldPublishAndConsumeOrderCreatedEventEndToEnd
+          --require-test io.ddd4j.quarkus.sample.NettyMacDnsTest#bothMacArchitecturesAreAvailableAndMacUsesNativeDns
+          --require-test io.ddd4j.quarkus.auth.satoken.SaTokenHttpRedisTest#rejectsMissingAndMalformedCredentials
+          --require-test io.ddd4j.quarkus.auth.satoken.SaTokenHttpRedisTest#logsInAuthorizesRenewsAndRevokesUsingRedis
+          --require-test io.ddd4j.quarkus.auth.satoken.SaTokenHttpRedisTest#rejectsForgedScopeHeadersAndRevokedTokens
+          --require-test io.ddd4j.quarkus.auth.satoken.SaTokenHttpRedisTest#auditContainsOnlyTrustedIdentityAndRequestOutcome
+          --require-test io.ddd4j.quarkus.auth.satoken.SaTokenHttpRedisTest#verifiedDataScopeKeepsSharedAccountSessionsIsolated
+          --require-test io.ddd4j.quarkus.sample.auth.satoken.AuthJourneyTest#loginShouldRestoreOnlyItsOwnSessionAndLogoutShouldRevokeToken
+          --require-test io.ddd4j.quarkus.sample.auth.satoken.AuthJourneyTest#interleavedSessionsAndExceptionalRequestShouldRemainIsolated
+          --require-test io.ddd4j.quarkus.sample.auth.shiro.AuthJourneyTest#loginShouldRestoreOnlyItsOwnSessionAndLogoutShouldRevokeToken
+          --require-test io.ddd4j.quarkus.sample.auth.shiro.AuthJourneyTest#interleavedSessionsAndExceptionalRequestShouldRemainIsolated
+          --require-test io.ddd4j.quarkus.data.jpa.PostgresContainerCrudSmokeTest#shouldCreateTableAndCrudRoundTrip
+          --require-test io.ddd4j.quarkus.data.jpa.PostgresHibernateContainerIntegrationTest#shouldPersistReloadAndCountEntityAfterCommit
+          --require-test io.ddd4j.quarkus.data.jpa.PostgresHibernateContainerIntegrationTest#shouldDiscardEntityRolledBackInTransaction
+          --require-test io.ddd4j.quarkus.data.jpa.PostgresHibernateContainerIntegrationTest#shouldUpdateAndDeleteEntityRoundTrip
+          --require-test io.ddd4j.quarkus.data.jpa.PostgresHibernateContainerIntegrationTest#shouldKeepSessionFactoryOpenForReuseAndCloseCleanly
+          --require-test io.ddd4j.quarkus.data.jpa.PostgresJdbcContainerSmokeTest#jdbcRoundTripAgainstContainer
+          --require-test io.ddd4j.quarkus.mq.activemq.ActiveMqContainerClientIntegrationTest#shouldPublishAndConsumeEventThroughRealArtemisContainer
+          --require-test io.ddd4j.quarkus.mq.kafka.KafkaContainerClientIntegrationTest#shouldPublishAndConsumeEventThroughRealKafkaContainer
+          --require-test io.ddd4j.quarkus.mq.mqtt.MqttContainerClientIntegrationTest#shouldPublishAndConsumeEventThroughRealMqttContainer
+          --require-test io.ddd4j.quarkus.mq.nats.NatsContainerClientIntegrationTest#shouldPublishAndConsumeEventThroughRealNatsContainer
+          --require-test io.ddd4j.quarkus.mq.ons.OnsOfflineFakeCredentialsIntegrationTest#shouldCompleteProducerWarmUpOfflineWithFakeCredentials
+          --require-test io.ddd4j.quarkus.mq.ons.OnsOfflineFakeCredentialsIntegrationTest#shouldSkipInitializationWhenBrokerPropertyMismatch
+          --require-test io.ddd4j.quarkus.mq.ons.OnsOfflineFakeCredentialsIntegrationTest#shouldFailFastWhenFakeCredentialsMissing
+          --require-test io.ddd4j.quarkus.mq.pulsar.PulsarContainerClientIntegrationTest#shouldPublishAndConsumeEventThroughRealPulsarContainer
+          --require-test io.ddd4j.quarkus.mq.rabbit.RabbitMqContainerClientIntegrationTest#shouldPublishAndConsumeEventThroughRealRabbitContainer
+          --require-test io.ddd4j.quarkus.mq.redisstream.RedisStreamContainerClientIntegrationTest#shouldPublishAndConsumeEventThroughRealRedisStreamContainer
+          --require-test io.ddd4j.quarkus.mq.rocket.RocketMqContainerClientIntegrationTest#shouldPublishAndConsumeEventThroughRealRocketMQContainer
+          --require-test io.ddd4j.quarkus.mq.sqs.SqsContainerClientIntegrationTest#shouldPublishAndConsumeEventThroughLocalStackSqsContainer
+          --require-test io.ddd4j.quarkus.mq.tdmq.TdmqOfflineFakeCredentialsIntegrationTest#shouldPublishAndConsumeRoundTripWithFakeCredentialsOverInMemoryFallback
+          --require-test io.ddd4j.quarkus.mq.tdmq.TdmqOfflineFakeCredentialsIntegrationTest#shouldSkipInitializationWhenBrokerPropertyMismatch
+          --require-test io.ddd4j.quarkus.mq.tdmq.TdmqOfflineFakeCredentialsIntegrationTest#shouldFailFastWhenConsumerAutoStartDisabled
+          --require-test io.ddd4j.quarkus.mq.testcontainers.MqttPersistenceLifecycleTest#shouldKeepOnePersistenceDirectoryAcrossRepeatedStartsAndRestoreIt
+          --require-test io.ddd4j.quarkus.mq.testcontainers.MqttPersistenceLifecycleTest#shouldRestoreDirectoryAndCleanFailedStartBeforeRetry
+          --require-test io.ddd4j.quarkus.mq.testcontainers.MqttPersistenceLifecycleTest#shouldRestoreDirectoryWhenPropertiesFail
+          --require-test io.ddd4j.quarkus.mq.testcontainers.MqttPersistenceLifecycleTest#shouldRetryFailedCleanupBeforeInstallingTheNextDirectoryOverride
+          --require-test io.ddd4j.quarkus.mq.testcontainers.MqttPersistenceLifecycleTest#shouldRestoreDirectoryIfPersistenceDirectoryCannotBeCreated
+          --require-test io.ddd4j.quarkus.mq.testcontainers.SqsQuarkusTestResourceContractTest#shouldExposeReachableLocalStackSqsEndpointContract
+          --require-test io.ddd4j.quarkus.mq.testcontainers.SqsQuarkusTestResourceContractTest#shouldRestartCleanlyAfterStopWithUnstartedStopBeingIdempotent
+          --require-test io.ddd4j.quarkus.auth.license.LicenseEnabledEndToEndQuarkusTest#licenseVerifyBeanInstallsAndVerifiesTheProfileLicense
+          --require-test io.ddd4j.quarkus.auth.license.LicenseEnabledEndToEndQuarkusTest#fixtureUsesUniquePrivateTemporaryDirectory
+          --require-test io.ddd4j.quarkus.auth.license.LicenseEnabledEndToEndQuarkusTest#failedFixturePreparationDeletesTemporaryKeyMaterial
+          --require-test io.ddd4j.quarkus.auth.license.LicenseEnabledEndToEndQuarkusTest#falseSigningResultDeletesPartialKeyMaterialAndClearsBridgeProperty
+          --require-test io.ddd4j.quarkus.auth.license.LicenseEnabledEndToEndQuarkusTest#fixtureCleanupRemovesNestedFilesAndClearsItsBridgeProperty
+          --require-test io.ddd4j.quarkus.mq.testcontainers.AbstractTestContainerFixtureTest#shouldRetainDedicatedPulsarReadinessForTdmq
+          --require-test io.ddd4j.quarkus.mq.testcontainers.AbstractTestContainerFixtureTest#shouldCopyReadOnlyBrokerConfigForRocketMqContainerUser
+          --require-test io.ddd4j.quarkus.web.Ddd4jQuarkusWebConsumerTest#shouldPropagateTenantGenerateRequestIdAndNotLeakTenantIntoNextRequest
+          --require-test io.ddd4j.quarkus.web.Ddd4jQuarkusWebConsumerTest#shouldClearRequestContextOnTheResourceServiceThreadAfterResponse
           .
       - name: Exercise both JWT modes and inspect all packaged samples
         run: python3 -B scripts/verify-jwt-runner.py
+      - name: Require DDD4J domain and application scenarios
+        run: python3 scripts/verify-project-standards.py --reports
+      - name: Check both order stores and three packaged MQ consumers
+        run: python3 -B ddd4j-quarkus-samples/scripts/verify-order-runners.py
+      - name: Start eight packaged trade applications and verify MySQL restarts
+        run: python3 -B ddd4j-quarkus-samples/scripts/verify-trade-runners.py
 
   auth-production:
     name: Auth runner production smoke (Java ${{ matrix.java }})
@@ -134,9 +194,11 @@ jobs:
       - name: Package runnable auth samples
         run: |
           set -o pipefail
-          ./mvnw -B -U -Dmaven.repo.local="$DDD4J_QUARKUS_CI_REPO" package -DskipTests=false \
-            -pl ddd4j-quarkus-samples/ddd4j-quarkus-sample-auth-satoken,ddd4j-quarkus-samples/ddd4j-quarkus-sample-auth-shiro -am \
-            | tee auth-package.log
+          ./mvnw -B -U -Dmaven.repo.local="$DDD4J_QUARKUS_CI_REPO" -Pauth-lite -Dddd4j.auth.lite=true clean verify -DskipTests=false \
+            -pl ddd4j-quarkus-samples/ddd4j-quarkus-sample-satoken,ddd4j-quarkus-samples/ddd4j-quarkus-sample-shiro -am \
+            2>&1 | tee auth-package.log
+      - name: Reject ignored lightweight configuration
+        run: python3 scripts/verify-quarkus-log.py --reject-settings-problems auth-package.log
       - name: Verify auth runner jars
         run: ./scripts/verify-auth-runners.sh auth-package.log
       - name: Require executed auth journey tests
@@ -144,8 +206,20 @@ jobs:
           python3 scripts/verify-test-reports.py --reject-skipped
           --require-class io.ddd4j.quarkus.sample.auth.satoken.AuthJourneyTest
           --require-class io.ddd4j.quarkus.sample.auth.shiro.AuthJourneyTest
-          ddd4j-quarkus-samples/ddd4j-quarkus-sample-auth-satoken
-          ddd4j-quarkus-samples/ddd4j-quarkus-sample-auth-shiro
+          --require-test io.ddd4j.quarkus.auth.satoken.SaTokenHttpRedisTest#rejectsMissingAndMalformedCredentials
+          --require-test io.ddd4j.quarkus.auth.satoken.SaTokenHttpRedisTest#logsInAuthorizesRenewsAndRevokesUsingRedis
+          --require-test io.ddd4j.quarkus.auth.satoken.SaTokenHttpRedisTest#rejectsForgedScopeHeadersAndRevokedTokens
+          --require-test io.ddd4j.quarkus.auth.satoken.SaTokenHttpRedisTest#auditContainsOnlyTrustedIdentityAndRequestOutcome
+          --require-test io.ddd4j.quarkus.auth.satoken.SaTokenHttpRedisTest#verifiedDataScopeKeepsSharedAccountSessionsIsolated
+          --require-test io.ddd4j.quarkus.sample.auth.satoken.AuthJourneyTest#loginShouldRestoreOnlyItsOwnSessionAndLogoutShouldRevokeToken
+          --require-test io.ddd4j.quarkus.sample.auth.satoken.AuthJourneyTest#interleavedSessionsAndExceptionalRequestShouldRemainIsolated
+          --require-test io.ddd4j.quarkus.sample.auth.shiro.AuthJourneyTest#loginShouldRestoreOnlyItsOwnSessionAndLogoutShouldRevokeToken
+          --require-test io.ddd4j.quarkus.sample.auth.shiro.AuthJourneyTest#interleavedSessionsAndExceptionalRequestShouldRemainIsolated
+          --require-test io.ddd4j.quarkus.sample.auth.shiro.DemoAccountTest#unknownAccountCannotObtainSession
+          --require-test io.ddd4j.quarkus.sample.auth.shiro.DemoAccountTest#realmCredentialsStayOnTheServer
+          ddd4j-quarkus-auth/ddd4j-quarkus-auth-satoken/target/surefire-reports
+          ddd4j-quarkus-samples/ddd4j-quarkus-sample-satoken/target/auth-lite/surefire-reports
+          ddd4j-quarkus-samples/ddd4j-quarkus-sample-shiro/target/auth-lite/surefire-reports
 
   broker-integration:
     name: Broker ${{ matrix.coverage }} (${{ matrix.broker }})
@@ -222,7 +296,11 @@ jobs:
       - name: Require Docker for broker integration
         run: docker info
       - name: Run broker integration tests (${{ matrix.broker }})
-        run: ./mvnw -B -U -Dmaven.repo.local="$DDD4J_QUARKUS_CI_REPO" clean verify -DskipTests=false -Pintegration -pl ddd4j-quarkus-mq/ddd4j-quarkus-mq-${{ matrix.broker }} -am
+        run: |
+          set -o pipefail
+          ./mvnw -B -U -Dmaven.repo.local="$DDD4J_QUARKUS_CI_REPO" clean verify -DskipTests=false -Pintegration -pl ddd4j-quarkus-mq/ddd4j-quarkus-mq-${{ matrix.broker }} -am 2>&1 | tee broker-verify.log
+      - name: Check broker Maven, JVM and Quarkus startup logs
+        run: python3 scripts/verify-quarkus-log.py --reject-settings-problems broker-verify.log
       - name: Require executed broker integration class (${{ matrix.broker }})
         run: >-
           python3 scripts/verify-test-reports.py --reject-skipped

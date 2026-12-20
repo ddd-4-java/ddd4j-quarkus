@@ -65,13 +65,29 @@ request() {
 
 smoke() {
   local auth=$1 header=$2 budget=$3
-  local module="$repo_root/ddd4j-quarkus-samples/ddd4j-quarkus-sample-auth-$auth"
+  local module="$repo_root/ddd4j-quarkus-samples/ddd4j-quarkus-sample-$auth"
   local jar log status pid ready=false alice bob size
-  jar=$(find "$module/target" -maxdepth 1 -name '*-runner.jar' -print -quit)
-  [[ -n "$jar" ]] || {
-    echo "missing runner jar for $auth" >&2
+  local runners=("$module"/target/auth-lite/*-runner.jar)
+  [[ ${#runners[@]} -eq 1 && -f "${runners[0]}" ]] || {
+    echo "expected one auth-lite runner jar for $auth" >&2
     exit 1
   }
+  jar="${runners[0]}"
+  python3 - "$jar" <<'PYTHON'
+import sys
+import zipfile
+
+with zipfile.ZipFile(sys.argv[1]) as archive:
+    entries = archive.namelist()
+    if not any(path.endswith("/DemoAuthenticationResource.class") for path in entries):
+        raise SystemExit("missing lightweight login resource")
+    forbidden = ("org/h2/", "org/hibernate/orm/", "org/hibernate/Session.class",
+                 "io/ddd4j/quarkus/sample/infrastructure/", "io/ddd4j/quarkus/sample/testkit/")
+    for path in entries:
+        if path.startswith(forbidden) or path.endswith(("/AuthorizedTradeResource.class",
+                                                       "/AuthIsolationProbeResource.class")):
+            raise SystemExit(f"unexpected lightweight runner entry {path}")
+PYTHON
   size=$(wc -c <"$jar" | tr -d ' ')
   ((size <= budget)) || {
     echo "$auth runner size $size exceeds budget $budget" >&2
@@ -101,6 +117,7 @@ smoke() {
     tail -100 "$log" >&2
     return 1
   }
+  [[ $(curl -sS -o /dev/null -w '%{http_code}' "http://127.0.0.1:$port/orders/trade/orders/A1") == 404 ]]
   jq -e '.login == false' "$status" >/dev/null
   alice=$(request -H 'Content-Type: text/plain' --data alice "http://127.0.0.1:$port/auth/login" | jq -er '.token')
   bob=$(request -H 'Content-Type: text/plain' --data bob "http://127.0.0.1:$port/auth/login" | jq -er '.token')

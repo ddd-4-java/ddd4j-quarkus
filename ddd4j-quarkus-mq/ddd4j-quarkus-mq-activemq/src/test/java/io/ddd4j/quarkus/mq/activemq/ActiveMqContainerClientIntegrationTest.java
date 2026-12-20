@@ -8,11 +8,11 @@ import io.ddd4j.mq.annotation.MQEventListener;
 import io.ddd4j.mq.event.MQEvent;
 import io.ddd4j.mq.listener.MQListener;
 import io.ddd4j.mq.serialization.JsonMQEventSerialization;
+import io.ddd4j.quarkus.mq.testcontainers.ActiveMqQuarkusTestResource;
 import org.junit.jupiter.api.Test;
 import org.testcontainers.activemq.ArtemisContainer;
 import org.testcontainers.junit.jupiter.Container;
 import org.testcontainers.junit.jupiter.Testcontainers;
-import org.testcontainers.utility.DockerImageName;
 
 import java.lang.reflect.Method;
 import java.time.Duration;
@@ -31,7 +31,7 @@ import static org.assertj.core.api.Assertions.assertThat;
  * broker 路由（JMS Topic {@code order.created}，tag 走 JMS selector 过滤）→
  * {@code @MQEventListener} 监听器 → JSON 反序列化全链路，并断言 {@code init} 把生产者
  * 注册到 {@link BaseContext}（key = {@link MQClient#impl()}）的装配契约。
- * 无 Docker 环境时自动跳过（{@code @Testcontainers(disabledWithoutDocker = true)}），不伪报通过。
+ * Docker 不可用时测试失败。
  *
  * <p>与 {@link ActiveMqQuarkusIntegrationTest}（{@code @QuarkusTest} + Arc 装配）互补：
  * 本测试不启动 Quarkus runtime，直接构造 {@link ActiveMQProperties} / {@link ActiveMQClient}
@@ -46,7 +46,7 @@ import static org.assertj.core.api.Assertions.assertThat;
  * @author <a href="https://github.com/partme-ai">PartMe.AI</a>
  * @since 3.3.x
  */
-@Testcontainers(disabledWithoutDocker = true)
+@Testcontainers
 class ActiveMqContainerClientIntegrationTest {
 
     /** round-trip 断言用 topic/tag（按 activemq 拼接符 {@code .} 组成 JMS Topic {@code order.created}）。 */
@@ -58,11 +58,7 @@ class ActiveMqContainerClientIntegrationTest {
     private static final String PASSWORD = "artemis";
 
     @Container
-    static final ArtemisContainer ARTEMIS = new ArtemisContainer(
-            // 测试镜像来源: https://testcontainers.com/modules/artemis/
-            DockerImageName.parse("apache/activemq-artemis:2.33.0-alpine"))
-            .withUser(USERNAME)
-            .withPassword(PASSWORD);
+    static final ArtemisContainer ARTEMIS = ActiveMqQuarkusTestResource.createArtemisContainer();
 
     @Test
     void shouldPublishAndConsumeEventThroughRealArtemisContainer() throws Exception {

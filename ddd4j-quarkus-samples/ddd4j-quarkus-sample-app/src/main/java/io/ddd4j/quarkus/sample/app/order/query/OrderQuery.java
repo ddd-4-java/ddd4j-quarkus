@@ -41,8 +41,9 @@ public final class OrderQuery {
     }
 
     /**
-     * 根据订单和买家信息创建查询条件。
-     * @param orderNo 订单编号
+     * 创建订单查询条件，空值表示忽略该条件。
+     *
+     * @param orderNo 订单业务编号
      * @param buyerId 买家标识
      * @param status 订单状态
      */
@@ -54,8 +55,9 @@ public final class OrderQuery {
     }
 
     /**
-     * 获取订单编号。
-     * @return 订单编号
+     * 读取订单业务编号。
+     *
+     * @return 订单业务编号
      */
     @JsonProperty("orderNo")
     public String orderNo() {
@@ -63,7 +65,8 @@ public final class OrderQuery {
     }
 
     /**
-     * 获取买家标识。
+     * 读取买家标识。
+     *
      * @return 买家标识
      */
     @JsonProperty("buyerId")
@@ -72,7 +75,8 @@ public final class OrderQuery {
     }
 
     /**
-     * 获取订单状态。
+     * 读取订单状态。
+     *
      * @return 订单状态
      */
     @JsonProperty("status")

@@ -17,9 +17,9 @@ import jakarta.inject.Inject;
 import org.junit.jupiter.api.Test;
 
 import java.io.IOException;
-import java.nio.file.FileSystems;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.nio.file.attribute.PosixFileAttributeView;
 import java.nio.file.attribute.PosixFilePermission;
 import java.util.ArrayList;
 import java.util.Calendar;
@@ -37,7 +37,9 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
  * {@link Ddd4jLicenseQuarkusConfig} 开启时的真实许可证生命周期契约。
  *
  * <p>Profile 在 CDI 创建 {@link LicenseVerify} 前生成本次测试唯一的密钥库和许可证；测试资源在
- * Quarkus 关闭后删除全部临时密钥材料。该测试直接验证安装和验签结果，而不是仅验证 Bean 已装配。
+ * Quarkus 关闭后删除全部临时密钥材料。测试覆盖安装、验签、签发失败和清理路径。
+ *
+ * @author <a href="https://github.com/partme-ai">PartMe.AI</a>
  */
 @QuarkusTest
 @TestProfile(LicenseEnabledEndToEndQuarkusTest.LicenseEnabledProfile.class)
@@ -69,13 +71,22 @@ class LicenseEnabledEndToEndQuarkusTest {
      * 如果 CDI 在签发前安装许可证，或签名/验签链路失效，此测试必须失败。
      */
     @Test
-    void licenseVerifyBeanInstallsAndVerifiesTheProfileLicense() throws IOException {
+    void licenseVerifyBeanInstallsAndVerifiesTheProfileLicense() {
         assertThat(licenseVerify).isNotNull();
         assertThat(licenseVerify.isInstallSuccess()).isTrue();
         assertThat(licenseVerify.verify()).isTrue();
+    }
 
+    @Test
+    void fixtureUsesUniquePrivateTemporaryDirectory() throws IOException {
         Fixture fixture = fixtureFromSystemProperty();
         assertThat(fixture.directory().getFileName().toString()).startsWith(FIXTURE_DIRECTORY_PREFIX);
+        assertThat(fixture.directory().normalize().startsWith(Path.of(System.getProperty("java.io.tmpdir")).normalize()))
+                .isTrue();
+        assertThat(System.getProperty(FIXTURE_DIRECTORY_PROPERTY)).isEqualTo(fixture.directory().toString());
+        assertThat(Files.isRegularFile(fixture.privateKeysStore())).isTrue();
+        assertThat(Files.isRegularFile(fixture.publicKeysStore())).isTrue();
+        assertThat(Files.isRegularFile(fixture.license())).isTrue();
         assertSensitiveFixturePermissions(fixture);
     }
 
@@ -169,7 +180,7 @@ class LicenseEnabledEndToEndQuarkusTest {
     }
 
     private static void assertSensitiveFixturePermissions(Fixture fixture) throws IOException {
-        if (!FileSystems.getDefault().supportedFileAttributeViews().contains("posix")) {
+        if (!Files.getFileStore(fixture.directory()).supportsFileAttributeView(PosixFileAttributeView.class)) {
             return;
         }
 
@@ -180,11 +191,10 @@ class LicenseEnabledEndToEndQuarkusTest {
     }
 
     private static void applySensitiveFixturePermissions(Fixture fixture) throws IOException {
-        if (!FileSystems.getDefault().supportedFileAttributeViews().contains("posix")) {
+        if (!Files.getFileStore(fixture.directory()).supportsFileAttributeView(PosixFileAttributeView.class)) {
             return;
         }
 
-        Files.setPosixFilePermissions(fixture.directory(), DIRECTORY_PERMISSIONS);
         Files.setPosixFilePermissions(fixture.privateKeysStore(), FILE_PERMISSIONS);
         Files.setPosixFilePermissions(fixture.publicKeysStore(), FILE_PERMISSIONS);
         Files.setPosixFilePermissions(fixture.license(), FILE_PERMISSIONS);
@@ -207,9 +217,11 @@ class LicenseEnabledEndToEndQuarkusTest {
                 });
             }
         } finally {
-            if (Objects.nonNull(bridgeProperty)
-                    && Objects.equals(System.getProperty(bridgeProperty), directory.toString())) {
-                System.clearProperty(bridgeProperty);
+            synchronized (System.getProperties()) {
+                if (Objects.nonNull(bridgeProperty)
+                        && Objects.equals(System.getProperty(bridgeProperty), directory.toString())) {
+                    System.clearProperty(bridgeProperty);
+                }
             }
         }
 
@@ -311,25 +323,27 @@ class LicenseEnabledEndToEndQuarkusTest {
 
         @Override
         public List<TestResourceEntry> testResources() {
-            prepareFixture();
-            return List.of(new TestResourceEntry(LicenseFixtureResource.class));
+            return List.of(new TestResourceEntry(LicenseFixtureResource.class,
+                    Map.of("fixture-directory", prepareFixture().directory().toString())));
         }
 
         private static Fixture prepareFixture() {
-            String configuredDirectory = System.getProperty(FIXTURE_DIRECTORY_PROPERTY);
-            if (Objects.nonNull(configuredDirectory)) {
-                Path existingDirectory = Path.of(configuredDirectory);
-                if (Files.isDirectory(existingDirectory)) {
-                    return Fixture.at(existingDirectory);
+            synchronized (System.getProperties()) {
+                String configuredDirectory = System.getProperty(FIXTURE_DIRECTORY_PROPERTY);
+                if (Objects.nonNull(configuredDirectory) && !configuredDirectory.isBlank()) {
+                    Path existingDirectory = Path.of(configuredDirectory);
+                    if (Files.isDirectory(existingDirectory)) {
+                        return Fixture.at(existingDirectory);
+                    }
+                    System.clearProperty(FIXTURE_DIRECTORY_PROPERTY);
                 }
-                System.clearProperty(FIXTURE_DIRECTORY_PROPERTY);
-            }
 
-            try {
-                return prepareFixture(Files.createTempDirectory(FIXTURE_DIRECTORY_PREFIX),
-                        FIXTURE_DIRECTORY_PROPERTY, true);
-            } catch (IOException exception) {
-                throw new IllegalStateException("无法创建 Quarkus License 端到端测试临时目录", exception);
+                try {
+                    return prepareFixture(Files.createTempDirectory(FIXTURE_DIRECTORY_PREFIX),
+                            FIXTURE_DIRECTORY_PROPERTY, true);
+                } catch (IOException exception) {
+                    throw new IllegalStateException("无法创建 Quarkus License 端到端测试临时目录", exception);
+                }
             }
         }
 
@@ -340,6 +354,9 @@ class LicenseEnabledEndToEndQuarkusTest {
             }
 
             try {
+                if (Files.getFileStore(directory).supportsFileAttributeView(PosixFileAttributeView.class)) {
+                    Files.setPosixFilePermissions(directory, DIRECTORY_PERMISSIONS);
+                }
                 if (generateKeyStores) {
                     LicenseKeyStoreParam keyStoreParam = LicenseKeyStoreParam.builder()
                             .privateAlias(PRIVATE_ALIAS)
@@ -389,12 +406,16 @@ class LicenseEnabledEndToEndQuarkusTest {
         private Path fixtureDirectory;
 
         @Override
-        public Map<String, String> start() {
-            String directory = System.getProperty(FIXTURE_DIRECTORY_PROPERTY);
-            if (Objects.isNull(directory)) {
-                throw new IllegalStateException("找不到 Quarkus License 端到端测试临时目录");
+        public void init(Map<String, String> initArgs) {
+            String fixtureDirectoryValue = initArgs.get("fixture-directory");
+            if (Objects.isNull(fixtureDirectoryValue) || fixtureDirectoryValue.isBlank()) {
+                throw new IllegalArgumentException("缺少 License 测试夹具目录");
             }
-            fixtureDirectory = Path.of(directory);
+            fixtureDirectory = Path.of(fixtureDirectoryValue);
+        }
+
+        @Override
+        public Map<String, String> start() {
             return Map.of();
         }
 
@@ -405,6 +426,7 @@ class LicenseEnabledEndToEndQuarkusTest {
             }
             try {
                 deleteFixtureDirectory(fixtureDirectory, FIXTURE_DIRECTORY_PROPERTY);
+                fixtureDirectory = null;
             } catch (IOException exception) {
                 throw new IllegalStateException("无法清理 Quarkus License 端到端测试临时目录", exception);
             }

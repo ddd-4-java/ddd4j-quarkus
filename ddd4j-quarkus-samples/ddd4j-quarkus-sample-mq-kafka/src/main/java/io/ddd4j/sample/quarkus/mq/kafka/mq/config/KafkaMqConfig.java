@@ -16,7 +16,7 @@ import org.eclipse.microprofile.config.Config;
 @ApplicationScoped
 public class KafkaMqConfig {
 
-    /** 构造 KafkaMqConfig 实例。 */
+    /** 由 CDI 创建配置对象，供消息客户端装配时读取。 */
     public KafkaMqConfig() {
     }
 
@@ -31,7 +31,7 @@ public class KafkaMqConfig {
     /**
      * 创建 broker 专用属性；MQ 通用属性继续由框架提供。
      * @param config  配置
-     * @return 当前应用的 Kafka 连接属性
+     * @return 方法返回结果
      */
     @Produces
     @Singleton

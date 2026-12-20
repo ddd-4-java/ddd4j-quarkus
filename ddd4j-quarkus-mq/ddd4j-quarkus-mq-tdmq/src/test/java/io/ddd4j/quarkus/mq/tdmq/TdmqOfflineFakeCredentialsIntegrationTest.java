@@ -11,7 +11,6 @@ import io.ddd4j.mq.tdmq.TdmqProperties;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
-import org.testcontainers.junit.jupiter.Testcontainers;
 
 import java.lang.reflect.Method;
 import java.time.Duration;
@@ -40,12 +39,8 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
  * tag 过滤 → 反射监听，与既有 {@link TdmqQuarkusIntegrationTest}（{@code @QuarkusTest}）
  * 互补——后者依赖 Quarkus runtime，本测试是客户端级裸装配契约。
  *
- * <p>按任务约定统一标注 {@code @Testcontainers(disabledWithoutDocker = true)}
- * （本类无 {@code @Container}，同 {@code NatsQuarkusTestResourceTest} 先例）。
+ * <p>离线用例不启动任何容器，在没有 Docker 的环境中同样必须执行。
  */
-// 测试镜像来源: 无（腾讯云托管消息服务，无本地可启动镜像；https://testcontainers.com/modules/ 索引无对应模块，
-// 故按任务约定走 boot 家族假凭据离线法，不起容器）
-@Testcontainers(disabledWithoutDocker = true)
 class TdmqOfflineFakeCredentialsIntegrationTest {
 
     /** 离线假凭据：仅满足格式校验，endpoint 指向回环地址，任何值都不会用于真实建连。 */

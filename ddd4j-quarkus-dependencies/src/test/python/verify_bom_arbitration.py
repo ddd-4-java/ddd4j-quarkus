@@ -1,9 +1,11 @@
 #!/usr/bin/env python3
 """Verify Quarkus BOM ownership in every reactor leaf effective model."""
 from __future__ import annotations
+import hashlib
 import os, subprocess, sys, tempfile
 import xml.etree.ElementTree as ET
 from pathlib import Path
+
 Coordinate = tuple[str, str, str, str]
 
 def parse(path: Path) -> ET.Element:
@@ -56,7 +58,8 @@ def reactor_leaves(repository: Path) -> list[Path]:
             child = pom.parent / module / "pom.xml"
             if not child.is_file(): raise RuntimeError(f"Missing reactor module POM: {child}")
             visit(child)
-    visit(repository / "pom.xml"); return leaves
+    visit(repository / "pom.xml")
+    return leaves
 
 def maven_args(repository: Path) -> list[str]:
     ci_repository = os.environ.get("DDD4J_QUARKUS_CI_REPO")
@@ -67,11 +70,73 @@ def maven_args(repository: Path) -> list[str]:
 def run_maven(repository: Path, args: list[str], *goals: str) -> subprocess.CompletedProcess[str]:
     return subprocess.run([str(repository / "mvnw"), *args, *goals], cwd=repository, check=True, text=True, stdout=subprocess.PIPE, stderr=subprocess.STDOUT)
 
+DRIVER = ("com.mysql", "mysql-connector-j", "jar", "")
+BASE_VERSION = "26.7.0"
+BUILD_VERSION = "26.10.0"
+PLATFORM = "3.40.2.1"
+REFERENCE = "4.0.2.1"
+BOM_DIGESTS = {
+    PLATFORM: "b1a77096a9e4c18cbf394f42b9a7147084eeaf069a8434c33c4f0f26217d2148",
+    REFERENCE: "7caf8273661208986f046b3129b08ff885a5ead90623f0efe052d835abe9b997",
+}
+
+
+def official_bom(local_repository: Path, version: str) -> dict[Coordinate, str]:
+    path = local_repository / "io/quarkus/platform/quarkus-bom" / version / f"quarkus-bom-{version}.pom"
+    if hashlib.sha256(path.read_bytes()).hexdigest() != BOM_DIGESTS[version]:
+        raise ValueError(f"Unexpected Quarkus platform BOM digest for {version}")
+    return managed_versions(path)
+
+
+def build_platform(base, reference):
+    if base.get(DRIVER) != BASE_VERSION or reference.get(DRIVER) != BUILD_VERSION:
+        raise ValueError("Review the official Connector/J versions before updating the baseline")
+    return {**base, DRIVER: BUILD_VERSION}
+
+
+def mismatches(platform, managed, direct):
+    failures = []
+    for key, expected in platform.items():
+        for kind, actual in (("managed", managed), ("direct", direct)):
+            if kind == "direct" and key not in actual:
+                continue
+            if actual.get(key) != expected:
+                failures.append(f"{kind} {':'.join(key)} expected={expected} actual={actual.get(key)}")
+    return failures
+
+
+def verify_model(repository, leaves, revision, aggregate, platform):
+    projects = index_projects(aggregate.findall("project"))
+    failures = []
+    for leaf in leaves:
+        path = leaf.relative_to(repository)
+        model = projects.get(project_key(parse(leaf)))
+        if model is None:
+            failures.append(f"{path}: current reactor effective model is missing")
+            continue
+        if value(model, "version") != revision:
+            failures.append(f"{path}: expected reactor revision {revision}, actual={value(model, 'version')}")
+        managed = versions(model.findall("dependencyManagement/dependencies/dependency"))
+        direct = versions(model.findall("dependencies/dependency"))
+        failures.extend(f"{path}: {issue}" for issue in mismatches(platform, managed, direct))
+    return failures
+
+
+def resolve_boms(repository: Path, args: list[str]) -> None:
+    # A non-recursive root evaluation may resolve neither BOM in an empty repository.
+    # Fetch only the two signed-off POMs. Quarkus 4 must not enter the reactor.
+    for version in (PLATFORM, REFERENCE):
+        run_maven(repository, args, "-q", "-N", "org.apache.maven.plugins:maven-dependency-plugin:3.8.1:get",
+                  f"-Dartifact=io.quarkus.platform:quarkus-bom:{version}:pom", "-Dtransitive=false")
+
+
 def local_repository(repository: Path, args: list[str]) -> Path:
-    # The dependencies module imports the reactor BOM, unavailable in a fresh standalone Maven 3 invocation.
+    # A fresh Maven 3 cache does not have the reactor BOM yet. Evaluate only the root.
     evaluated = run_maven(repository, args, "-q", "-N", "-f", str(repository / "pom.xml"),
                           "help:evaluate", "-Dexpression=settings.localRepository", "-DforceStdout")
-    return Path(evaluated.stdout.strip().splitlines()[-1])
+    # Maven 4 may prefix stdout. Preserve whitespace inside the repository path.
+    line = evaluated.stdout.strip().splitlines()[-1]
+    return Path(line.removeprefix("[INFO] ").removeprefix("[stdout] "))
 
 
 def main() -> int:
@@ -81,36 +146,30 @@ def main() -> int:
     imports = [(value(node, "groupId"), value(node, "artifactId")) for node in root.findall("dependencyManagement/dependencies/dependency") if value(node, "type", "jar") == "pom" and value(node, "scope") == "import"]
     if not imports or imports[0] != ("io.quarkus.platform", "quarkus-bom"):
         print(f"Quarkus BOM must be the first imported BOM; found {imports[:3]}", file=sys.stderr); return 1
+    if quarkus_version != PLATFORM or value(properties, "mysql.version") != BUILD_VERSION:
+        raise ValueError("Unexpected platform or Connector/J property")
     args = maven_args(repository)
-    failures: list[str] = []; leaves = reactor_leaves(repository)
+    leaves = reactor_leaves(repository)
+    if not leaves:
+        raise ValueError("Empty reactor")
+    resolve_boms(repository, args)
+    cache = local_repository(repository, args)
+    base = official_bom(cache, PLATFORM)
+    actual = build_platform(base, official_bom(cache, REFERENCE))
     with tempfile.TemporaryDirectory(prefix="ddd4j-quarkus-bom-") as temp_dir:
-        effective_pom = Path(temp_dir) / "reactor-effective-poms.xml"
-        run_maven(repository, args, "-q", "-f", str(repository / "pom.xml"), "help:effective-pom", f"-Doutput={effective_pom}")
-        cache = local_repository(repository, args)
-        quarkus_pom = cache / "io/quarkus/platform/quarkus-bom" / quarkus_version / f"quarkus-bom-{quarkus_version}.pom"
-        if not quarkus_pom.is_file(): print(f"Maven did not cache the Quarkus BOM in {cache}", file=sys.stderr); return 1
-        platform = managed_versions(quarkus_pom)
-        aggregate = parse(effective_pom)
-        try:
-            projects = index_projects(aggregate.findall("project"))
-        except ValueError as failure:
-            print(str(failure), file=sys.stderr); return 1
-        expected_revision = value(properties, "revision")
-        for leaf in leaves:
-            key = project_key(parse(leaf)); effective_root = projects.get(key)
-            if effective_root is None:
-                failures.append(f"{leaf.relative_to(repository)}: current reactor effective model is missing"); continue
-            if value(effective_root, "version") != expected_revision:
-                failures.append(f"{leaf.relative_to(repository)}: expected reactor revision {expected_revision}, actual={value(effective_root, 'version')}"); continue
-            managed = versions(effective_root.findall("dependencyManagement/dependencies/dependency"))
-            missing = sorted(set(platform) - set(managed))
-            conflicts = sorted((key, expected, managed[key]) for key, expected in platform.items() if key in managed and managed[key] != expected)
-            direct = versions(effective_root.findall("dependencies/dependency"))
-            direct_conflicts = sorted((key, platform[key], actual) for key, actual in direct.items() if key in platform and actual != platform[key])
-            if missing: failures.append(f"{leaf.relative_to(repository)}: missing {len(missing)} platform coordinates; first={':'.join(missing[0])}")
-            failures.extend(f"{leaf.relative_to(repository)}: {':'.join(key)} expected={expected} actual={actual}" for key, expected, actual in [*conflicts, *direct_conflicts])
-    if failures:
-        print("BOM arbitration failures:\n" + "\n".join(f"  {failure}" for failure in failures), file=sys.stderr); return 1
-    print(f"BOM arbitration verified in {len(leaves)} reactor leaves: Quarkus {quarkus_version}, Testcontainers 2.0.5"); return 0
+        for mode, platform, flags in (("baseline", base, [f"-Dmysql.version={BASE_VERSION}"]),
+                                      ("build", actual, [])):
+            output = Path(temp_dir) / f"{mode}.xml"
+            run_maven(repository, args, "-q", "-f", str(repository / "pom.xml"),
+                      *flags, "help:effective-pom", f"-Doutput={output}")
+            failures = verify_model(repository, leaves, value(properties, "revision"), parse(output), platform)
+            if failures:
+                print(f"BOM arbitration failures ({mode}):", *failures, sep="\n  ", file=sys.stderr)
+                return 1
+            print(f"BOM arbitration verified in {len(leaves)} reactor leaves: Quarkus {quarkus_version}, "
+                  f"Testcontainers 2.0.5, {mode} Connector/J {platform[DRIVER]}")
+    return 0
 
-if __name__ == "__main__": raise SystemExit(main())
+
+if __name__ == "__main__":
+    raise SystemExit(main())

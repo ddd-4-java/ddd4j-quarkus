@@ -21,6 +21,8 @@
         <revision>3.3.x.20260630-SNAPSHOT</revision>
         <ddd4j.version>2.0.x.20260630-SNAPSHOT</ddd4j.version>
         <quarkus.build.skip>false</quarkus.build.skip>
+        <!-- 校验扩展统一使用支持 Java 17 的 Tika 4.3，避免 4.0.0 被匹配到 alpha 预发布版。 -->
+        <tika-bom.version>4.3.0</tika-bom.version>
         <quarkus-bom.version>3.40.2.1</quarkus-bom.version>
         <quarkus-amazon-services-bom.version>3.21.0</quarkus-amazon-services-bom.version>
         <quarkus-artemis-bom.version>3.14.3</quarkus-artemis-bom.version>
@@ -100,7 +102,7 @@
         <infinispan.version>16.0.15</infinispan.version>
         <lz4-java.version>1.11.4</lz4-java.version>
         <mariadb.version>3.5.11</mariadb.version>
-        <mysql.version>26.7.0</mysql.version>
+        <mysql.version>26.10.0</mysql.version>
         <opentelemetry-semconv.version>1.41.1</opentelemetry-semconv.version>
         <plexus-utils.version>3.6.1</plexus-utils.version>
         <scram.version>3.3</scram.version>
@@ -123,6 +125,18 @@
 
     <dependencyManagement>
         <dependencies>
+            <!-- 仅更新 JDBC 驱动。沿用 Quarkus 3 平台对 protobuf 的排除。 -->
+            <dependency>
+                <groupId>com.mysql</groupId>
+                <artifactId>mysql-connector-j</artifactId>
+                <version>${mysql.version}</version>
+                <exclusions>
+                    <exclusion>
+                        <groupId>com.google.protobuf</groupId>
+                        <artifactId>protobuf-java</artifactId>
+                    </exclusion>
+                </exclusions>
+            </dependency>
             <!-- NATS fixture 直接使用 JetStream 管理 API，沿用 ddd4j 兼容客户端版本。 -->
             <dependency>
                 <groupId>io.nats</groupId>
@@ -153,7 +167,15 @@
                 <type>pom</type>
                 <scope>import</scope>
             </dependency>
-            <!-- 3. ddd4j 底座后 import：保留非 Quarkus 第三方组件的统一管理。 -->
+            <!-- 3. 在底座之前导入，保证检测器、解析器和核心使用同一版本。 -->
+            <dependency>
+                <groupId>org.apache.tika</groupId>
+                <artifactId>tika-bom</artifactId>
+                <version>${tika-bom.version}</version>
+                <type>pom</type>
+                <scope>import</scope>
+            </dependency>
+            <!-- 4. ddd4j 底座后 import：保留非 Quarkus 第三方组件的统一管理。 -->
             <dependency>
                 <groupId>io.ddd4j</groupId>
                 <artifactId>ddd4j-dependencies</artifactId>
@@ -435,6 +457,11 @@
             </dependency>
 
             <dependency>
+                <groupId>io.projectreactor</groupId>
+                <artifactId>reactor-core</artifactId>
+                <version>3.8.7</version>
+            </dependency>
+            <dependency>
                 <groupId>org.apache.artemis</groupId>
                 <artifactId>artemis-jakarta-client</artifactId>
                 <version>${artemis.version}</version>
@@ -520,6 +547,29 @@
                                         <exclude>io.ddd4j.quarkus:ddd4j-quarkus-auth-security</exclude>
                                         <exclude>io.quarkus:quarkus-smallrye-jwt*</exclude>
                                     </excludes>
+                                </bannedDependencies>
+                            </rules>
+                        </configuration>
+                    </execution>
+                    <execution>
+                        <id>require-patched-connector-j</id>
+                        <phase>validate</phase>
+                        <goals><goal>enforce</goal></goals>
+                        <configuration>
+                            <rules>
+                                <requireProperty>
+                                    <property>mysql.version</property>
+                                    <regex>26[.]10[.]0</regex>
+                                </requireProperty>
+                                <bannedDependencies>
+                                    <searchTransitive>true</searchTransitive>
+                                    <excludes>
+                                        <exclude>com.mysql:mysql-connector-j</exclude>
+                                        <exclude>mysql:mysql-connector-java</exclude>
+                                    </excludes>
+                                    <includes>
+                                        <include>com.mysql:mysql-connector-j:[26.10.0]</include>
+                                    </includes>
                                 </bannedDependencies>
                             </rules>
                         </configuration>

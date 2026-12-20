@@ -1,71 +1,73 @@
 # Contributing to ddd4j-quarkus
 
-ddd4j-quarkus 是 ddd4j 的 Quarkus 适配仓库，能力基线对齐 ddd4j-boot。
-欢迎提交 PR、issue 与测试用例。参与前请阅读本指南。
+欢迎提交 Issue、测试用例和 Pull Request。本文对应 `feature/3.3.x`。跨维护线贡献前，请先查看[版本兼容矩阵](README.md#versions)和[两条维护线的能力与验收](docs/superpowers/specs/2026-12-20-maintenance-parity.md)。
 
 ## 仓库结构
 
-| 模块                                                              | 说明                                                                                   |
-|-------------------------------------------------------------------|----------------------------------------------------------------------------------------|
-| `ddd4j-quarkus-bom` / `ddd4j-quarkus-dependencies`                | 版本与依赖统一管理（quarkus-bom 3.37.x）                                               |
-| `ddd4j-quarkus-ddd` / `ddd4j-quarkus-cache` / `ddd4j-quarkus-web` | 核心深度适配（BuildStep + Recorder / CDI Producer）                                    |
-| `ddd4j-quarkus-data`                                              | 数据访问（panache / jpa / external）                                                   |
-| `ddd4j-quarkus-mq`                                                | MQ 适配（core + 13 broker + testcontainers fixtures）                                  |
-| `ddd4j-quarkus-auth`                                              | 认证授权（jwt / satoken / shiro / security / license）                                 |
-| `ddd4j-quarkus-extensions`                                        | 业务扩展（akka / cola / excel / jackson / monitor / qlexpress / dubbo）                |
-| `ddd4j-quarkus-parent`                                            | 业务项目父 POM（默认依赖 + profiles）                                                  |
-| `ddd4j-quarkus-samples`                                           | 分层架构示例（domain / app / infrastructure / adapter / client / common / layered 等） |
+| 模块 | 职责 |
+| --- | --- |
+| [dependencies](ddd4j-quarkus-dependencies) · [bom](ddd4j-quarkus-bom) · [parent](ddd4j-quarkus-parent) | 平台依赖、业务项目可导入的版本和构建插件 |
+| [ddd](ddd4j-quarkus-ddd) · [cache](ddd4j-quarkus-cache) · [web](ddd4j-quarkus-web) | DDD、CQRS、缓存、请求上下文和 Web 集成 |
+| [data](ddd4j-quarkus-data) | JPA、Panache、事件存储、数据权限、加密与审计 |
+| [mq](ddd4j-quarkus-mq) | 消息核心、13 个 Broker 适配器和容器测试设施。RocketMQ 模块包含隔离日志实现 |
+| [auth](ddd4j-quarkus-auth) | Sa-Token、Shiro、原生 JWT。每个应用只选一种，禁止引入 Spring 相关依赖 |
+| [extensions](ddd4j-quarkus-extensions) | [许可证](ddd4j-quarkus-extensions/ddd4j-quarkus-extension-license)、[Testcontainers 传输](ddd4j-quarkus-extensions/ddd4j-quarkus-extension-testcontainers)、校验、Jackson、Excel 等 |
+| [samples](ddd4j-quarkus-samples/README.md) | 26 个模块含 13 个独立应用，覆盖分层订单、MQ、五种持久化技术、CQRS 和三种认证方式 |
 
 ## 开发环境
 
-- JDK 17（编译基线）或 21（CI 矩阵）
-- 仓库自带 `./mvnw`（Maven 3.8.1 / Model 4.0.0）；不要改成 Maven 4 聚合格式
-- Docker（运行 `@QuarkusTest` 中的 Testcontainers 集成测试）
-- Maven settings 配置已发布的 `ddd4j 2.0.x.20260630-SNAPSHOT` 仓库；空缓存解析命令见 [README](README.md)
+- 编译基线为 JDK 17。请用 JDK 17 构建上游 2.0.x 快照，再分别用 JDK 17 和 21 验证本仓。
+- 使用仓库的 `./mvnw`（Maven 3.9.16，Model 4.0.0）。依赖基线为 Quarkus 3.40.2.1 和 DDD4J `2.0.x.20260630-SNAPSHOT`。
+- 准备 Git、Bash、Python 3、curl、jq 和可用的 Docker。容器测试需要拉取镜像并访问宿主机映射端口。
 
 ## 构建与测试
 
-```bash
-# 编译
-./mvnw -B compile
+从仓库根目录执行。没有私有仓库账号时，按 [README 的公开源码流程](README.md)构建固定提交的上游快照，沿用该子 Shell 中的公开 settings 和临时 Maven 仓库。将示例命令的 `-pl :ddd4j-quarkus-sample-layered -am` 去掉即可执行全仓验证。
 
-# 编译测试（含 @QuarkusTest 用例的编译验证，不启动容器）
-./mvnw -B test-compile -DskipTests
-
-# 全量单元测试（@QuarkusTest；涉及 Testcontainers 的用例需要 Docker）
-./mvnw -B clean verify -Denforcer.skip=true
-
-# 仅跑 testcontainers 集成测试（CI 的 broker-integration job 使用）
-./mvnw -B verify -Pintegration -Denforcer.skip=true -pl <mq 模块列表> -am
-```
-
-P5-A 门禁使用 `-Denforcer.skip=true`，因此不代表 Enforcer 通过。Java 17、21 各自执行一次 `clean verify`，下一次 clean 前应保存
-Surefire/Failsafe XML、日志、实际 JDK 版本和退出码。按 XML 原值累计 skipped，逐项列出原始原因。Web/License 定向门禁为：
+已配置只读快照仓库时，以下命令从空 Maven 本地仓库检查独立消费、BOM 仲裁、测试报告和启动日志。每次更换 JDK 都重新创建本地仓库，并在下一次 `clean` 前保留本轮报告。
 
 ```bash
-./mvnw -B -Denforcer.skip=true -pl ddd4j-quarkus-web -am test
-./mvnw -B -Denforcer.skip=true -pl ddd4j-quarkus-auth/ddd4j-quarkus-auth-license -am test
-actionlint .github/workflows/ci.yml
+(
+  set -eo pipefail
+  DDD4J_QUARKUS_CI_REPO="$(mktemp -d)"
+  export DDD4J_QUARKUS_CI_REPO
+  ./mvnw -B -U -f .github/maven/ddd4j-remote-consumer/pom.xml \
+    -Dmaven.repo.local="$DDD4J_QUARKUS_CI_REPO" \
+    -Dmaven.resolver.transport=wagon dependency:go-offline
+  python3 -B -m unittest discover -s ddd4j-quarkus-dependencies/src/test/python -p 'test_*.py'
+  python3 -B ddd4j-quarkus-dependencies/src/test/python/verify_bom_arbitration.py
+  python3 -B scripts/verify-project-standards.py
+  ./mvnw -B -U -Dmaven.repo.local="$DDD4J_QUARKUS_CI_REPO" \
+    clean verify -DskipTests=false 2>&1 | tee "$DDD4J_QUARKUS_CI_REPO/verify.log"
+  python3 -B scripts/verify-quarkus-log.py --reject-settings-problems "$DDD4J_QUARKUS_CI_REPO/verify.log"
+  python3 -B scripts/verify-test-reports.py --reject-skipped .
+  python3 -B scripts/verify-project-standards.py --reports
+)
 ```
 
-本次版本、能力和测试证据统一记录于 [CAPABILITY-ALIGNMENT](docs/CAPABILITY-ALIGNMENT.md)，不能引用其他维护线的统计代替本线验证。
+验证运行包时保留完整构建的 `target` 目录。以下脚本依次检查 JWT 的两种运行模式、分层订单与三个 MQ 消费者、八个交易应用及 MySQL 重启读回。
+
+```bash
+python3 -B scripts/verify-jwt-runner.py
+python3 -B ddd4j-quarkus-samples/scripts/verify-order-runners.py
+python3 -B ddd4j-quarkus-samples/scripts/verify-trade-runners.py
+```
+
+日常定位可选取相关模块。以下命令假设本地 Maven 已配置快照仓库，MQ 以 Kafka 为例。
+
+```bash
+./mvnw -B -U -pl ddd4j-quarkus-web -am test -DskipTests=false
+./mvnw -B -U -pl ddd4j-quarkus-extensions/ddd4j-quarkus-extension-license -am test -DskipTests=false
+./mvnw -B -U clean verify -DskipTests=false -Pintegration -pl ddd4j-quarkus-mq/ddd4j-quarkus-mq-kafka -am
+```
+
+Sa-Token 和 Shiro 的默认包包含交易功能。单独验证轻量认证时使用 `-Pauth-lite -Dddd4j.auth.lite=true`，检查 `target/auth-lite` 中的独立制品和会话测试报告，完整命令见 [auth-production](.github/workflows/ci.yml)。
 
 ### 容器生命周期
 
-- 共享 fixture 幂等启动并关闭自己拥有的容器，失败启动也执行清理；失败清理保留所有权，重试成功后才创建替代容器。
-- 测试资源配置关闭复用，fixture 不得强制 `withReuse(true)`。不要清理其他任务拥有的容器。
-- MQTT 的 Paho 持久化目录由现有 `.gitignore` 规则忽略；本线未采用 4.0.x 的 `target/mqtt-persistence` 目录覆盖。
-
-### P5-B0 本地门禁（2026-09-10）
-
-`91ceb9b` 的 Java 17/21 最终本地门禁各通过 61/61 模块、61 suites /
-224 tests / 0 failures / 0 errors / 3 skips；4.0.x `fce0e1e` 为 61 suites /
-228 tests / 0 failures / 0 errors / 3 skips。源码 reactor 的版本检查使用
-`org.apache.maven.plugins:maven-dependency-plugin:3.8.1:tree -Dincludes=org.testcontainers -Dverbose`；
-旧版 2.8 standalone tree 会读到陈旧制品描述，不作为源码版本证据。运行记录与逐项 skip 见
-[P5-B0 本地验证](docs/P5-B0-LOCAL-VERIFICATION.md)。本地还验证了 BOM 52 个叶子、
-auth runner、NATS、严格 Javadoc（52 个叶子、53 个归档）、security 代码门禁和
-Quarkus 配置 warning=0。最新 HEAD 的 CI、发布与空缓存消费仍须各自验收。
+- [MQ 容器测试模块](ddd4j-quarkus-mq/ddd4j-quarkus-mq-testcontainers)只管理它创建的容器。启动异常也要清理，清理失败时保留所有权，重试成功后才能创建替代容器。
+- CI 禁止容器复用。测试不得强制 `withReuse(true)`，也不得依赖其他任务的容器或上次执行留下的数据。
+- MQTT 持久化目录位于 `target/mqtt-persistence`。验证重复启动、启动失败和停止时的目录清理与系统属性恢复。
 
 ## 编码约定
 
@@ -82,33 +84,27 @@ Quarkus 配置 warning=0。最新 HEAD 的 CI、发布与空缓存消费仍须�
 6. **自有第三方坐标**：统一使用 `io.github.easy4j`，已跟踪源码、POM、注释和文档中的退役 groupId 必须零引用。优先使用导入的
    ddd4j BOM 管理版本；已有管理时删除重复本地条目，不新增无必要的运行时依赖。
 
-2026-09-09 `feature/3.3.x P5-A 本地完成`：已验证代码提交 `597a5b7` 的 Java 17/21 `clean verify -Denforcer.skip=true` 均为
-62/62 模块、53 suites / 186 tests / 0 failures / 0 errors / 11 skipped。ZXing 采用 BOM 管理的 easy4j 坐标；Jackson 继续使用自包含
-Jackson 2 实现。原始日志和各次补验边界见能力证据。
-
 ## 提交规范
 
-审查修正补验：Web 与 License 在 Java 17/21 下各执行 `-am clean test`，均为 4 suites / 9 tests / 0
-failures/errors/skipped（Web 4、License 5）。新增 License 用例分别覆盖部分材料准备异常与真实签发 false 返回，Web
-先验证资源方法内绑定，再断言同线程清理；已验证提交的全量验证已包含这些修正。
-
-- 分支：维护目标为 `feature/3.3.x`；按新版 AGENTS.md，创建或切换分支须先获授权，禁止 Git worktree。本次在普通独立克隆
-  `ddd4j-quarkus-33x-sync` 执行。
-- 提交信息：参考 [Conventional Commits](https://www.conventionalcommits.org/)，
-  如 `feat(mq): align QuarkusMQListenerRegistrar with MQClient.init contract`。
-- 单 PR 控制改动量（≤ 500 行），便于审查。
+- 从 `feature/3.3.x` 创建主题分支，PR 指向同一维护线。跨版本修复请分别说明 JDK、构建入口、兼容性差异和回归结果。
+- 提交信息参考 [Conventional Commits](https://www.conventionalcommits.org/)，如 `feat(mq): align QuarkusMQListenerRegistrar with MQClient.init contract`。
+- 单个 PR 控制在 500 行以内，附复现步骤、实际测试统计和未覆盖的场景。
 
 ## CI
 
-`.github/workflows/ci.yml` 三阶段：
+[主工作流](.github/workflows/ci.yml)保留 Enforcer、覆盖率与零跳过检查。公开 PR 通过[固定源码构建脚本](scripts/install-public-snapshots.sh)准备依赖。受保护的 `feature/3.3.x` 在推送或手动触发时通过 [configure-maven](.github/actions/configure-maven/action.yml) 使用只读 Maven 凭据，缺失凭据即失败。各 Maven 任务使用独立的空本地仓库。
 
-1. `workflow-lint` — `reviewdog/action-actionlint@v1` 设置 `fail_level: error`、`filter_mode: nofilter`；
-2. `unit-and-contract` — 依赖 lint，JDK 17 / 21 矩阵执行 `./mvnw -B verify -Denforcer.skip=true`；
-3. `broker-integration` — 依赖 lint 和 unit/contract，以 Java 17、13 个独立 broker job 执行
-   `verify -Pintegration -Denforcer.skip=true`，并上传各自报告。
+| 任务 | 验收内容 |
+| --- | --- |
+| `workflow-lint` | actionlint、门禁脚本单测和 Java 源码约束 |
+| `unit-and-contract` | JDK 17 和 21 全仓 `clean verify`、BOM 仲裁、具名测试、启动日志与 13 个应用的打包及运行检查 |
+| `auth-production` | JDK 17 和 21 构建轻量认证包，检查包内容、大小、登录、授权、撤销、会话隔离和 Redis 行为 |
+| `broker-integration` | 13 个独立任务，分别检查 Broker 具名用例并上传报告。任一失败保留失败状态，其他任务继续执行 |
 
-两个 Maven job 都先 setup-java，再调用 `configure-maven`：组织 secret 解码到同目录临时文件，校验 server id 后以 `0600` 原子替换
-settings；随后使用独立空 Maven 仓库验证发布制品。失败保留旧 settings 并清除临时凭据文件。
+从 Surefire 和 Failsafe XML 统计执行数、失败、错误和跳过数。检查具名用例时请使用工作流中对应任务的完整参数。TDMQ 的内存回退测试仅覆盖本地契约，腾讯云服务、Native 和 Dev Mode 需要单独验证。
 
-这是工作流静态设计。GitHub-hosted Actions 需推送并实际运行后另行验收；本地 P5-A 不包含 Native、Dev
-Mode、Enforcer、deploy、云服务、P5-B–E 或 master 验收。push 和 deploy 均须分别授权。
+[严格 Javadoc](.github/workflows/javadoc.yml)、[Security gate](.github/workflows/security.yml) 和[每周依赖维护](docs/weekly-dependencies.md)分别运行。PR 上的安全契约检查只验证规则。发布前还要核对受保护提交的[完整扫描](docs/superpowers/specs/2026-12-17-security-gate.md)、两份 SBOM 和报告发布结果。请勿在日志、Issue 或 PR 上传凭据或私有 Maven 配置。
+
+### 历史验证记录
+
+[P5-A 能力与测试记录](docs/CAPABILITY-ALIGNMENT.md)和 [P5-B0 本地验证](docs/P5-B0-LOCAL-VERIFICATION.md)记录了 2026 年 9 月的测试范围、跳过原因和适用提交。当前变更须按上面的门禁重新验证。

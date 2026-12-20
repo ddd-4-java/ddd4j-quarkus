@@ -3,6 +3,7 @@ package io.ddd4j.sample.quarkus.mq.rabbitmq.order.domain.event;
 import com.fasterxml.jackson.annotation.JsonCreator;
 import com.fasterxml.jackson.annotation.JsonProperty;
 import io.ddd4j.mq.event.MQEvent;
+import io.ddd4j.quarkus.sample.app.message.OrderCreatedPayload;
 import lombok.Getter;
 
 import java.util.Objects;
@@ -28,20 +29,17 @@ import java.util.Objects;
  * @author <a href="https://github.com/partme-ai">PartMe.AI</a>
  */
 @Getter
-public class OrderCreatedEvent extends MQEvent {
-
-    private static final long serialVersionUID = 1L;
+public class OrderCreatedEvent extends MQEvent implements OrderCreatedPayload {
 
     /**
      * MQ 业务主题（与 RabbitMQ Topic Exchange 的 routing key 一致）
      */
     public static final String TOPIC = "ORDER";
-
     /**
      * MQ 标签（业务侧理解为二级路由，小写形式）
      */
     public static final String TAG = "created";
-
+    private static final long serialVersionUID = 1L;
     /**
      * 订单 ID（与 MQEvent 的 source 字段对齐）
      */

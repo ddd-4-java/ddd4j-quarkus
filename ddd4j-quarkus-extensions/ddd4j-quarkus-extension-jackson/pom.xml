@@ -25,5 +25,9 @@
             <groupId>io.quarkus</groupId>
             <artifactId>quarkus-arc</artifactId>
         </dependency>
+        <dependency>
+            <groupId>io.github.easy4j</groupId>
+            <artifactId>jackson-extension</artifactId>
+        </dependency>
     </dependencies>
 </project>

@@ -18,7 +18,7 @@
         - 13 个 broker 的专用 fixture（Kafka / RabbitMQ / RocketMQ / ActiveMQ / Pulsar / NATS /
         MQTT / Redis-Stream / SQS / ONS / TDMQ / Disruptor / MQTT-Mica）
         - QuarkusResourceLifecycleManager 集成（每个 fixture 自动注入容器连接信息到 application.properties）
-        - JunitJupiterQuarkusTestContainers 注解 + Ddd4jQuarkusTestContainersExtension（Docker 守护优雅跳过）
+        - JunitJupiterQuarkusTestContainers 注解 + Ddd4jQuarkusTestContainersExtension（Docker 守护不可达时测试失败）
         - AbstractMqQuarkusIntegrationTest（publish → broker → @MQEventListener round-trip 骨架）
 
         镜像版本统一固定为（与 ddd4j-boot 镜像清单一致；出处见各 fixture 的

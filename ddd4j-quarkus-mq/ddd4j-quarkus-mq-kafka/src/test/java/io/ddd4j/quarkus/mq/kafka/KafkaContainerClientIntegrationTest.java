@@ -31,7 +31,7 @@ import static org.assertj.core.api.Assertions.assertThat;
  * broker 路由（topic {@code order_created}，tag 走应用层 {@code TagMatcher} 过滤）→
  * {@code @MQEventListener} 监听器 → JSON 反序列化全链路，并断言 {@code init} 把生产者
  * 注册到 {@link BaseContext}（key = {@link MQClient#impl()}）的装配契约。
- * 无 Docker 环境时自动跳过（{@code @Testcontainers(disabledWithoutDocker = true)}），不伪报通过。
+ * Docker 不可用时测试失败。
  *
  * <p>与 {@link KafkaQuarkusIntegrationTest}（{@code @QuarkusTest} + Arc 装配）互补：
  * 本测试不启动 Quarkus runtime，直接构造 {@link KafkaMQProperties} / {@link KafkaMQClient}
@@ -47,7 +47,7 @@ import static org.assertj.core.api.Assertions.assertThat;
  * @author <a href="https://github.com/partme-ai">PartMe.AI</a>
  * @since 3.3.x
  */
-@Testcontainers(disabledWithoutDocker = true)
+@Testcontainers
 class KafkaContainerClientIntegrationTest {
 
     /** round-trip 断言用 topic/tag（按 kafka 拼接符 {@code _} 组成 topic {@code order_created}）。 */

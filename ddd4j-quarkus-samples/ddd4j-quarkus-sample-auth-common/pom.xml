@@ -1,0 +1,91 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<project xmlns="http://maven.apache.org/POM/4.0.0"
+         xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+         xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 https://maven.apache.org/xsd/maven-4.0.0.xsd">
+    <modelVersion>4.0.0</modelVersion>
+    <parent>
+        <groupId>io.ddd4j.quarkus</groupId>
+        <artifactId>ddd4j-quarkus-samples</artifactId>
+        <version>${revision}</version>
+    </parent>
+
+    <artifactId>ddd4j-quarkus-sample-auth-common</artifactId>
+    <description>认证宿主共享会话查询，按构建模式选择登录契约和成员数据</description>
+
+    <properties>
+        <auth.mode>trade</auth.mode>
+        <auth.output>target</auth.output>
+    </properties>
+
+    <dependencies>
+        <dependency>
+            <groupId>io.ddd4j</groupId>
+            <artifactId>ddd4j-runtime-quarkus</artifactId>
+            <version>${ddd4j.version}</version>
+            <exclusions>
+                <exclusion>
+                    <groupId>io.swagger.core.v3</groupId>
+                    <artifactId>swagger-annotations</artifactId>
+                </exclusion>
+            </exclusions>
+        </dependency>
+        <dependency>
+            <groupId>io.quarkus</groupId>
+            <artifactId>quarkus-rest-jackson</artifactId>
+        </dependency>
+    </dependencies>
+
+    <build>
+        <directory>${auth.output}</directory>
+        <plugins>
+            <plugin>
+                <groupId>org.codehaus.mojo</groupId>
+                <artifactId>build-helper-maven-plugin</artifactId>
+                <executions>
+                    <execution>
+                        <id>auth-add-source</id>
+                        <phase>generate-sources</phase>
+                        <goals><goal>add-source</goal></goals>
+                        <configuration>
+                            <sources><source>src/${auth.mode}/java</source></sources>
+                        </configuration>
+                    </execution>
+                </executions>
+            </plugin>
+        </plugins>
+    </build>
+
+    <profiles>
+        <profile>
+            <id>auth-trade</id>
+            <activation>
+                <!-- Quarkus 重建测试模型时也必须停用交易依赖。轻量模式同步传入 -Dddd4j.auth.lite=true。 -->
+                <property>
+                    <name>!ddd4j.auth.lite</name>
+                </property>
+            </activation>
+            <dependencies>
+                <!-- 宿主选择运行时依赖，避免 Quarkus 重读依赖 POM 时带入默认交易栈。 -->
+                <dependency>
+                    <groupId>io.ddd4j.quarkus</groupId>
+                    <artifactId>ddd4j-quarkus-sample-bootstrap</artifactId>
+                    <version>${revision}</version>
+                    <scope>provided</scope>
+                </dependency>
+                <dependency>
+                    <groupId>io.ddd4j.quarkus</groupId>
+                    <artifactId>ddd4j-quarkus-sample-infrastructure-panache</artifactId>
+                    <version>${revision}</version>
+                    <scope>provided</scope>
+                </dependency>
+            </dependencies>
+        </profile>
+        <profile>
+            <id>auth-lite</id>
+            <properties>
+                <auth.output>target/auth-lite</auth.output>
+                <auth.mode>lite</auth.mode>
+            </properties>
+        </profile>
+    </profiles>
+</project>

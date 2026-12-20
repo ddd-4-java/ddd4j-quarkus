@@ -21,10 +21,6 @@ import java.time.LocalDateTime;
  */
 public class OrderDTO {
 
-    /** 构造 OrderDTO 实例。 */
-    public OrderDTO() {
-    }
-
     /**
      * 订单 ID（领域标识）
      */
@@ -53,6 +49,12 @@ public class OrderDTO {
      * 创建时间
      */
     private LocalDateTime createdTime;
+
+    /**
+     * 无参构造函数，供 MapStruct/JSON 转换框架实例化。
+     */
+    public OrderDTO() {
+    }
 
     /**
      * 获取订单 ID（领域标识）。
