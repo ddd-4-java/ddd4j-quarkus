@@ -35,6 +35,23 @@ class VerifyQuarkusLogTest(unittest.TestCase):
         self.assertNotEqual(0, result.returncode)
         self.assertIn("deprecated Quarkus configuration", result.stderr)
 
+    def test_rejects_lost_redis_consumer_connection(self):
+        result = self.run_verifier(
+            "ERROR [### DDD4J-MQ : redisStreamMQClient ###] Consume MQ failed!: "
+            "redis.clients.jedis.exceptions.JedisConnectionException: Unexpected end of stream.\n"
+        )
+        self.assertNotEqual(0, result.returncode)
+        self.assertIn("Redis Stream consumer failed", result.stderr)
+
+    def test_rejects_interrupted_sqs_ack_after_successful_listener(self):
+        result = self.run_verifier(
+            "ERROR Consume MQ failed: java.lang.IllegalStateException: SQS ack operation failed, id=private-id\n"
+            "[INFO] Tests run: 1, Failures: 0, Errors: 0, Skipped: 0\n[INFO] BUILD SUCCESS\n"
+        )
+        self.assertNotEqual(0, result.returncode)
+        self.assertIn("SQS acknowledgment failed", result.stderr)
+        self.assertNotIn("private-id", result.stderr)
+
     def test_rejects_failed_after_completion_even_when_tests_pass(self):
         result = self.run_verifier("WARN ARJUNA012129: TwoPhaseCoordinator.afterCompletion - failed\n")
         self.assertNotEqual(0, result.returncode)

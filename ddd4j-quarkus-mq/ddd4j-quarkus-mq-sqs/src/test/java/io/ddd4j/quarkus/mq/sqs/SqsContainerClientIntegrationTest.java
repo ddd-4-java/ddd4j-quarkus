@@ -19,6 +19,7 @@ import software.amazon.awssdk.auth.credentials.StaticCredentialsProvider;
 import software.amazon.awssdk.regions.Region;
 import software.amazon.awssdk.services.sqs.SqsClient;
 import software.amazon.awssdk.services.sqs.model.CreateQueueRequest;
+import software.amazon.awssdk.services.sqs.model.QueueAttributeName;
 
 import java.lang.reflect.Method;
 import java.net.URI;
@@ -137,6 +138,17 @@ class SqsContainerClientIntegrationTest {
             assertThat(received.getOrderId()).isEqualTo("S-001");
             assertThat(received.getTag()).isEqualTo(TAG);
             assertThat(received.getTopic()).isEqualTo(queueUrl);
+            // 监听器先记录事件，返回后才执行 DeleteMessage。过早关闭客户端会中断确认。
+            try (SqsClient observer = sqsClient()) {
+                await(() -> {
+                    Map<QueueAttributeName, String> counts = observer.getQueueAttributes(request ->
+                            request.queueUrl(queueUrl).attributeNames(
+                                    QueueAttributeName.APPROXIMATE_NUMBER_OF_MESSAGES,
+                                    QueueAttributeName.APPROXIMATE_NUMBER_OF_MESSAGES_NOT_VISIBLE)).attributes();
+                    return "0".equals(counts.get(QueueAttributeName.APPROXIMATE_NUMBER_OF_MESSAGES))
+                            && "0".equals(counts.get(QueueAttributeName.APPROXIMATE_NUMBER_OF_MESSAGES_NOT_VISIBLE));
+                }, Duration.ofSeconds(60));
+            }
         } finally {
             client.close();
         }
