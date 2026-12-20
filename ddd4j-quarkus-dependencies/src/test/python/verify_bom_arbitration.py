@@ -122,6 +122,14 @@ def verify_model(repository, leaves, revision, aggregate, platform):
     return failures
 
 
+def resolve_boms(repository: Path, args: list[str]) -> None:
+    # A non-recursive root evaluation may resolve neither BOM in an empty repository.
+    # Fetch only the two signed-off POMs. Quarkus 4 must not enter the reactor.
+    for version in (PLATFORM, REFERENCE):
+        run_maven(repository, args, "-q", "-N", "org.apache.maven.plugins:maven-dependency-plugin:3.8.1:get",
+                  f"-Dartifact=io.quarkus.platform:quarkus-bom:{version}:pom", "-Dtransitive=false")
+
+
 def local_repository(repository: Path, args: list[str]) -> Path:
     # A fresh Maven 3 cache does not have the reactor BOM yet. Evaluate only the root.
     evaluated = run_maven(repository, args, "-q", "-N", "-f", str(repository / "pom.xml"),
@@ -144,9 +152,7 @@ def main() -> int:
     leaves = reactor_leaves(repository)
     if not leaves:
         raise ValueError("Empty reactor")
-    # Resolve a POM only. No Quarkus 4 dependency or plugin enters the reactor.
-    run_maven(repository, args, "-q", "-N", "org.apache.maven.plugins:maven-dependency-plugin:3.8.1:get",
-              f"-Dartifact=io.quarkus.platform:quarkus-bom:{REFERENCE}:pom", "-Dtransitive=false")
+    resolve_boms(repository, args)
     cache = local_repository(repository, args)
     base = official_bom(cache, PLATFORM)
     actual = build_platform(base, official_bom(cache, REFERENCE))

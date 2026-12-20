@@ -1,6 +1,6 @@
 import os
 import unittest
-from unittest.mock import patch
+from unittest.mock import call, patch
 import xml.etree.ElementTree as ET
 
 import verify_bom_arbitration as gate
@@ -34,6 +34,17 @@ class ProjectIndexTest(unittest.TestCase):
         with patch.object(gate, "run_maven") as run:
             run.return_value.stdout = "[INFO] [stdout] /isolated cache/repository\n"
             self.assertEqual(gate.Path("/isolated cache/repository"), gate.local_repository(gate.Path("/repo"), []))
+
+    def test_fetches_both_official_poms_without_transitive_dependencies(self):
+        root = gate.Path("/repository")
+        args = ["-U", "-Dmaven.repo.local=/isolated-cache"]
+        with patch.object(gate, "run_maven") as run:
+            gate.resolve_boms(root, args)
+            self.assertEqual([
+                call(root, args, "-q", "-N", "org.apache.maven.plugins:maven-dependency-plugin:3.8.1:get",
+                     f"-Dartifact=io.quarkus.platform:quarkus-bom:{version}:pom", "-Dtransitive=false")
+                for version in (gate.PLATFORM, gate.REFERENCE)
+            ], run.call_args_list)
 
     def test_inherits_group_id_and_rejects_duplicate_coordinates(self):
         projects = [
