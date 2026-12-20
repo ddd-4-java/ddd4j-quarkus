@@ -342,5 +342,41 @@
     "products": {
       "mysql:mysql": "Testcontainers lifecycle support. The archive contains no MySQL server."
     }
+  },
+  "6623d1ff7cb03a31b26304e4dacca72a1be437f487a11d2e9fc46ac52b8bd0f5": {
+    "file": "ddd4j-quarkus-sample-infrastructure-mybatis-3.3.x.20260630-SNAPSHOT.jar",
+    "products": {
+      "mybatis:mybatis": "DDD4J trade sample. MyBatis and MyBatis-Plus are separate scanned components."
+    }
+  },
+  "796957ec2d19be980feefd2fb928bfc8480ea1b577810a56999d2f31beffbfcc": {
+    "file": "ddd4j-quarkus-sample-mybatis-3.3.x.20260630-SNAPSHOT.jar",
+    "products": {
+      "mybatis:mybatis": "DDD4J trade sample. MyBatis and MyBatis-Plus are separate scanned components."
+    }
+  },
+  "5d40a39c439d741096ffafe76a94f2585532a9fd429064254e7d7d089b4541a9": {
+    "file": "mybatis-enhance-annotation-2.0.x.20260630-SNAPSHOT.jar",
+    "products": {
+      "mybatis:mybatis": "Easy4J mapper extension. MyBatis and MyBatis-Plus are separate scanned components."
+    }
+  },
+  "07e17f9bfc41e80d724af85e1fa86297c0ad89d126e1e9cdd16df03feb064367": {
+    "file": "mybatis-enhance-extension-2.0.x.20260630-SNAPSHOT.jar",
+    "products": {
+      "mybatis:mybatis": "Easy4J mapper extension. MyBatis and MyBatis-Plus are separate scanned components."
+    }
+  },
+  "2418685c28b1e8f0de0efb85c86bb00e4bdb2eb47f0fd7cc2504ebbb31a3433e": {
+    "file": "mybatis-plus-enhance-core-2.0.x.20260630-SNAPSHOT.jar",
+    "products": {
+      "mybatis:mybatis": "Easy4J mapper extension. MyBatis and MyBatis-Plus are separate scanned components."
+    }
+  },
+  "9f4150d7e791092993a3d9c36827dc32aa602029e9884e85a46b0b1a244d6376": {
+    "file": "mybatis-plus-enhance-extension-2.0.x.20260630-SNAPSHOT.jar",
+    "products": {
+      "mybatis:mybatis": "Easy4J mapper extension. MyBatis and MyBatis-Plus are separate scanned components."
+    }
   }
 }

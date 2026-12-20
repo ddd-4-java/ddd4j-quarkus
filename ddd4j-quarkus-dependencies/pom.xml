@@ -21,6 +21,8 @@
         <revision>3.3.x.20260630-SNAPSHOT</revision>
         <ddd4j.version>2.0.x.20260630-SNAPSHOT</ddd4j.version>
         <quarkus.build.skip>false</quarkus.build.skip>
+        <!-- 校验扩展统一使用支持 Java 17 的 Tika 4.3，避免 4.0.0 被匹配到 alpha 预发布版。 -->
+        <tika-bom.version>4.3.0</tika-bom.version>
         <quarkus-bom.version>3.40.2.1</quarkus-bom.version>
         <quarkus-amazon-services-bom.version>3.21.0</quarkus-amazon-services-bom.version>
         <quarkus-artemis-bom.version>3.14.3</quarkus-artemis-bom.version>
@@ -165,7 +167,15 @@
                 <type>pom</type>
                 <scope>import</scope>
             </dependency>
-            <!-- 3. ddd4j 底座后 import：保留非 Quarkus 第三方组件的统一管理。 -->
+            <!-- 3. 在底座之前导入，保证检测器、解析器和核心使用同一版本。 -->
+            <dependency>
+                <groupId>org.apache.tika</groupId>
+                <artifactId>tika-bom</artifactId>
+                <version>${tika-bom.version}</version>
+                <type>pom</type>
+                <scope>import</scope>
+            </dependency>
+            <!-- 4. ddd4j 底座后 import：保留非 Quarkus 第三方组件的统一管理。 -->
             <dependency>
                 <groupId>io.ddd4j</groupId>
                 <artifactId>ddd4j-dependencies</artifactId>
