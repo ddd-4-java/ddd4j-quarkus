@@ -36,7 +36,7 @@
 - ddd4j：沿用原先排除的 Spring、Jackson 2/3、内部 ddd4j 和 Easy4J；有 Disruptor 的分支按 JDK 8 固定 3.4.4、JDK 17/21 固定 4.0.0。
 - Boot：沿用原先排除的 Spring、Jackson 2/3 和内部 ddd4j。
 - Javalin：沿用原先排除的 Javalin/OpenAPI 和内部 ddd4j。
-- Quarkus 的 `feature/3.3.x` 和 `feature/4.0.x` 都固定 `quarkus-bom.version=3.40.2.1` 和 `mysql.version=26.10.0`。前者使用 JDK 17 和 `./mvnw`，后者使用 JDK 21 和 `./mvnw-quarkus`。保留策略中五个 EasyExcel 坐标的 5.0.1 版本，排除内部 DDD4J。Quarkiverse 扩展采用独立版本。
+- Quarkus 的 `master` 跟随 `feature/4.0.x`。`master`、`feature/3.3.x` 和 `feature/4.0.x` 都固定 `quarkus-bom.version=3.40.2.1` 和 `mysql.version=26.10.0`。`feature/3.3.x` 使用 JDK 17 和 `./mvnw`，另外两条分支使用 JDK 21 和 `./mvnw-quarkus`。保留策略中五个 EasyExcel 坐标的 5.0.1 版本，排除内部 DDD4J。Quarkiverse 扩展采用独立版本。
 - Cloud：沿用原先排除的 Spring、Alibaba Cloud、内部 ddd4j 和对应版本属性。
 
 固定版本和排除项仍参加漏洞扫描。调整 Quarkus 或 Connector/J 时须同时核对[平台 BOM 与构建模型](../ddd4j-quarkus-dependencies/src/test/python/verify_bom_arbitration.py)，并按[安全门禁](superpowers/specs/2026-12-17-security-gate.md)核实两份 SBOM 中的实际驱动。项目继续使用 Quarkus 3。

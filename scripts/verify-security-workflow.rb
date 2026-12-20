@@ -65,91 +65,88 @@ assert(contract['name'] == 'Security contract' && !contract.key?('if') &&
        !contract.key?('permissions') && !contract.key?('environment') &&
        !contract.to_s.match?(/secrets|\.\/\.github\/actions/) &&
        contract.to_s.include?('Privileged dependency scan deferred'), 'contract must always run without secrets')
-action = {}
-pom = File.join(ROOT, 'pom.xml')
-if !File.exist?(pom)
-  dispatch = jobs.fetch('dispatch')
-  assert(jobs.keys.sort == %w[contract dispatch] && !workflow.to_s.include?('secrets.'), 'controller isolation')
-  assert(triggers.fetch('schedule') == [{ 'cron' => '23 3 * * 1' }], 'weekly schedule')
-  assert(dispatch.dig('strategy', 'matrix', 'branch').sort == %w[feature/3.3.x feature/4.0.x] &&
-         dispatch.dig('strategy', 'fail-fast') == false, 'both maintenance lines')
-  assert(dispatch['permissions'] == { 'actions' => 'write', 'contents' => 'read' } &&
-         !dispatch.to_s.include?('checkout'), 'dispatch must not execute project code')
-  %w[github.ref_protected refs/heads/master schedule workflow_dispatch].each do |word|
-    assert(dispatch.fetch('if').include?(word), "missing dispatch condition #{word}")
-  end
-  %w[.protected expected_sha workflow_run_id .head_sha .conclusion /artifacts].each do |word|
-    assert(dispatch.to_s.include?(word), "missing dispatch check #{word}")
-  end
-else
-  action = load_yaml(ACTION_PATH)
-  four = File.read(pom).include?('<revision>4.0.x.')
-  line = four ? '4.0.x' : '3.3.x'
-  guard = "github.repository == 'ddd-4-java/ddd4j-quarkus' && github.ref_protected && github.ref == 'refs/heads/feature/#{line}' && (github.event_name == 'workflow_dispatch' || github.event_name == 'push')"
-  assert(jobs.keys.sort == %w[authorize complete contract publish scan update], 'unexpected job')
-  authorize, update, scan, publish, complete = jobs.values_at('authorize', 'update', 'scan', 'publish', 'complete')
-  assert(authorize['needs'] == 'contract' && authorize.to_s.include?(guard) &&
-         authorize.to_s.include?('inputs.expected_sha') && authorize.to_s.include?('GITHUB_SHA'), 'SHA guard')
-  assert(update['if'] == guard && update['needs'] == 'authorize' && update['permissions'] == {} &&
-         update['environment'] == 'ddd4j-security-scan' && !update.to_s.match?(/checkout|\.\/\.github|mvnw/),
-         'database isolation')
-  assert(workflow.to_s.scan(/secrets\./).size == 2 && update.to_s.include?('secrets.NVD_API_KEY') &&
-         scan.to_s.include?('secrets.MAVEN_SETTINGS_XML') && !action.to_s.match?(/nvd-api-key|NVD_API_KEY/),
-         'one secret per job')
-  %w[dependency-check-maven:12.2.2:update-only -DnvdApiKeyEnvironmentVariable=NVD_API_KEY
-     -DfailOnError=true -Ddependency-check.skip=false actions/cache/restore@ actions/cache/save@
-     schema11 github].each do |word|
-    assert(update.to_s.include?(word), "missing database requirement #{word}")
-  end
-  assert(scan['if'] == guard && scan['needs'] == 'update' && !scan.key?('permissions') &&
-         scan.to_s.include?('fail-on-cache-miss') && scan.to_s.include?('needs.update.outputs.key') &&
-         scan.to_s.include?('verify-security-reports.py') &&
-         scan.fetch('steps').any? { |s| s.dig('with', 'if-no-files-found') == 'error' }, 'scan evidence')
-  assert(jobs.select { |_, j| j.to_s.include?('./.github/actions/security-scan') }.keys == ['scan'], 'scan caller')
-  assert(publish['needs'] == 'scan' && publish['if'].end_with?(guard) &&
-         publish['permissions'] == { 'actions' => 'read', 'contents' => 'read', 'security-events' => 'write' } &&
-         publish['steps'].all? { |s| s.fetch('uses').match?(%r{\A(actions/download-artifact|github/codeql-action/upload-sarif)@}) } &&
-         publish['steps'].last.dig('with', 'wait-for-processing') == true &&
-         publish.to_s.include?('dependency-check-report.sarif'), 'SARIF isolation')
-  assert(complete.fetch('needs').sort == jobs.keys.sort - ['complete'] &&
-         complete['if'].include?('always()') && complete.fetch('steps').last.fetch('run').include?('all(.[]; .result == "success")'), 'completion')
-  commands = action.dig('runs', 'steps').map { |step| step['run'] }.compact
-  assert(commands.shift.strip == 'python3 -B ddd4j-quarkus-dependencies/src/test/python/verify_bom_arbitration.py',
-         'both Connector/J effective models must be verified before install')
-  assert(commands.delete_at(3).strip == 'python3 -B scripts/security_inventory.py', 'stage all Maven artifacts')
-  raw = Shellwords.split(commands.delete_at(3))
-  assert(raw.shift(3) == %w[python3 -B scripts/security_products.py], 'unfiltered product audit')
-  final = Shellwords.split(commands.last)
-  mapping = '-DsuppressionFile=$GITHUB_WORKSPACE/target/odc-product-mapping.xml'
-  assert(final.delete(mapping) && final.none? { |word| word.include?('suppression') }, 'reviewed mappings only')
-  assert(raw == final, 'same raw scan')
-  assert(commands.size == 4, 'expected install, two SBOMs and aggregate scan')
-  commands.each do |goal|
-    assert(Shellwords.split(goal).first == (four ? './mvnw-quarkus' : './mvnw'), 'wrong Maven entrypoint')
-  end
-  assert(commands.first.include?('install') && commands.first.include?('-DskipTests=false'), 'reactor artifacts')
-  %w[runtime build-test].each_with_index do |scope, i|
-    command = commands[i+1]
-    assert(command.include?("target/sbom/#{scope}") && command.include?('cyclonedx-maven-plugin:2.9.2:makeAggregateBom') &&
-           %w[Test Provided System].all? { |s| command.include?("-Dinclude#{s}Scope=#{i == 1}") }, "SBOM #{scope}")
-  end
-  %w[org.owasp:dependency-check-maven:12.2.2:aggregate -Ddependency-check.skip=false -DautoUpdate=false
-     -DfailOnError=true -DfailBuildOnCVSS=7 -DskipTestScope=false -DskipProvidedScope=false
-     -DskipSystemScope=false -DscanDirectory=target/security-inputs -Dformats=HTML,JSON,SARIF -Dodc.outputDirectory=].each do |word|
-    assert(commands.last.split.include?(word) || (word.end_with?('=') && commands.last.include?(word)), "missing #{word}")
-  end
-  if four
-    wrapper = File.read(File.join(ROOT, 'mvnw-quarkus'))
-    command = wrapper[/^exec (.*)\z/m, 1]
-    assert(command, 'missing Maven wrapper exec')
-    args = Shellwords.split(command.gsub(/\\\n/, ' '))
-    assert(args.first == '$REPOSITORY_ROOT/mvnw' && args.last == '$@', 'wrapper must forward Maven goals')
-    assert(args.each_cons(2).include?(['--install-settings', '$GLOBAL_SETTINGS']), 'installation settings')
-    assert(args.include?('-Dddd4j.maven.home=$MAVEN3_HOME'), 'Maven 3 home bridge')
-  else
-    assert(!action.to_s.include?('ddd4j.maven.home'), 'Maven 3 contract')
-  end
+dispatch = jobs.fetch('dispatch')
+assert(!dispatch.key?('environment') && !dispatch.to_s.match?(/secrets\.|NVD_API_KEY|MAVEN_SETTINGS_XML/), 'controller isolation')
+assert(triggers.fetch('schedule') == [{ 'cron' => '23 3 * * 1' }], 'weekly schedule')
+assert(dispatch.dig('strategy', 'matrix', 'branch').sort == %w[feature/3.3.x feature/4.0.x] &&
+       dispatch.dig('strategy', 'fail-fast') == false, 'both maintenance lines')
+assert(dispatch['permissions'] == { 'actions' => 'write', 'contents' => 'read' } &&
+       !dispatch.to_s.include?('checkout'), 'dispatch must not execute project code')
+controller = "github.repository == 'ddd-4-java/ddd4j-quarkus' && github.ref == 'refs/heads/master' && github.ref_protected && (github.event_name == 'schedule' || github.event_name == 'workflow_dispatch')"
+assert(dispatch['if'] == controller && dispatch['steps'].size == 1 && dispatch['steps'][0].key?('run'),
+       'only protected master may dispatch without project code')
+%w[.protected inputs.expected_sha GITHUB_SHA .tree.sha expected_sha workflow_run_id .head_sha .conclusion /artifacts scannedJars hashlib.sha256 security-manifest.json].each do |word|
+  assert(dispatch.to_s.include?(word), "missing dispatch check #{word}")
 end
+assert(dispatch['needs'] == 'contract' && dispatch.to_s.include?('Forbidden Spring component'), 'dispatch boundary')
+
+pom = File.join(ROOT, 'pom.xml')
+action = load_yaml(ACTION_PATH)
+four = File.read(pom).include?('<revision>4.0.x.')
+assert(four, 'master and feature/4.0.x require the 4.0.x model')
+line = '4.0.x'
+guard = "github.repository == 'ddd-4-java/ddd4j-quarkus' && github.ref_protected && github.ref == 'refs/heads/feature/#{line}' && (github.event_name == 'workflow_dispatch' || github.event_name == 'push')"
+assert(jobs.keys.sort == %w[authorize complete contract dispatch publish scan update], 'unexpected job')
+authorize, update, scan, publish, complete = jobs.values_at('authorize', 'update', 'scan', 'publish', 'complete')
+selection = "(github.event_name == 'workflow_dispatch' && github.ref != 'refs/heads/master') || (github.event_name == 'push' && github.ref == 'refs/heads/feature/4.0.x')"
+assert(authorize['if'] == selection && complete['if'] == "always() && (#{selection})", 'scan routing')
+assert(authorize['needs'] == 'contract' && authorize.to_s.include?(guard) &&
+       authorize.to_s.include?('inputs.expected_sha') && authorize.to_s.include?('GITHUB_SHA'), 'SHA guard')
+assert(update['if'] == guard && update['needs'] == 'authorize' && update['permissions'] == {} &&
+       update['environment'] == 'ddd4j-security-scan' && !update.to_s.match?(/checkout|\.\/\.github|mvnw/),
+       'database isolation')
+assert(workflow.to_s.scan(/secrets\./).size == 2 && update.to_s.include?('secrets.NVD_API_KEY') &&
+       scan.to_s.include?('secrets.MAVEN_SETTINGS_XML') && !action.to_s.match?(/nvd-api-key|NVD_API_KEY/),
+       'one secret per job')
+%w[dependency-check-maven:12.2.2:update-only -DnvdApiKeyEnvironmentVariable=NVD_API_KEY
+   -DfailOnError=true -Ddependency-check.skip=false actions/cache/restore@ actions/cache/save@
+   schema11 github].each do |word|
+  assert(update.to_s.include?(word), "missing database requirement #{word}")
+end
+assert(scan['if'] == guard && scan['needs'] == 'update' && !scan.key?('permissions') &&
+       scan.to_s.include?('fail-on-cache-miss') && scan.to_s.include?('needs.update.outputs.key') &&
+       scan.to_s.include?('verify-security-reports.py') &&
+       scan.fetch('steps').any? { |s| s.dig('with', 'if-no-files-found') == 'error' }, 'scan evidence')
+assert(jobs.select { |_, j| j.to_s.include?('./.github/actions/security-scan') }.keys == ['scan'], 'scan caller')
+assert(publish['needs'] == 'scan' && publish['if'].end_with?(guard) &&
+       publish['permissions'] == { 'actions' => 'read', 'contents' => 'read', 'security-events' => 'write' } &&
+       publish['steps'].all? { |s| s.fetch('uses').match?(%r{\A(actions/download-artifact|github/codeql-action/upload-sarif)@}) } &&
+       publish['steps'].last.dig('with', 'wait-for-processing') == true &&
+       publish.to_s.include?('dependency-check-report.sarif'), 'SARIF isolation')
+assert(complete.fetch('needs').sort == %w[authorize contract publish scan update] &&
+       complete['if'].include?('always()') && complete.fetch('steps').last.fetch('run').include?('all(.[]; .result == "success")'), 'completion')
+commands = action.dig('runs', 'steps').map { |step| step['run'] }.compact
+assert(commands.shift.strip == 'python3 -B ddd4j-quarkus-dependencies/src/test/python/verify_bom_arbitration.py',
+       'both Connector/J effective models must be verified before install')
+assert(commands.delete_at(3).strip == 'python3 -B scripts/security_inventory.py', 'stage all Maven artifacts')
+raw = Shellwords.split(commands.delete_at(3))
+assert(raw.shift(3) == %w[python3 -B scripts/security_products.py], 'unfiltered product audit')
+final = Shellwords.split(commands.last)
+mapping = '-DsuppressionFile=$GITHUB_WORKSPACE/target/odc-product-mapping.xml'
+assert(final.delete(mapping) && final.none? { |word| word.include?('suppression') }, 'reviewed mappings only')
+assert(raw == final, 'same raw scan')
+assert(commands.size == 4, 'expected install, two SBOMs and aggregate scan')
+commands.each do |goal|
+  assert(Shellwords.split(goal).first == './mvnw-quarkus', 'wrong Maven entrypoint')
+end
+assert(commands.first.include?('install') && commands.first.include?('-DskipTests=false'), 'reactor artifacts')
+%w[runtime build-test].each_with_index do |scope, i|
+  command = commands[i+1]
+  assert(command.include?("target/sbom/#{scope}") && command.include?('cyclonedx-maven-plugin:2.9.2:makeAggregateBom') &&
+         %w[Test Provided System].all? { |s| command.include?("-Dinclude#{s}Scope=#{i == 1}") }, "SBOM #{scope}")
+end
+%w[org.owasp:dependency-check-maven:12.2.2:aggregate -Ddependency-check.skip=false -DautoUpdate=false
+   -DfailOnError=true -DfailBuildOnCVSS=7 -DskipTestScope=false -DskipProvidedScope=false
+   -DskipSystemScope=false -DscanDirectory=target/security-inputs -Dformats=HTML,JSON,SARIF -Dodc.outputDirectory=].each do |word|
+  assert(commands.last.split.include?(word) || (word.end_with?('=') && commands.last.include?(word)), "missing #{word}")
+end
+wrapper = File.read(File.join(ROOT, 'mvnw-quarkus'))
+command = wrapper[/^exec (.*)\z/m, 1]
+assert(command, 'missing Maven wrapper exec')
+args = Shellwords.split(command.gsub(/\\\n/, ' '))
+assert(args.first == '$REPOSITORY_ROOT/mvnw' && args.last == '$@', 'wrapper must forward Maven goals')
+assert(args.each_cons(2).include?(['--install-settings', '$GLOBAL_SETTINGS']), 'installation settings')
+assert(args.include?('-Dddd4j.maven.home=$MAVEN3_HOME'), 'Maven 3 home bridge')
 assert(values_for_key([workflow, action], 'continue-on-error').empty?, 'cannot ignore failure')
 values_for_key([workflow, action], 'if').each do |condition|
   assert(condition.to_s.strip != 'false', 'disabled step')

@@ -50,7 +50,7 @@ Renovate 每次动态列出仓库全部分支，排除 `renovate/` 机器人分�
    warning 时仍需按 Dashboard / 日志判断覆盖完整性。
 4. 手动运行一次，检查 Dependency Dashboard、Actions 日志及
    `dependency-maintenance-<run_id>` artifact，确认每个业务分支被处理，并检查更新 PR 的 CI。
-   目前 master / feature/superpowers-init 无 Maven POM，两个维护分支有业务依赖。
+   `master` 与 `feature/4.0.x` 共用 Java 21 项目，`feature/3.3.x` 保留 Java 17 兼容性。
 
 PR/push 只执行无 secret 的策略测试、Renovate 官方配置验证和 actionlint；不会创建更新 PR。
 定时及手动更新 job 的 token 不暴露给 PR job。不要再让另一套 Renovate 实例同时使用
@@ -67,7 +67,7 @@ PR/push 只执行无 secret 的策略测试、Renovate 官方配置验证和 act
 | 坐标/分支 | 策略 |
 |---|---|
 | `io.quarkus:*`、`io.quarkus.platform:*` / feature/3.3.x | 固定 3.40.2.1 |
-| `io.quarkus:*`、`io.quarkus.platform:*` / feature/4.0.x | 固定 3.40.2.1 |
+| `io.quarkus:*`、`io.quarkus.platform:*` / master、feature/4.0.x | 固定 3.40.2.1 |
 | `io.ddd4j:*` 及子 group | 排除更新，保留各维护线的上游底座及本仓版本 |
 | 其余 | 最新稳定版本，包括 major，不自动合并 |
 

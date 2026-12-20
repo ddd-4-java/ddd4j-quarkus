@@ -17,6 +17,12 @@
         "quarkus-bom.version": "3.40.2.1",
         "mysql.version": "26.10.0"
       }
+    },
+    "master": {
+      "fixed_properties": {
+        "quarkus-bom.version": "3.40.2.1",
+        "mysql.version": "26.10.0"
+      }
     }
   },
   "fixed_properties": {},

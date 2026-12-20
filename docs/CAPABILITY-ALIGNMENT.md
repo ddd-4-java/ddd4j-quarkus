@@ -3,7 +3,7 @@
 | 维护线 | Java | Maven | DDD4J | JSON |
 |---|---|---|---|---|
 | `feature/3.3.x` | 17 编译，17 和 21 验证 | `./mvnw` 3.9.16 | 2.0.x | Jackson 2 |
-| `feature/4.0.x` | 21 | `./mvnw-quarkus` 4.0.0-rc-6 | 3.0.x | 消息用 Jackson 3，REST 用 Jackson 2 |
+| `master`、`feature/4.0.x` | 21 | `./mvnw-quarkus` 4.0.0-rc-6 | 3.0.x | 消息用 Jackson 3，REST 用 Jackson 2 |
 
 两条线沿用 Quarkus 3.40.2.1。[双模型校验](../ddd4j-quarkus-dependencies/src/test/python/verify_bom_arbitration.py) 先验证原始平台，再验证仅将 Connector/J 固定为 26.10.0 的构建。安全扫描要求运行时和构建测试清单都只有这一个驱动，且实际 JAR 的摘要一致。
 

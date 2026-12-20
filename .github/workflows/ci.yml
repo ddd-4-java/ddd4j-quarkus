@@ -1,7 +1,7 @@
-# CI: Build, test, and integration test for ddd4j-quarkus (feature/4.0.x — Maven 4 / Java 21)
+# CI: Build, test, and integration test for ddd4j-quarkus (master and feature/4.0.x — Maven 4 / Java 21)
 #
-# ddd4j-quarkus resolves its published ddd4j 3.0.x SNAPSHOT from the configured
-# remote Maven repository. Both Maven jobs verify this from an empty cache first.
+# All jobs start with an empty Maven repository. Public builds (including master)
+# compile pinned upstream sources. Protected 4.0.x builds use published snapshots.
 #
 # ─────────────────────────────────────────────────────────────────────────────
 # P1-5 重构（2026-09-02）：拆分 infrastructure-integration 为 13 个 broker matrix jobs
