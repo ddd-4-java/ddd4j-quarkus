@@ -6,7 +6,7 @@ metadata:
     - "event-store"
     - "cqrs"
     - "panache"
-  guide: "https://github.com/ddd-4-java/ddd4j-quarkus/blob/master/docs/MIGRATION-event-store-panache.md"
+  guide: "https://github.com/ddd-4-java/ddd4j-quarkus/blob/feature/4.0.x/README.md"
   categories:
     - "data"
   status: "stable"

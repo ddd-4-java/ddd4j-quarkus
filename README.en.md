@@ -301,7 +301,7 @@ Branch names track DDD4J Quarkus releases. Both branches use Quarkus 3. See the 
 ## Documentation and community
 
 - **Explore the examples** · [Example guides](ddd4j-quarkus-samples/README.md) · [Authentication migration](docs/MIGRATION-auth-security-to-satoken.md)
-- **Build and maintain** · [Maven 4 and Quarkus](docs/MAVEN4-QUARKUS-SETTINGS-WORKAROUND.md) · [Dependency maintenance](docs/DEPENDENCY-MAINTENANCE.md) · [Security checks](docs/superpowers/specs/2026-12-17-security-gate.md)
+- **Build and maintain** · [Maven 4 and Quarkus](docs/MAVEN4-QUARKUS-SETTINGS-WORKAROUND.md) · [Dependency maintenance](docs/weekly-dependencies.md) · [Security checks](docs/superpowers/specs/2026-12-17-security-gate.md)
 
 <a id="contributing"></a>
 <a id="p5-a-发布依赖与本地构建"></a>

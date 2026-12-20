@@ -46,6 +46,12 @@ jobs:
         with:
           fail_level: error
           filter_mode: nofilter
+      - name: Test build gates and check Java sources
+        run: |
+          python3 -B -m unittest discover -s scripts -p 'test_*.py'
+          python3 -B -m unittest discover -s scripts/tests -p 'test_*.py'
+          python3 -B scripts/check_no_records.py
+          python3 -B scripts/verify_model41_parent_contract.py . --allowlist config/consistency/model41-parent-warning-allowlist.tsv
 
   unit-and-contract:
     name: Java ${{ matrix.java }} verify
@@ -88,6 +94,7 @@ jobs:
           --require-test io.ddd4j.quarkus.sample.jwt.JwtJourneyTest#verifiesIdentityAndRevocation
           --require-test io.ddd4j.quarkus.sample.jwt.JwtJourneyTest#tradesWithRoleOwnerAndTenantChecks
           --require-test io.ddd4j.quarkus.mq.mqttmica.MicaMqttQuarkusIntegrationTest#shouldPublishAndConsumeOrderCreatedEventEndToEnd
+          --require-test io.ddd4j.quarkus.mq.mqttmica.MicaMqttContainerClientIntegrationTest#shouldPublishAndConsumeEventThroughRealMicaMqttContainer
           --require-test io.ddd4j.quarkus.mq.ons.OnsQuarkusIntegrationTest#shouldInjectMQClient
           --require-test io.ddd4j.quarkus.mq.ons.OnsQuarkusIntegrationTest#shouldPublishAndConsumeOrderCreatedEventEndToEnd
           --require-test io.ddd4j.quarkus.sample.NettyMacDnsTest#bothMacArchitecturesAreAvailableAndMacUsesNativeDns
@@ -100,6 +107,43 @@ jobs:
           --require-test io.ddd4j.quarkus.sample.auth.satoken.AuthJourneyTest#interleavedSessionsAndExceptionalRequestShouldRemainIsolated
           --require-test io.ddd4j.quarkus.sample.auth.shiro.AuthJourneyTest#loginShouldRestoreOnlyItsOwnSessionAndLogoutShouldRevokeToken
           --require-test io.ddd4j.quarkus.sample.auth.shiro.AuthJourneyTest#interleavedSessionsAndExceptionalRequestShouldRemainIsolated
+          --require-test io.ddd4j.quarkus.data.jpa.PostgresContainerCrudSmokeTest#shouldCreateTableAndCrudRoundTrip
+          --require-test io.ddd4j.quarkus.data.jpa.PostgresHibernateContainerIntegrationTest#shouldPersistReloadAndCountEntityAfterCommit
+          --require-test io.ddd4j.quarkus.data.jpa.PostgresHibernateContainerIntegrationTest#shouldDiscardEntityRolledBackInTransaction
+          --require-test io.ddd4j.quarkus.data.jpa.PostgresHibernateContainerIntegrationTest#shouldUpdateAndDeleteEntityRoundTrip
+          --require-test io.ddd4j.quarkus.data.jpa.PostgresHibernateContainerIntegrationTest#shouldKeepSessionFactoryOpenForReuseAndCloseCleanly
+          --require-test io.ddd4j.quarkus.data.jpa.PostgresJdbcContainerSmokeTest#jdbcRoundTripAgainstContainer
+          --require-test io.ddd4j.quarkus.mq.activemq.ActiveMqContainerClientIntegrationTest#shouldPublishAndConsumeEventThroughRealArtemisContainer
+          --require-test io.ddd4j.quarkus.mq.kafka.KafkaContainerClientIntegrationTest#shouldPublishAndConsumeEventThroughRealKafkaContainer
+          --require-test io.ddd4j.quarkus.mq.mqtt.MqttContainerClientIntegrationTest#shouldPublishAndConsumeEventThroughRealMqttContainer
+          --require-test io.ddd4j.quarkus.mq.nats.NatsContainerClientIntegrationTest#shouldPublishAndConsumeEventThroughRealNatsContainer
+          --require-test io.ddd4j.quarkus.mq.ons.OnsOfflineFakeCredentialsIntegrationTest#shouldCompleteProducerWarmUpOfflineWithFakeCredentials
+          --require-test io.ddd4j.quarkus.mq.ons.OnsOfflineFakeCredentialsIntegrationTest#shouldSkipInitializationWhenBrokerPropertyMismatch
+          --require-test io.ddd4j.quarkus.mq.ons.OnsOfflineFakeCredentialsIntegrationTest#shouldFailFastWhenFakeCredentialsMissing
+          --require-test io.ddd4j.quarkus.mq.pulsar.PulsarContainerClientIntegrationTest#shouldPublishAndConsumeEventThroughRealPulsarContainer
+          --require-test io.ddd4j.quarkus.mq.rabbit.RabbitMqContainerClientIntegrationTest#shouldPublishAndConsumeEventThroughRealRabbitContainer
+          --require-test io.ddd4j.quarkus.mq.redisstream.RedisStreamContainerClientIntegrationTest#shouldPublishAndConsumeEventThroughRealRedisStreamContainer
+          --require-test io.ddd4j.quarkus.mq.rocket.RocketMqContainerClientIntegrationTest#shouldPublishAndConsumeEventThroughRealRocketMQContainer
+          --require-test io.ddd4j.quarkus.mq.sqs.SqsContainerClientIntegrationTest#shouldPublishAndConsumeEventThroughLocalStackSqsContainer
+          --require-test io.ddd4j.quarkus.mq.tdmq.TdmqOfflineFakeCredentialsIntegrationTest#shouldPublishAndConsumeRoundTripWithFakeCredentialsOverInMemoryFallback
+          --require-test io.ddd4j.quarkus.mq.tdmq.TdmqOfflineFakeCredentialsIntegrationTest#shouldSkipInitializationWhenBrokerPropertyMismatch
+          --require-test io.ddd4j.quarkus.mq.tdmq.TdmqOfflineFakeCredentialsIntegrationTest#shouldFailFastWhenConsumerAutoStartDisabled
+          --require-test io.ddd4j.quarkus.mq.testcontainers.MqttPersistenceLifecycleTest#shouldKeepOnePersistenceDirectoryAcrossRepeatedStartsAndRestoreIt
+          --require-test io.ddd4j.quarkus.mq.testcontainers.MqttPersistenceLifecycleTest#shouldRestoreDirectoryAndCleanFailedStartBeforeRetry
+          --require-test io.ddd4j.quarkus.mq.testcontainers.MqttPersistenceLifecycleTest#shouldRestoreDirectoryWhenPropertiesFail
+          --require-test io.ddd4j.quarkus.mq.testcontainers.MqttPersistenceLifecycleTest#shouldRetryFailedCleanupBeforeInstallingTheNextDirectoryOverride
+          --require-test io.ddd4j.quarkus.mq.testcontainers.MqttPersistenceLifecycleTest#shouldRestoreDirectoryIfPersistenceDirectoryCannotBeCreated
+          --require-test io.ddd4j.quarkus.mq.testcontainers.SqsQuarkusTestResourceContractTest#shouldExposeReachableLocalStackSqsEndpointContract
+          --require-test io.ddd4j.quarkus.mq.testcontainers.SqsQuarkusTestResourceContractTest#shouldRestartCleanlyAfterStopWithUnstartedStopBeingIdempotent
+          --require-test io.ddd4j.quarkus.auth.license.LicenseEnabledEndToEndQuarkusTest#licenseVerifyBeanAssembledWhenLicenseEnabled
+          --require-test io.ddd4j.quarkus.auth.license.LicenseEnabledEndToEndQuarkusTest#fixtureUsesUniquePrivateTemporaryDirectory
+          --require-test io.ddd4j.quarkus.auth.license.LicenseEnabledEndToEndQuarkusTest#failedFixturePreparationDeletesTemporaryKeyMaterial
+          --require-test io.ddd4j.quarkus.auth.license.LicenseEnabledEndToEndQuarkusTest#falseSigningResultDeletesPartialKeyMaterialAndClearsBridgeProperty
+          --require-test io.ddd4j.quarkus.auth.license.LicenseEnabledEndToEndQuarkusTest#fixtureCleanupRemovesNestedFilesAndClearsItsBridgeProperty
+          --require-test io.ddd4j.quarkus.mq.testcontainers.AbstractTestContainerFixtureTest#shouldRetainDedicatedPulsarReadinessForTdmq
+          --require-test io.ddd4j.quarkus.mq.testcontainers.AbstractTestContainerFixtureTest#shouldCopyReadOnlyBrokerConfigForRocketMqContainerUser
+          --require-test io.ddd4j.quarkus.web.Ddd4jQuarkusWebConsumerTest#shouldDiscoverMainRepositoryWebFilterAndPropagateTenant
+          --require-test io.ddd4j.quarkus.web.Ddd4jQuarkusWebConsumerTest#shouldClearRequestStateBeforePostResponseProbeRuns
           .
       - name: Exercise both JWT modes and inspect all packaged samples
         run: python3 -B scripts/verify-jwt-runner.py
@@ -181,7 +225,7 @@ jobs:
             test_class: io.ddd4j.quarkus.mq.mqtt.MqttQuarkusIntegrationTest
             required_test: io.ddd4j.quarkus.mq.mqtt.MqttQuarkusIntegrationTest#shouldPublishAndConsumeOrderCreatedEventEndToEnd
           - broker: mqtt-mica
-            coverage: linux-roundtrip-mac-arm64-skip
+            coverage: public-roundtrip
             test_class: io.ddd4j.quarkus.mq.mqttmica.MicaMqttQuarkusIntegrationTest
             required_test: io.ddd4j.quarkus.mq.mqttmica.MicaMqttQuarkusIntegrationTest#shouldPublishAndConsumeOrderCreatedEventEndToEnd
           - broker: nats

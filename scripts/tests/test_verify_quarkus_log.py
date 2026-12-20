@@ -35,6 +35,23 @@ class VerifyQuarkusLogTest(unittest.TestCase):
         self.assertNotEqual(0, result.returncode)
         self.assertIn("deprecated Quarkus configuration", result.stderr)
 
+    def test_rejects_lost_redis_consumer_connection(self):
+        result = self.run_verifier(
+            "ERROR [### DDD4J-MQ : redisStreamMQClient ###] Consume MQ failed!: "
+            "redis.clients.jedis.exceptions.JedisConnectionException: Unexpected end of stream.\n"
+        )
+        self.assertNotEqual(0, result.returncode)
+        self.assertIn("Redis Stream consumer failed", result.stderr)
+
+    def test_rejects_interrupted_sqs_ack_after_successful_listener(self):
+        result = self.run_verifier(
+            "ERROR Consume MQ failed: java.lang.IllegalStateException: SQS ack operation failed, id=private-id\n"
+            "[INFO] Tests run: 1, Failures: 0, Errors: 0, Skipped: 0\n[INFO] BUILD SUCCESS\n"
+        )
+        self.assertNotEqual(0, result.returncode)
+        self.assertIn("SQS acknowledgment failed", result.stderr)
+        self.assertNotIn("private-id", result.stderr)
+
     def test_rejects_failed_after_completion_even_when_tests_pass(self):
         result = self.run_verifier("WARN ARJUNA012129: TwoPhaseCoordinator.afterCompletion - failed\n")
         self.assertNotEqual(0, result.returncode)
@@ -78,6 +95,25 @@ class VerifyQuarkusLogTest(unittest.TestCase):
         )
         self.assertNotEqual(0, result.returncode)
         self.assertIn("Netty macOS DNS", result.stderr)
+
+    def test_rejects_empty_log(self):
+        result = self.run_verifier("  \n")
+        self.assertNotEqual(0, result.returncode)
+        self.assertIn("empty build log", result.stderr)
+
+    def test_diagnostics_identify_the_line_without_reprinting_configuration_values(self):
+        for warning in ("Unrecognized configuration key", "config property is deprecated",
+                        "Settings problem encountered"):
+            with self.subTest(warning=warning):
+                result = self.run_verifier(f"Starting\nWARN {warning} SAMPLE_PRIVATE_VALUE\n",
+                                           "--reject-settings-problems")
+                self.assertNotEqual(0, result.returncode)
+                self.assertIn("verify.log:2:", result.stderr)
+                self.assertNotIn("SAMPLE_PRIVATE_VALUE", result.stderr + result.stdout)
+
+    def test_accepts_clean_log(self):
+        result = self.run_verifier("[INFO] BUILD SUCCESS\n", "--reject-settings-problems")
+        self.assertEqual(0, result.returncode, result.stderr)
 
     def test_optionally_rejects_maven_settings_reader_problems(self):
         result = self.run_verifier(

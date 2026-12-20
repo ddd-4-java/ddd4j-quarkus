@@ -68,8 +68,9 @@ python3 -B ddd4j-quarkus-samples/scripts/verify-trade-runners.py
 ```bash
 hosts=:ddd4j-quarkus-sample-satoken,:ddd4j-quarkus-sample-shiro
 ./mvnw-quarkus -B -ntp -pl "$hosts" -am clean verify -DskipTests=false
-set -o pipefail
-./mvnw-quarkus -B -ntp -Pauth-lite -pl "$hosts" -am clean verify -DskipTests=false | tee auth-package.log
+set -eo pipefail
+./mvnw-quarkus -B -ntp -Pauth-lite -pl "$hosts" -am clean verify -DskipTests=false 2>&1 | tee auth-package.log
+python3 -B scripts/verify-quarkus-log.py --reject-settings-problems auth-package.log
 ./scripts/verify-auth-runners.sh auth-package.log
 ./ddd4j-quarkus-samples/scripts/run-auth.sh satoken lite
 ```

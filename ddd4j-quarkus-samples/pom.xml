@@ -48,7 +48,7 @@
     </modules>
 
     <properties>
-        <!-- 共享模块仅打包依赖 jar，十二个应用显式启用 Quarkus 构建 -->
+        <!-- 共享模块仅打包依赖 jar，十三个应用显式启用 Quarkus 构建 -->
         <quarkus.build.skip>true</quarkus.build.skip>
     </properties>
 
