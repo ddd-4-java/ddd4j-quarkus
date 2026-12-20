@@ -1,6 +1,18 @@
-> 2026-10-14 更新：以下内容保留为旧实现记录。当前执行契约、脚本和配置以 `docs/weekly-dependencies.md`、`.github/workflows/weekly-dependencies.yml`、`.github/dependency-policy.json` 与 `scripts/dependencies/check_dependencies.py` 为准；每个分支均保留 CI，读取目标分支策略。下文已退役的 Renovate/旧脚本路径不再作为运行指引。
-
 # 每周依赖维护
+
+当前执行规则见[每周全分支依赖维护统一契约](weekly-dependencies.md)。[工作流](../.github/workflows/weekly-dependencies.yml)在受保护的 `master` 调度，[检查脚本](../scripts/dependencies/check_dependencies.py)读取目标分支的[版本策略](../.github/dependency-policy.json)。先核对原依赖，再验证候选的构建、测试和扫描报告。提交升级 PR 前还会复核维护线及提交 SHA。
+
+本地验证控制器和工作流：
+
+```bash
+python3 -B -m unittest discover -s scripts/dependencies/tests -v
+actionlint .github/workflows/weekly-dependencies.yml
+```
+
+<details>
+<summary>历史记录 · 2026-10-14 前的 Renovate 实现（已退役）</summary>
+
+下文保留旧流程以便查阅历史记录。涉及的工作流名称、脚本、配置及凭据均已退役，不应执行。
 
 `.github/workflows/dependency-maintenance.yml` 每周一北京时间 **10:17** 运行，也可在
 Actions → Weekly dependency maintenance → Run workflow 手动执行。GitHub 的定时任务可能延迟。
@@ -38,7 +50,7 @@ Renovate 每次动态列出仓库全部分支，排除 `renovate/` 机器人分�
    warning 时仍需按 Dashboard / 日志判断覆盖完整性。
 4. 手动运行一次，检查 Dependency Dashboard、Actions 日志及
    `dependency-maintenance-<run_id>` artifact，确认每个业务分支被处理，并检查更新 PR 的 CI。
-   目前 master / feature/superpowers-init 无 Maven POM，两个维护分支有业务依赖。
+   `master` 与 `feature/4.0.x` 共用 Java 21 项目，`feature/3.3.x` 保留 Java 17 兼容性。
 
 PR/push 只执行无 secret 的策略测试、Renovate 官方配置验证和 actionlint；不会创建更新 PR。
 定时及手动更新 job 的 token 不暴露给 PR job。不要再让另一套 Renovate 实例同时使用
@@ -55,7 +67,7 @@ PR/push 只执行无 secret 的策略测试、Renovate 官方配置验证和 act
 | 坐标/分支 | 策略 |
 |---|---|
 | `io.quarkus:*`、`io.quarkus.platform:*` / feature/3.3.x | 固定 3.40.2.1 |
-| `io.quarkus:*`、`io.quarkus.platform:*` / feature/4.0.x | 固定 3.40.2.1 |
+| `io.quarkus:*`、`io.quarkus.platform:*` / master、feature/4.0.x | 固定 3.40.2.1 |
 | `io.ddd4j:*` 及子 group | 排除更新，保留各维护线的上游底座及本仓版本 |
 | 其余 | 最新稳定版本，包括 major，不自动合并 |
 
@@ -113,3 +125,5 @@ docker run --rm -v "$PWD:/config:ro" ghcr.io/renovatebot/renovate:latest \
 
 本地测试与 schema/workflow 检查不证明真实 API、私仓解析、跨分支更新 PR 或 PR 构建已通过。
 正式启用验收以默认分支上首次 Actions 运行结果为准。
+
+</details>

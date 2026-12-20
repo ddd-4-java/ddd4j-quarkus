@@ -1,9 +1,24 @@
+import tempfile
 import unittest
+from pathlib import Path
+from unittest.mock import patch
 
-from check_no_records import declarations
+from check_no_records import declarations, main
 
 
 class NoRecordsTest(unittest.TestCase):
+    def test_checks_pending_sources_including_new_files_after_module_moves(self):
+        with tempfile.TemporaryDirectory() as directory:
+            moved = Path(directory) / 'Moved.java'
+            moved.write_text('record Moved() {}')
+            deleted = Path(directory) / 'Removed.java'
+            with patch('sys.argv', ['check_no_records.py']), patch('builtins.print'), \
+                    patch('check_no_records.subprocess.run') as command:
+                command.return_value.stdout = f'{deleted}\0{moved}\0'.encode()
+                self.assertEqual(1, main())
+                for flag in ('--cached', '--others', '--exclude-standard'):
+                    self.assertIn(flag, command.call_args.args[0])
+
     def test_detects_public_nested_and_local_records(self):
         source = 'public record One(int x) {}\nclass A { record Two() {} void f(){ record Three() {} } }'
         self.assertEqual(list(declarations(source)), [(1, 'One'), (2, 'Two'), (2, 'Three')])

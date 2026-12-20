@@ -12,6 +12,7 @@
   <a href="pom.xml"><img src="https://img.shields.io/badge/Java-21-ED8B00" alt="Java 21"></a>
   <a href="ddd4j-quarkus-dependencies/pom.xml"><img src="https://img.shields.io/badge/Quarkus-3.40.2.1-4695EB" alt="Quarkus 3.40.2.1"></a>
   <a href="https://github.com/ddd-4-java/ddd4j-quarkus/actions/workflows/ci.yml?query=branch%3Amaster"><img src="https://github.com/ddd-4-java/ddd4j-quarkus/actions/workflows/ci.yml/badge.svg?branch=master" alt="CI · master"></a>
+  <a href="https://github.com/ddd-4-java/ddd4j-quarkus/actions/workflows/ci.yml?query=branch%3Afeature%2F4.0.x"><img src="https://github.com/ddd-4-java/ddd4j-quarkus/actions/workflows/ci.yml/badge.svg?branch=feature%2F4.0.x" alt="CI · feature/4.0.x"></a>
   <a href="LICENSE"><img src="https://img.shields.io/badge/License-Apache%202.0-2563EB" alt="Apache License 2.0"></a>
 </p>
 
@@ -34,7 +35,7 @@
   <img src="assets/ddd4j-quarkus-layers.zh-CN.svg" width="100%" alt="Quarkus 云原生应用定义用例和事务边界，DDD4J Quarkus 通过 CDI 装配适配器，DDD4J 提供聚合根、仓储接口、命令与领域事件。">
 </p>
 
-**当前分支** · `master`（跟随 `feature/4.0.x`） · Quarkus 3.40.2.1 · JDK 21 · DDD4J 3.0.x · [其他版本](#versions)
+**适用分支** · `master` 和 `feature/4.0.x` · Quarkus 3.40.2.1 · JDK 21 · DDD4J 3.0.x · [其他版本](#versions)
 
 已有 Quarkus 应用可以直接[添加依赖](#integration)。想了解支付超时后如何安全重试，请看[商品交易示例](#samples)。
 
@@ -303,7 +304,7 @@ ddd4j.cache.default-type=CAFFEINE
 - **从示例开始** · [示例索引](ddd4j-quarkus-samples/README.md) · [鉴权迁移](docs/MIGRATION-auth-security-to-satoken.md)
 - **构建与维护** · [Maven 4 与 Quarkus](docs/MAVEN4-QUARKUS-SETTINGS-WORKAROUND.md) · [依赖维护](docs/DEPENDENCY-MAINTENANCE.md) · [安全检查](docs/superpowers/specs/2026-12-17-security-gate.md)
 
-[Security gate](.github/workflows/security.yml) 由 `master` 定时或手动调度两条维护线，逐条核对提交、扫描结果与报告摘要。
+[Security gate](.github/workflows/security.yml) 由 `master` 定时或手动调度两条维护线，逐条核对提交、扫描结果与报告摘要。 手动调度时，将 `expected_sha` 设为 `master` 的完整提交 SHA，还会检查 `feature/4.0.x` 与该提交的 Git 文件树是否相同。
 
 <a id="contributing"></a>
 <a id="p5-a-发布依赖与本地构建"></a>
@@ -336,9 +337,21 @@ ddd4j.cache.default-type=CAFFEINE
 
 BOM 校验分别检查 Quarkus 3 的默认版本和项目实际使用的 Connector/J 26.10.0。完整构建要求测试零跳过。[CI 工作流](.github/workflows/ci.yml) 还会检查构建日志、轻量认证包和各个消息适配器。ONS 测试使用本地 gRPC 端点和容器中的 RocketMQ，托管服务的凭据和权限需在目标环境验证。
 
+如果本机 Maven 已配置快照仓库的只读权限，也可以直接执行以下命令。
+
+```bash
+export DDD4J_QUARKUS_CI_REPO="$(mktemp -d)"
+./mvnw-quarkus -B -U -f .github/maven/ddd4j-remote-consumer/pom.xml \
+  -Dmaven.repo.local="$DDD4J_QUARKUS_CI_REPO" \
+  -Dmaven.resolver.transport=wagon dependency:go-offline
+python3 -B ddd4j-quarkus-dependencies/src/test/python/verify_bom_arbitration.py
+./mvnw-quarkus -B -U -Dmaven.repo.local="$DDD4J_QUARKUS_CI_REPO" clean verify -DskipTests=false
+python3 -B scripts/verify-test-reports.py --reject-skipped .
+```
+
 **构建说明**
 
-- `feature/4.0.x` 使用 Maven 模型 `4.1.0`。Quarkus 测试启动时的工作区读取器仍需 `<modules>`，遇到 `Unrecognised tag: subprojects` 时请检查聚合 POM，并使用 `./mvnw-quarkus`。
+- `master` 和 `feature/4.0.x` 使用 Maven 模型 `4.1.0`。Quarkus 测试启动时的工作区读取器仍需 `<modules>`，遇到 `Unrecognised tag: subprojects` 时请检查聚合 POM，并使用 `./mvnw-quarkus`。
 - [Maven 配置流程](.github/actions/configure-maven/action.yml) 在默认分支和公开 PR 上从固定提交构建依赖。两条受保护的维护线使用 `MAVEN_SETTINGS_XML` 中的只读凭据下载已发布快照。请勿将凭据写入仓库、Issue 或构建日志。
 - [日志检查](scripts/verify-quarkus-log.py) 检测 JaCoCo 插桩失败和 macOS 上的 Netty DNS 回退。R2DBC 示例为 Intel 与 Apple Silicon 提供原生解析器。
 

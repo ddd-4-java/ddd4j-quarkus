@@ -17,5 +17,8 @@ class MicaPlatformConditionTest {
         assertThat(MicaMqttQuarkusIntegrationTest.class
                 .getDeclaredMethod("shouldPublishAndConsumeOrderCreatedEventEndToEnd")
                 .isAnnotationPresent(DisabledIf.class)).isFalse();
+        assertThat(MicaMqttContainerClientIntegrationTest.class
+                .getDeclaredMethod("shouldPublishAndConsumeEventThroughRealMicaMqttContainer")
+                .isAnnotationPresent(DisabledIf.class)).isFalse();
     }
 }

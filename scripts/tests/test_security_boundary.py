@@ -15,8 +15,11 @@ class SecurityBoundary(unittest.TestCase):
                               ['ddd4j-quarkus-auth-' + name for name in ('jwt', 'satoken', 'shiro')])
 
     def test_sources(self):
-        paths = subprocess.check_output(['git', 'ls-files', '*.java', '*pom.xml'], cwd=ROOT, text=True)
-        for path in paths.splitlines():
+        paths = subprocess.check_output(['git', 'ls-files', '-z', '--cached', '--others',
+                                         '--exclude-standard', '--', '*.java', '*pom.xml'], cwd=ROOT, text=True)
+        for path in paths.split('\0'):
+            if not path or not (ROOT / path).exists():
+                continue
             source = (ROOT / path).read_text()
             if path.endswith('.java'):
                 self.assertNotRegex(source, r'\borg\.springframework\.|io\.smallrye\.jwt\.', path)

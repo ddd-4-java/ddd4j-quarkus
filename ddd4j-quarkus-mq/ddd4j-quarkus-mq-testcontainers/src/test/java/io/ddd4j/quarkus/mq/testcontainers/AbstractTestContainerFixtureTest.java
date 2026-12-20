@@ -2,6 +2,8 @@ package io.ddd4j.quarkus.mq.testcontainers;
 
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
+import org.junit.jupiter.api.parallel.ResourceLock;
+import org.junit.jupiter.api.parallel.Resources;
 import org.testcontainers.DockerClientFactory;
 import org.testcontainers.activemq.ArtemisContainer;
 import org.testcontainers.containers.GenericContainer;
@@ -17,6 +19,7 @@ import org.testcontainers.utility.DockerImageName;
 import org.testcontainers.utility.MountableFile;
 
 import java.lang.reflect.Field;
+import java.lang.reflect.Method;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.time.Duration;
@@ -24,11 +27,11 @@ import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.TimeUnit;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 import java.util.regex.Pattern;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
-import static org.junit.jupiter.api.Assumptions.assumeTrue;
 
 /**
  * 验证共享夹具的所有权、失败回收和专用容器适配契约。
@@ -131,6 +134,29 @@ class AbstractTestContainerFixtureTest {
     }
 
     @Test
+    @ResourceLock(Resources.SYSTEM_PROPERTIES)
+    void shouldMountArtemisDataInMemoryOnlyWhenExplicitlyRequested() {
+        String key = "ddd4j.test.activemq.tmpfs";
+        String previous = System.clearProperty(key);
+        try {
+            try (ArtemisContainer container = ActiveMqQuarkusTestResource.createArtemisContainer()) {
+                assertThat(container.getTmpFsMapping()).isNullOrEmpty();
+            }
+            System.setProperty(key, "true");
+            try (GenericContainer<?> container = new ActiveMqQuarkusTestResource().container()) {
+                assertThat(container.getTmpFsMapping()).containsOnly(
+                        Map.entry("/var/lib/artemis-instance/data", "rw,size=512m,uid=1001,mode=0700"));
+            }
+        } finally {
+            if (Objects.isNull(previous)) {
+                System.clearProperty(key);
+            } else {
+                System.setProperty(key, previous);
+            }
+        }
+    }
+
+    @Test
     void shouldUseDedicatedArtemisAdapter() {
         assertThat(new ActiveMqQuarkusTestResource().container()).isInstanceOf(ArtemisContainer.class);
     }
@@ -152,13 +178,14 @@ class AbstractTestContainerFixtureTest {
         GenericContainer<?> adapter = fixture.container();
         assertThat(adapter).isInstanceOf(PulsarContainer.class);
         // 执行专用适配器的真实配置阶段；不调用 start，因此不启动 Docker 进程。
-        var configure = PulsarContainer.class.getDeclaredMethod("configure");
+        Method configure = PulsarContainer.class.getDeclaredMethod("configure");
         configure.setAccessible(true);
         configure.invoke(adapter);
-        var getWaitStrategy = GenericContainer.class.getDeclaredMethod("getWaitStrategy");
+        Method getWaitStrategy = GenericContainer.class.getDeclaredMethod("getWaitStrategy");
         getWaitStrategy.setAccessible(true);
         WaitStrategy strategy = (WaitStrategy) getWaitStrategy.invoke(adapter);
-        assertThat(strategy).isInstanceOf(WaitAllStrategy.class);
+        assertThat(strategy).isNotNull().isNotInstanceOf(HostPortWaitStrategy.class)
+                .isInstanceOf(WaitAllStrategy.class);
         List<?> children = (List<?>) strategyField(strategy, WaitAllStrategy.class, "strategies");
         assertThat(children).hasSize(1);
         Object http = children.get(0);
@@ -175,8 +202,8 @@ class AbstractTestContainerFixtureTest {
     @Test
     void shouldUseDedicatedLocalStackAdapter() {
         // LocalStack 2.0.5 构造器会解析远端 Docker socket；仅此适配器检查依赖 Docker。
-        assumeTrue(DockerClientFactory.instance().isDockerAvailable(),
-                "LocalStack 2.0.5 constructor requires Docker socket discovery");
+        assertThat(DockerClientFactory.instance().isDockerAvailable())
+                .as("LocalStack requires Docker socket discovery").isTrue();
         assertThat(new SqsQuarkusTestResource().container()).isInstanceOf(LocalStackContainer.class);
     }
 

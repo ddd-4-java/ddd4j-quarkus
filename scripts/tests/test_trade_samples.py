@@ -1,3 +1,5 @@
+import importlib.util
+import tempfile
 import unittest
 import xml.etree.ElementTree as ET
 from pathlib import Path
@@ -12,7 +14,7 @@ class TradeSamplesTest(unittest.TestCase):
     def test_apps_use_technology_names_and_shared_modules(self):
         modules = [m.text for m in ET.parse(SAMPLES / "pom.xml").findall("{*}modules/{*}module")]
         for name in ("panache", "cqrs", "satoken", "shiro", "jpa", "mybatis", "mybatisplus",
-                     "r2dbc", "auth-common", "testkit"):
+                     "r2dbc", "jwt", "auth-common", "testkit"):
             with self.subTest(name=name):
                 artifact = PREFIX + name
                 self.assertEqual(1, modules.count(artifact))
@@ -30,6 +32,7 @@ class TradeSamplesTest(unittest.TestCase):
         self.assertIn("python3 -B " + script, (ROOT / ".github/workflows/ci.yml").read_text())
         self.assertTrue((ROOT / script).is_file())
         self.assertTrue((SAMPLES / "scripts/trade_mysql.py").is_file())
+
     def test_auth_modes_share_hosts_and_keep_separate_artifacts(self):
         modules = {m.text for m in ET.parse(SAMPLES / "pom.xml").findall("{*}modules/{*}module")}
         for backend in ("satoken", "shiro"):
@@ -64,3 +67,42 @@ class TradeSamplesTest(unittest.TestCase):
                                     and "build" in [g.text for g in p.findall(".//{*}goal")]
                                     for p in pom.findall("{*}build/{*}plugins/{*}plugin")))
         self.assertIn("verify-order-runners.py", (ROOT / ".github/workflows/ci.yml").read_text())
+
+
+class SampleModuleGateTest(unittest.TestCase):
+    def setUp(self):
+        spec = importlib.util.spec_from_file_location("standards", ROOT / "scripts/verify-project-standards.py")
+        self.gate = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(self.gate)
+        temp = tempfile.TemporaryDirectory()
+        self.addCleanup(temp.cleanup)
+        self.gate.ROOT = Path(temp.name)
+        self.samples = self.gate.ROOT / SAMPLES.name
+        for source in [SAMPLES / "pom.xml", *SAMPLES.glob(PREFIX + "*/pom.xml")]:
+            dest = self.samples / source.relative_to(SAMPLES)
+            dest.parent.mkdir(parents=True, exist_ok=True)
+            dest.write_bytes(source.read_bytes())
+        self.gate.verify_sample_modules()
+
+    def test_extra_or_duplicate_module_rejected(self):
+        pom = self.samples / "pom.xml"
+        original = pom.read_text()
+        for extra in ("jwt", "unexpected"):
+            with self.subTest(extra=extra):
+                pom.write_text(original.replace("</modules>", f"<module>{PREFIX}{extra}</module></modules>"))
+                with self.assertRaises(SystemExit):
+                    self.gate.verify_sample_modules()
+
+    def test_jwt_must_be_an_independent_application(self):
+        pom = self.samples / (PREFIX + "jwt") / "pom.xml"
+        pom.write_text(pom.read_text().replace("quarkus-maven-plugin", "other-plugin"))
+        with self.assertRaises(SystemExit):
+            self.gate.verify_sample_modules()
+
+    def test_external_sample_dependency_in_profile_is_rejected(self):
+        pom = self.samples / (PREFIX + "satoken") / "pom.xml"
+        pom.write_text(pom.read_text().replace("</profile>", """
+            <dependencies><dependency><groupId>io.ddd4j</groupId>
+            <artifactId>ddd4j-sample-domain</artifactId></dependency></dependencies></profile>""", 1))
+        with self.assertRaises(SystemExit):
+            self.gate.verify_sample_modules()

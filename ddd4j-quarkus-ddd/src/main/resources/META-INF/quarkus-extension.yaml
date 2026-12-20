@@ -6,7 +6,7 @@ metadata:
     - "ddd"
     - "cqrs"
     - "event-sourcing"
-  guide: "https://github.com/ddd-4-java/ddd4j-quarkus/tree/main/ddd4j-quarkus-ddd"
+  guide: "https://github.com/ddd-4-java/ddd4j-quarkus/blob/feature/4.0.x/README.md"
   categories:
     - "core"
   status: "stable"

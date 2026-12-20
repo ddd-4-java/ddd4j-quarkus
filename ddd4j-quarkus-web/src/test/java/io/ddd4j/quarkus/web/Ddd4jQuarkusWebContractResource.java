@@ -28,6 +28,8 @@ public class Ddd4jQuarkusWebContractResource {
     public Map<String, String> context() {
         Map<String, String> context = new HashMap<>();
         context.put("tenantId", ThreadContext.get(ContextConstants.TENANT_ID));
+        context.put("requestId", ThreadContext.get(WebContextScope.REQUEST_ID));
+        context.put("authorization", ThreadContext.get(ContextConstants.AUTHORIZATION));
         context.put("serviceThread", Thread.currentThread().getName());
         return context;
     }

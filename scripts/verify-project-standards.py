@@ -58,33 +58,33 @@ SUITES = (
 def verify_sample_modules():
     samples = ROOT / "ddd4j-quarkus-samples"
     modules = ET.parse(samples / "pom.xml").findall("{*}modules/{*}module")
+    hosts = {"panache", *STORE_TESTS, "satoken", "shiro", "jwt", "cqrs", *ORDER_HOSTS}
+    expected = hosts | {"client", "domain", "app", "bootstrap", "adapter-http", "auth-common", "testkit",
+                        "infrastructure-common", "infrastructure-jpa", "infrastructure-mybatis",
+                        "infrastructure-mybatisplus", "infrastructure-panache", "infrastructure-r2dbc"}
+    prefix = "ddd4j-quarkus-sample-"
     names = {module.text for module in modules}
-    for suffix in ("client", "domain", "app", "bootstrap", "adapter-http",
-                   "infrastructure-common", "infrastructure-jpa", "infrastructure-mybatis",
-                   "infrastructure-mybatisplus", "infrastructure-panache", "infrastructure-r2dbc",
-                   "panache", "auth-common", "testkit", "satoken", "shiro", "cqrs", *STORE_TESTS, *ORDER_HOSTS):
-        name = "ddd4j-quarkus-sample-" + suffix
-        if name not in names or ET.parse(samples / name / "pom.xml").findtext("{*}artifactId") != name:
+    required = {prefix + suffix for suffix in expected}
+    if len(names) != len(modules) or names != required:
+        raise SystemExit(f"必须且只能聚合 26 个不重复的示例模块，缺少 {required - names}，多出 {names - required}")
+    for suffix in sorted(expected):
+        name = prefix + suffix
+        pom = ET.parse(samples / name / "pom.xml")
+        if pom.findtext("{*}artifactId") != name:
             raise SystemExit(f"样例模块目录、制品和聚合声明不一致 {name}")
-    for store in ("panache", *STORE_TESTS):
-        name = "ddd4j-quarkus-sample-" + store
-        pom = ET.parse(samples / name / "pom.xml")
-        adapters = [dep.findtext("{*}artifactId", "") for dep in pom.findall("{*}dependencies/{*}dependency")
-                    if dep.findtext("{*}scope", "compile") in ("compile", "runtime")
-                    and dep.findtext("{*}artifactId", "").startswith("ddd4j-quarkus-sample-infrastructure-")]
-        if adapters != ["ddd4j-quarkus-sample-infrastructure-" + store]:
-            raise SystemExit(f"{name} 必须选用对应的独立仓储实现")
-    for host in ("panache", *STORE_TESTS, "satoken", "shiro", "cqrs", *ORDER_HOSTS):
-        name = "ddd4j-quarkus-sample-" + host
-        pom = ET.parse(samples / name / "pom.xml")
-        if pom.findtext("{*}properties/{*}quarkus.build.skip") != "false" or not any(
-                plugin.findtext("{*}artifactId") == "quarkus-maven-plugin"
-                and "build" in [goal.text for goal in plugin.findall(".//{*}goal")]
-                for plugin in pom.findall("{*}build/{*}plugins/{*}plugin")):
-            raise SystemExit(f"{name} 必须独立打包 Quarkus 应用")
-    for name in names:
-        pom = ET.parse(samples / name / "pom.xml")
-        for dep in pom.findall("{*}dependencies/{*}dependency"):
+        if suffix in ("panache", *STORE_TESTS):
+            adapters = [dep.findtext("{*}artifactId", "") for dep in pom.findall("{*}dependencies/{*}dependency")
+                        if dep.findtext("{*}scope", "compile") in ("compile", "runtime")
+                        and dep.findtext("{*}artifactId", "").startswith(prefix + "infrastructure-")]
+            if adapters != [prefix + "infrastructure-" + suffix]:
+                raise SystemExit(f"{name} 必须选用对应的独立仓储实现")
+        builds_app = pom.findtext("{*}properties/{*}quarkus.build.skip") == "false" and any(
+            plugin.findtext("{*}artifactId") == "quarkus-maven-plugin"
+            and "build" in [goal.text for goal in plugin.findall(".//{*}goal")]
+            for plugin in pom.findall("{*}build/{*}plugins/{*}plugin"))
+        if (suffix in hosts) != builds_app:
+            raise SystemExit(f"{name} 的独立打包配置与 13 个 Quarkus 应用清单不符")
+        for dep in pom.findall(".//{*}dependencies/{*}dependency"):
             artifact = dep.findtext("{*}artifactId", "")
             if dep.findtext("{*}groupId") == "io.ddd4j" and artifact.startswith("ddd4j-sample-"):
                 raise SystemExit(f"{name} 应使用本仓样例，发现外部样例依赖 {artifact}")
@@ -116,7 +116,7 @@ def verify(reports):
         if reports:
             required = [arg for method in methods for arg in ("--require-test", f"{name}#{method}")]
             subprocess.run([sys.executable, str(ROOT / "scripts/verify-test-reports.py"),
-                            *required, str(ROOT / module)], check=True)
+                            "--reject-skipped", *required, str(ROOT / module)], check=True)
     print("已核对宿主指南、维护线和具名用例" + ("及其报告" if reports else "，未核验报告"))
 
 

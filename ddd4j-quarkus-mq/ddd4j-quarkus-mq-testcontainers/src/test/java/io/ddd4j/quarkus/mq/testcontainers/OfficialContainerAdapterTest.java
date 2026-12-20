@@ -14,7 +14,6 @@ import java.net.URI;
 import java.util.Map;
 
 import static org.assertj.core.api.Assertions.assertThat;
-import static org.junit.jupiter.api.Assumptions.assumeTrue;
 
 /**
  * 验证专用容器 API 返回值真正进入 Quarkus 配置，禁止用通用 host/port 重建端点。
@@ -144,8 +143,8 @@ class OfficialContainerAdapterTest {
 
     @Test
     void shouldExposeLocalStackEndpointApiRatherThanReconstructingItsUrl() throws Exception {
-        assumeTrue(DockerClientFactory.instance().isDockerAvailable(),
-                "LocalStack 2.0.5 constructor requires Docker socket discovery");
+        assertThat(DockerClientFactory.instance().isDockerAvailable())
+                .as("LocalStack requires Docker socket discovery").isTrue();
         LocalStackContainer adapter = new LocalStackContainer("localstack/localstack:3.8.0") {
             @Override
             public URI getEndpoint() {
