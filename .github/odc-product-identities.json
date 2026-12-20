@@ -378,5 +378,17 @@
     "products": {
       "mybatis:mybatis": "Easy4J mapper extension. MyBatis and MyBatis-Plus are separate scanned components."
     }
+  },
+  "c41fef3955b0937a605c818fa89d5a6986e5b2e7734e0577f4ba17fa57fa86ae": {
+    "file": "ddd4j-quarkus-sample-infrastructure-mybatis-3.3.x.20260630-SNAPSHOT.jar",
+    "products": {
+      "mybatis:mybatis": "GitHub archive modes 0755/0644. Contents match the reviewed DDD4J trade sample. MyBatis and MyBatis-Plus are scanned separately."
+    }
+  },
+  "6a89b50c3433f0d071deb5b341f075032b14e97c814486ed5af7a20b80b893d5": {
+    "file": "ddd4j-quarkus-sample-mybatis-3.3.x.20260630-SNAPSHOT.jar",
+    "products": {
+      "mybatis:mybatis": "GitHub archive modes 0755/0644. Contents match the reviewed DDD4J trade sample. MyBatis and MyBatis-Plus are scanned separately."
+    }
   }
 }

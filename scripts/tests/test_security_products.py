@@ -38,6 +38,35 @@ class ProductTest(unittest.TestCase):
             with self.assertRaisesRegex(ValueError, "Unexplained"):
                 products.compare(json.loads(raw.read_bytes()), dict(dependencies=[dependency]), inventory)
 
+    def test_mybatis_sample_mapping_requires_known_archive_modes_and_exact_identity(self):
+        rules = json.loads(products.RULES.read_bytes())
+        product = "mybatis:mybatis"
+        issue = dict(name="sample", description="engine", vulnerableSoftware=[
+            dict(software=dict(id="cpe:2.3:a:mybatis:mybatis:*:*:*:*:*:*:*:*",
+                               vulnerabilityIdMatched="true"))])
+
+        def matches(name, digest):
+            dep = dict(fileName=name, sha256=digest, sha1="a" * 40, vulnerabilities=[issue])
+            inventory = {name: dict(type="jar", sha256=digest)}
+            return list(products.corrections(dict(dependencies=[dep]), inventory, rules))
+
+        for module in ("mybatis", "infrastructure-mybatis"):
+            name = f"ddd4j-quarkus-sample-{module}-3.3.x.20260630-SNAPSHOT.jar"
+            digests = [key for key, rule in rules.items() if rule["file"] == name]
+            # Archive modes from local umask 077 and GitHub umask 022.
+            self.assertEqual(2, len(digests), name)
+            for digest in digests:
+                self.assertRegex(digest, "^[0-9a-f]{64}$")
+                self.assertEqual({product}, set(rules[digest]["products"]))
+                self.assertEqual([product], [item[1] for item in matches(name, digest)])
+                with self.assertRaisesRegex(ValueError, "Unexpected product identity"):
+                    matches("mybatis-3.5.19.jar", digest)
+            self.assertFalse(matches(name, "0" * 64))
+        self.assertFalse(matches("mybatis-3.5.19.jar",
+                                 "93eea616ae355751bd5fbabb57f0732713fbe79f3196f33c51a0aeeb4255862a"))
+        self.assertFalse(matches("mybatis-plus-core-3.5.18.1.jar",
+                                 "705ff1114c45b8e76f7aefaf2a1598609e7f9c607f087e57c465453e25fe0032"))
+
     def test_spring_security_is_not_enough_to_prove_the_framework_version(self):
         description = "Spring Framework version 5.0.5 when used in combination with any versions"
         def applicable(version, text=description):
