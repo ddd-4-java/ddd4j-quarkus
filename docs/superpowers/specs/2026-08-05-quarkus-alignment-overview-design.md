@@ -158,7 +158,7 @@ parent，自声明编译依赖（库模块必须自包含）。
 
 ## 9. 相关文档
 
-- 主 README: [`../../README.md`](../../README.md)
-- 贡献指南: [`../../CONTRIBUTING.md`](../../CONTRIBUTING.md)
-- CI 工作流: [`../../.github/workflows/ci.yml`](../../.github/workflows/ci.yml)
+- 主 README: [`../../../README.md`](../../../README.md)
+- 贡献指南: [`../../../CONTRIBUTING.md`](../../../CONTRIBUTING.md)
+- CI 工作流: [`../../../.github/workflows/ci.yml`](../../../.github/workflows/ci.yml)
 - 测试坐标说明（quarkus-junit）：见 [p0 spec § 6 测试策略](./2026-08-05-p0-baseline-infrastructure-design.md#6-测试策略)

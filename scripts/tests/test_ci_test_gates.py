@@ -27,6 +27,7 @@ class CiTestGatesTest(unittest.TestCase):
 
     def test_reactor_requires_previous_skips_and_native_dns(self):
         self.assertEqual(3, self.workflow.count("scripts/verify-test-reports.py --reject-skipped"))
+        reactor = self.workflow.split("  auth-production:", 1)[0]
         for method in (
             "auth.jwt.JwtSubjectProviderQuarkusTest#requestScopedJwtSubjectInjectedWithPrincipalFromTokenAndHeaders",
             "auth.jwt.JwtSubjectProviderQuarkusTest#rejectsUntrustedHeadersAndInvalidTokens",
@@ -34,11 +35,22 @@ class CiTestGatesTest(unittest.TestCase):
             "sample.jwt.JwtJourneyTest#verifiesIdentityAndRevocation",
             "sample.jwt.JwtJourneyTest#tradesWithRoleOwnerAndTenantChecks",
             "mq.mqttmica.MicaMqttQuarkusIntegrationTest#shouldPublishAndConsumeOrderCreatedEventEndToEnd",
+            "mq.mqttmica.MicaMqttContainerClientIntegrationTest#shouldPublishAndConsumeEventThroughRealMicaMqttContainer",
             "mq.ons.OnsQuarkusIntegrationTest#shouldInjectMQClient",
             "mq.ons.OnsQuarkusIntegrationTest#shouldPublishAndConsumeOrderCreatedEventEndToEnd",
             "sample.NettyMacDnsTest#bothMacArchitecturesAreAvailableAndMacUsesNativeDns",
         ):
-            self.assertIn("--require-test io.ddd4j.quarkus." + method, self.workflow)
+            self.assertIn("--require-test io.ddd4j.quarkus." + method, reactor)
+        self.assertIn("required_test: io.ddd4j.quarkus.mq.ons.OnsQuarkusIntegrationTest#shouldPublishAndConsumeOrderCreatedEventEndToEnd", self.workflow)
+
+    def test_ci_runs_gate_self_tests_and_domain_contracts(self):
+        lint, verify = self.workflow.split("  unit-and-contract:", 1)
+        for directory in ("scripts", "scripts/tests"):
+            self.assertIn(f"python3 -B -m unittest discover -s {directory} -p 'test_*.py'", lint)
+        self.assertIn("python3 -B scripts/check_no_records.py", lint)
+        reactor = verify.split("  auth-production:", 1)[0]
+        self.assertIn("python3 scripts/verify-project-standards.py --reports", reactor)
+        self.assertIn("python3 -B scripts/verify-jwt-runner.py", reactor)
 
     def test_full_and_auth_lite_require_all_redis_scenarios(self):
         full, lite = self.workflow.split("  auth-production:", 1)
@@ -77,12 +89,31 @@ class CiTestGatesTest(unittest.TestCase):
         self.assertIn('--require-class "${{ matrix.test_class }}"', self.workflow)
         self.assertIn('--require-test "${{ matrix.required_test }}"', self.workflow)
 
+    def test_reactor_requires_backported_database_broker_and_cleanup_tests(self):
+        reactor = self.workflow.split("  auth-production:", 1)[0]
+        for method in (
+            "data.jpa.PostgresHibernateContainerIntegrationTest#shouldDiscardEntityRolledBackInTransaction",
+            "data.jpa.PostgresJdbcContainerSmokeTest#jdbcRoundTripAgainstContainer",
+            "data.jpa.PostgresContainerCrudSmokeTest#shouldCreateTableAndCrudRoundTrip",
+            "mq.testcontainers.MqttPersistenceLifecycleTest#shouldRestoreDirectoryWhenPropertiesFail",
+            "mq.testcontainers.SqsQuarkusTestResourceContractTest#shouldRestartCleanlyAfterStopWithUnstartedStopBeingIdempotent",
+            "auth.license.LicenseEnabledEndToEndQuarkusTest#failedFixturePreparationDeletesTemporaryKeyMaterial",
+            "web.Ddd4jQuarkusWebConsumerTest#shouldClearRequestStateBeforePostResponseProbeRuns",
+        ):
+            self.assertIn("--require-test io.ddd4j.quarkus." + method, reactor)
+        self.assertEqual(10, len(re.findall(r"--require-test \S+ContainerClientIntegrationTest#", reactor)))
+
     def test_every_required_broker_method_exists_in_source(self):
         repo = WORKFLOW.parents[2]
         required_tests = re.findall(r"^\s+required_test:\s+(\S+)$", self.workflow, re.MULTILINE)
+        required_tests.extend(re.findall(r"--require-test (io\.ddd4j\.\S+)", self.workflow))
+        java_sources = {}
+        for source in repo.glob("ddd4j-quarkus-*/**/src/*test/java/**/*.java"):
+            class_name = source.relative_to(repo).as_posix().split("/java/", 1)[1][:-5].replace("/", ".")
+            java_sources.setdefault(class_name, []).append(source)
         for required_test in required_tests:
             class_name, method_name = required_test.rsplit("#", 1)
-            sources = list(repo.rglob(f"{class_name.rsplit('.', 1)[-1]}.java"))
+            sources = java_sources.get(class_name, [])
             self.assertEqual(1, len(sources), required_test)
             self.assertIn(f"void {method_name}(", sources[0].read_text(encoding="utf-8"), required_test)
 

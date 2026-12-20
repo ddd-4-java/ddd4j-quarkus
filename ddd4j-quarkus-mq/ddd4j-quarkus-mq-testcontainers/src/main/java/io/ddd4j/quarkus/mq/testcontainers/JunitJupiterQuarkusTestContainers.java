@@ -8,12 +8,9 @@ import java.lang.annotation.RetentionPolicy;
 import java.lang.annotation.Target;
 
 /**
- * Quarkus 集成测试一键注解：组合 {@code @ExtendWith(Ddd4jQuarkusTestContainersExtension)}，
- * Docker daemon 不可达时整个测试类优雅跳过（含 {@code @QuarkusTestResource} 容器启动——
- * ExecutionCondition 先于 {@code QuarkusTestExtension#beforeAll} 求值）。
+ * Quarkus 集成测试在启动资源前检查 Docker，探测失败时报告测试错误。
  *
- * <p>对齐 ddd4j-javalin {@code JunitJupiterTestContainers} 的 Quarkus 版语义。
- * 用法（与 {@code @QuarkusTest}、{@code @QuarkusTestResource} 同用）：
+ * <p>用法（与 {@code @QuarkusTest}、{@code @QuarkusTestResource} 同用）：
  * <pre>{@code
  * @QuarkusTest
  * @QuarkusTestResource(RabbitMqQuarkusIntegrationTest.RabbitMqTestResource.class)

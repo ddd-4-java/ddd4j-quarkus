@@ -5,7 +5,7 @@
     <!-- POM的模型版本 -->
     <modelVersion>4.1.0</modelVersion>
 
-    <!-- Inherit defaults from Ddd4j 2.0.x -->
+    <!-- Inherit defaults from DDD4J 3.0.x -->
     <parent>
         <groupId>io.ddd4j</groupId>
         <artifactId>ddd4j-parent</artifactId>

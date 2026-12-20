@@ -122,6 +122,23 @@ def verify_model(repository, leaves, revision, aggregate, platform):
     return failures
 
 
+def resolve_boms(repository: Path, args: list[str]) -> None:
+    # A non-recursive root evaluation may resolve neither BOM in an empty repository.
+    # Fetch only the two signed-off POMs. Quarkus 4 must not enter the reactor.
+    for version in (PLATFORM, REFERENCE):
+        run_maven(repository, args, "-q", "-N", "org.apache.maven.plugins:maven-dependency-plugin:3.8.1:get",
+                  f"-Dartifact=io.quarkus.platform:quarkus-bom:{version}:pom", "-Dtransitive=false")
+
+
+def local_repository(repository: Path, args: list[str]) -> Path:
+    # A fresh Maven 3 cache does not have the reactor BOM yet. Evaluate only the root.
+    evaluated = run_maven(repository, args, "-q", "-N", "-f", str(repository / "pom.xml"),
+                          "help:evaluate", "-Dexpression=settings.localRepository", "-DforceStdout")
+    # Maven 4 may prefix stdout. Preserve whitespace inside the repository path.
+    line = evaluated.stdout.strip().splitlines()[-1]
+    return Path(line.removeprefix("[INFO] ").removeprefix("[stdout] "))
+
+
 def main() -> int:
     module = Path(__file__).resolve().parents[3]; repository = module.parent; pom = module / "pom.xml"
     root = parse(pom); properties = root.find("properties"); assert properties is not None
@@ -135,14 +152,10 @@ def main() -> int:
     leaves = reactor_leaves(repository)
     if not leaves:
         raise ValueError("Empty reactor")
-    # Resolve a POM only. No Quarkus 4 dependency or plugin enters the reactor.
-    run_maven(repository, args, "-q", "-N", "org.apache.maven.plugins:maven-dependency-plugin:3.8.1:get",
-              f"-Dartifact=io.quarkus.platform:quarkus-bom:{REFERENCE}:pom", "-Dtransitive=false")
-    evaluated = run_maven(repository, args, "-q", "-N", "-f", str(pom), "help:evaluate",
-                          "-Dexpression=settings.localRepository", "-DforceStdout").stdout.strip().splitlines()
-    local_repository = Path(evaluated[-1].split()[-1])
-    base = official_bom(local_repository, PLATFORM)
-    actual = build_platform(base, official_bom(local_repository, REFERENCE))
+    resolve_boms(repository, args)
+    cache = local_repository(repository, args)
+    base = official_bom(cache, PLATFORM)
+    actual = build_platform(base, official_bom(cache, REFERENCE))
     with tempfile.TemporaryDirectory(prefix="ddd4j-quarkus-bom-") as temp_dir:
         for mode, platform, flags in (("baseline", base, [f"-Dmysql.version={BASE_VERSION}"]),
                                       ("build", actual, [])):
