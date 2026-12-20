@@ -33,10 +33,9 @@ import static org.assertj.core.api.Assertions.assertThat;
  * 故采用 Hibernate 原生引导（{@code MetadataSources#addAnnotatedClass} 显式注册实体），
  * 零副作用、无需 XML，且对 {@code hbm2ddl}/JDBC 连接参数完全可控。
  *
- * <p>Docker daemon 不可达时由 {@code @Testcontainers(disabledWithoutDocker = true)}
- * 优雅跳过（不计入失败）；有 Docker 的环境（含 CI）真实启动容器执行往返。
+ * <p>本地及 CI 都需要启动真实 PostgreSQL 容器，Docker 不可用时测试失败。
  */
-@Testcontainers(disabledWithoutDocker = true)
+@Testcontainers
 class PostgresHibernateContainerIntegrationTest {
 
     /** 钉版镜像（固定补丁标签，非浮动别名），与既有冒烟测试同版。 */

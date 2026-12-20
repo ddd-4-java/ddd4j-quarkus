@@ -1,6 +1,7 @@
 #!/usr/bin/env ruby
 # frozen_string_literal: true
 
+require 'open3'
 require 'shellwords'
 require 'yaml'
 
@@ -42,6 +43,15 @@ def values_for_key(node, searched_key, result = [])
     node.each { |value| values_for_key(value, searched_key, result) }
   end
   result
+end
+
+# The runner strips YAML indentation before passing composite steps to bash.
+configure = load_yaml(File.join(ROOT, '.github/actions/configure-maven/action.yml'))
+configure.dig('runs', 'steps').each do |step|
+  next unless step['shell'] == 'bash'
+
+  _, _, status = Open3.capture3('bash', '-n', stdin_data: step.fetch('run'))
+  assert(status.success?, "invalid configure-maven shell step: #{step.fetch('name')}")
 end
 
 workflow = load_yaml(WORKFLOW_PATH)
@@ -104,6 +114,8 @@ else
   assert(complete.fetch('needs').sort == jobs.keys.sort - ['complete'] &&
          complete['if'].include?('always()') && complete.fetch('steps').last.fetch('run').include?('all(.[]; .result == "success")'), 'completion')
   commands = action.dig('runs', 'steps').map { |step| step['run'] }.compact
+  assert(commands.shift.strip == 'python3 -B ddd4j-quarkus-dependencies/src/test/python/verify_bom_arbitration.py',
+         'both Connector/J effective models must be verified before install')
   assert(commands.delete_at(3).strip == 'python3 -B scripts/security_inventory.py', 'stage all Maven artifacts')
   raw = Shellwords.split(commands.delete_at(3))
   assert(raw.shift(3) == %w[python3 -B scripts/security_products.py], 'unfiltered product audit')

@@ -15,8 +15,8 @@ import static org.assertj.core.api.Assertions.assertThat;
  *
  * <p>与 {@link NatsQuarkusTestResourceTest} 同款风格：fixture 自持容器生命周期
  * （{@code container()} 由 fixture 在 {@code start()} 内创建并拥有），静态
- * {@code @Container} 会造成双所有权，故只用 {@code @Testcontainers(disabledWithoutDocker = true)}
- * 做 Docker 门禁 + {@code start/stop} 手动编排；无 Docker 时整体跳过，不伪报通过。
+ * {@code @Container} 会造成双所有权。由测试显式调用 {@code start/stop}，
+ * Docker 不可用或 SQS 端点无法连接时测试失败。
  *
  * <p>补齐的覆盖缺口：本模块此前只有 NATS fixture 有 Docker 真实启动用例
  * （其余 fixture 契约均为 {@link AbstractTestContainerFixtureTest} 的
@@ -26,7 +26,7 @@ import static org.assertj.core.api.Assertions.assertThat;
  */
 // 测试镜像来源: https://testcontainers.com/modules/localstack/
 // （容器由 SqsQuarkusTestResource fixture 持有：localstack/localstack:3.8.0，仅 sqs 服务）
-@Testcontainers(disabledWithoutDocker = true)
+@Testcontainers
 class SqsQuarkusTestResourceContractTest {
 
     /** fixture 暴露给 Quarkus config 的键（与业务模块读取的键必须一致）。 */

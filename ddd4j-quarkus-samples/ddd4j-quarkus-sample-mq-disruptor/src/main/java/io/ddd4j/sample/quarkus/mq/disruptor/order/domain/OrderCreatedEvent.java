@@ -1,8 +1,7 @@
 package io.ddd4j.sample.quarkus.mq.disruptor.order.domain;
 
-import com.fasterxml.jackson.annotation.JsonCreator;
-import com.fasterxml.jackson.annotation.JsonProperty;
 import io.ddd4j.mq.event.MQEvent;
+import io.ddd4j.quarkus.sample.app.message.OrderCreatedPayload;
 import lombok.Getter;
 
 import java.util.Objects;
@@ -19,7 +18,7 @@ import java.util.Objects;
  * @author <a href="https://github.com/partme-ai">PartMe.AI</a>
  */
 @Getter
-public class OrderCreatedEvent extends MQEvent {
+public class OrderCreatedEvent extends MQEvent implements OrderCreatedPayload {
 
     private static final long serialVersionUID = 1L;
 
@@ -42,11 +41,7 @@ public class OrderCreatedEvent extends MQEvent {
      * @param orderNo  订单编号
      * @param buyerName  买家名称
      */
-
-    @JsonCreator
-    public OrderCreatedEvent(@JsonProperty("orderId") String orderId,
-                             @JsonProperty("orderNo") String orderNo,
-                             @JsonProperty("buyerName") String buyerName) {
+    public OrderCreatedEvent(String orderId, String orderNo, String buyerName) {
         this.orderId = Objects.requireNonNull(orderId, "orderId");
         this.orderNo = Objects.requireNonNull(orderNo, "orderNo");
         this.buyerName = Objects.requireNonNull(buyerName, "buyerName");

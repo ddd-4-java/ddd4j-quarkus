@@ -28,7 +28,7 @@
   <a href="#contributing">贡献</a>
 </p>
 
-**DDD4J Quarkus** 将 [DDD4J](https://github.com/ddd-4-java/ddd4j) 的领域模型接入 Quarkus。以订单为例，聚合决定订单能否支付或取消，应用服务通过仓储读写订单。分层示例用 CDI 注入内存仓储，让你可以直接测试订单规则。
+**DDD4J Quarkus** 将 [DDD4J](https://github.com/ddd-4-java/ddd4j) 的领域模型接入 Quarkus。以订单为例，聚合决定订单能否支付或取消，应用服务通过仓储读写订单。用 CDI 为同一个仓储接口装配内存实现或 Panache 实现，切换存储时就能沿用同一套业务规则。
 
 <p align="center">
   <img src="assets/ddd4j-quarkus-layers.zh-CN.svg" width="100%" alt="Quarkus 云原生应用定义用例和事务边界，DDD4J Quarkus 通过 CDI 装配适配器，DDD4J 提供聚合根、仓储接口、命令与领域事件。">
@@ -36,13 +36,13 @@
 
 **当前分支** · `feature/3.3.x` · Quarkus 3.40.2.1 · JDK 17 / 21 · DDD4J 2.0.x · [其他版本](#versions)
 
-已有 Quarkus 应用可以直接[添加依赖](#integration)。想了解谁可以支付和发货，请看[订单示例](#samples)。
+已有 Quarkus 应用可以直接[添加依赖](#integration)。想了解支付超时后如何安全重试，请看[商品交易示例](#samples)。
 
 <a id="quickstart"></a>
 
 ## 快速开始 · 在 Quarkus 中处理一笔订单
 
-使用 [JWT 示例](ddd4j-quarkus-samples/ddd4j-quarkus-sample-jwt/README.md) 启动真实的 Quarkus HTTP 服务。买家创建并支付订单，发货员完成发货。示例使用临时密钥和内存订单，无需外部数据库或独立身份服务。
+在[分层订单示例](ddd4j-quarkus-samples/ddd4j-quarkus-sample-layered) 中，已付款的订单可以取消，已发货的订单不能取消。下面用 REST 请求验证这条规则。默认使用内存仓储，运行时无需外部数据库或消息服务。
 
 ### 1. 构建示例
 
@@ -70,7 +70,7 @@ cd ddd4j-quarkus
   bash scripts/install-public-snapshots.sh
   ./mvnw -B -ntp -Dmaven.repo.local="$DDD4J_QUARKUS_CI_REPO" \
     -Dmaven.settings="$PWD/.github/maven/public-settings.xml" \
-    -pl :ddd4j-quarkus-sample-jwt -am clean verify -DskipTests=false
+    -pl :ddd4j-quarkus-sample-layered -am clean verify -DskipTests=false
 )
 ```
 
@@ -80,31 +80,55 @@ cd ddd4j-quarkus
 <summary>使用已配置的 DDD4J 快照仓库</summary>
 
 ```bash
-./mvnw -B -ntp -pl :ddd4j-quarkus-sample-jwt -am clean verify -DskipTests=false
+./mvnw -B -ntp -pl :ddd4j-quarkus-sample-layered -am clean verify -DskipTests=false
 ```
 
 </details>
 
-### 2. 运行 JWT 订单示例
+### 2. 启动应用
 
-在仓库根目录运行打包验证脚本。它会生成一次性口令，先后启动轻量认证和完整交易两个进程，在随机端口发起请求，验证后关闭服务。
+从仓库根目录启动应用。运行时请保留完整的 `quarkus-app` 目录。
 
 ```bash
-python3 -B scripts/verify-jwt-runner.py
+java -jar ddd4j-quarkus-samples/ddd4j-quarkus-sample-layered/target/quarkus-app/quarkus-run.jar
 ```
 
-两种模式分别输出以下结果。
+启动后访问 `http://127.0.0.1:8080/hello`。响应中的 `data` 应为 `ddd4j-quarkus`。
 
-```text
-JWT packaged runner passed, trade = False
-JWT packaged runner passed, trade = True
+### 3. 发货后尝试取消订单
+
+另开一个终端。创建订单后，从响应的 `data.id` 取出订单 ID。
+
+```bash
+base=http://127.0.0.1:8080
+id=$(curl -fsS -H 'Content-Type: application/json' \
+  -d '{"orderNo":"Q-1001","buyerId":"buyer-1","buyerName":"Ada"}' \
+  "$base/api/orders" | python3 -c 'import json, sys; print(json.load(sys.stdin)["data"]["id"])')
+
+order="$base/api/orders/$id"
+curl -fsS -w '\n' "$order"
+curl -fsS -w '\n' -X POST "$order/pay"
+curl -fsS -w '\n' -X POST "$order/ship"
+curl -sS -w '\nHTTP %{http_code}\n' -X POST "$order/cancel"
+curl -fsS -w '\n' "$order"
 ```
 
-### 3. 验证访问权限
+查看每次响应中的 `data.status`。订单创建后为 `CREATED`，支付后变成 `PAID`，发货后变成 `SHIPPED`。取消请求返回 **HTTP 409** 和 `shipped order cannot be cancelled`。最后一次查询仍然是 `SHIPPED`。
 
-[验证脚本](scripts/verify-jwt-runner.py) 检查匿名请求返回 `401`、其他买家支付返回 `403`、跨租户支付返回 `404`。买家支付得到 `PAID`，发货员发货得到 `SHIPPED`。
+把 `orderNo` 改为 `Q-1002`，再运行一次，这次去掉 `/ship` 请求。取消会返回 **HTTP 200**，订单状态变为 `CANCELLED`。两次操作的区别就在 [Order.cancel()](ddd4j-quarkus-samples/ddd4j-quarkus-sample-domain/src/main/java/io/ddd4j/quarkus/sample/domain/order/model/aggregate/Order.java) 的状态检查。
 
-需要手工调用时，按 [JWT 运行指南](ddd4j-quarkus-samples/ddd4j-quarkus-sample-jwt/README.md) 设置临时口令并启动 `quarkus-run.jar`。设置 `DEMO_TRADE=false` 可仅运行身份认证。请勿在日志中输出口令和令牌。
+<details>
+<summary>换用 Panache 和 H2，重放同一组请求</summary>
+
+按 `Ctrl+C` 停止应用，再用同一个运行包启动 H2 模式。
+
+```bash
+java -Dquarkus.profile=panache -jar ddd4j-quarkus-samples/ddd4j-quarkus-sample-layered/target/quarkus-app/quarkus-run.jar
+```
+
+[配置文件](ddd4j-quarkus-samples/ddd4j-quarkus-sample-layered/src/main/resources/application.properties) 会启用 Hibernate ORM 和内存 H2。两种模式都会在进程退出后清空数据。同一次 H2 运行中重复下单请更换 `orderNo`。
+
+</details>
 
 <a id="integration"></a>
 
@@ -139,7 +163,7 @@ JWT packaged runner passed, trade = True
 </dependencies>
 ```
 
-`ddd4j-quarkus-ddd` 提供 DDD、CQRS 和事件存储集成。使用其他持久化方案时可以省略 `ddd4j-quarkus-data-panache`。要查看本分支如何接入原生 JWT，请参考 [JWT 示例的 POM](ddd4j-quarkus-samples/ddd4j-quarkus-sample-jwt/pom.xml)。
+`ddd4j-quarkus-ddd` 提供 DDD、CQRS 和事件存储集成。使用其他持久化方案时可以省略 `ddd4j-quarkus-data-panache`。要运行上面的 REST 应用，请参考 [layered 的 POM](ddd4j-quarkus-samples/ddd4j-quarkus-sample-layered/pom.xml)，它直接引入 `ddd4j-runtime-quarkus`，并配合 Panache、REST Jackson 和 H2 使用。
 
 <details>
 <summary>新项目也可以继承 DDD4J Quarkus 父 POM</summary>
@@ -159,39 +183,44 @@ JWT packaged runner passed, trade = True
 
 <a id="samples"></a>
 
-## 订单示例 · 角色、订单归属与租户隔离
+## 订单示例 · 成交价与支付重试
 
-买家创建了一笔订单。同一租户下的另一位买家能替他付款吗？如果其他租户知道订单 ID，又能看到什么？[验证脚本](scripts/verify-jwt-runner.py)在[快速开始](#quickstart)中用四个账户验证这些边界。
+顾客按每盒 12.50 元的价格订了两盒茶。下单后，商家把单价调到 15 元。这笔订单该收多少钱？如果顾客已付款，收银端却没收到响应，重试时会发生什么？
+
+[启动独立的 Panache 交易应用](ddd4j-quarkus-samples/TRADE.md#构建和启动)，在 8091 端口[依次执行交易请求](ddd4j-quarkus-samples/TRADE.md#普通交易)。这个应用使用 H2，在本地确认支付，不调用外部支付渠道。
 
 | 操作 | 预期结果 |
 | --- | --- |
-| 未登录时请求 `GET /me` | HTTP 401 |
-| 同一租户的另一位买家为该订单付款 | HTTP 403 |
-| 另一租户的用户为该订单付款 | HTTP 404，不暴露订单是否存在 |
-| 买家尝试发货 | HTTP 403 |
-| 订单所有者付款，发货员发货 | 订单状态依次变为 `PAID` 和 `SHIPPED` |
-| 注销后使用原令牌请求 `GET /me` | HTTP 401 |
+| 调价后查询订单 `A1` | 成交价仍为每盒 12.50 元，订单总额为 25 元（`grossAmountCent=2500`） |
+| 用 `Idempotency-Key: pay-a1` 确认订单 `A1` 的 25 元支付 | 返回支付回执，记录 `paidTime` |
+| 同一租户用相同的键、订单号和金额重试 | 返回首次回执，`paidTime` 不变 |
+| 履约后重试，再查询订单 | 回执里的 `fulfillmentState` 仍为 `PENDING`，订单的当前状态为 `FULFILLED` |
+| 换一个键再次确认支付 | 返回 HTTP 409 |
 
 ### 选择示例应用
 
-[示例工程](ddd4j-quarkus-samples/README.md) 包含 14 个模块。JWT 和会话示例提供运行包，分层订单和消息示例可通过测试进入。
+[示例工程](ddd4j-quarkus-samples/README.md) 包含 13 个可独立运行的应用和 13 个共享模块。`layered` 演示订单状态流转，`panache` 和四个 MySQL 应用复用同一套商品交易规则。
 
-| 主题 | 模块 | 建议尝试 |
-| --- | --- | --- |
-| 认证与交易 | [jwt](ddd4j-quarkus-samples/ddd4j-quarkus-sample-jwt/README.md) | 独立运行，验证身份、撤销、角色与租户隔离 |
-| 会话认证 | [auth-satoken](ddd4j-quarkus-samples/ddd4j-quarkus-sample-auth-satoken) · [auth-shiro](ddd4j-quarkus-samples/ddd4j-quarkus-sample-auth-shiro) | 比较 satoken 请求头与 Shiro 的 X-Session-Id，注销后再次请求 |
-| 分层订单 | [layered](ddd4j-quarkus-samples/ddd4j-quarkus-sample-layered) | 通过[分层集成测试](#architecture)跟踪下单、支付和发货 |
-| 订单消息 | [mq-disruptor](ddd4j-quarkus-samples/ddd4j-quarkus-sample-mq-disruptor/README.md) · [mq-kafka](ddd4j-quarkus-samples/ddd4j-quarkus-sample-mq-kafka/README.md) · [mq-rabbitmq](ddd4j-quarkus-samples/ddd4j-quarkus-sample-mq-rabbitmq/README.md) | 比较进程内事件与真实 Broker 投递 |
-| 领域与用例 | [domain](ddd4j-quarkus-samples/ddd4j-quarkus-sample-domain) · [app](ddd4j-quarkus-samples/ddd4j-quarkus-sample-app) · [client](ddd4j-quarkus-samples/ddd4j-quarkus-sample-client) | 订单聚合、应用服务及命令和返回值 |
-| 适配与契约 | [adapter](ddd4j-quarkus-samples/ddd4j-quarkus-sample-adapter) · [infrastructure](ddd4j-quarkus-samples/ddd4j-quarkus-sample-infrastructure) · [common](ddd4j-quarkus-samples/ddd4j-quarkus-sample-common) · [api](ddd4j-quarkus-samples/ddd4j-quarkus-sample-api) | HTTP 资源、仓储实现和共享协议 |
+| 想了解什么 | 可运行应用 | 默认端口 | 建议尝试 |
+| --- | --- | --- | --- |
+| 分层架构 | [layered](ddd4j-quarkus-samples/ddd4j-quarkus-sample-layered) | 8080 | 按[快速开始](#quickstart)切换内存仓储与 Panache/H2 |
+| 商品交易 | [panache](ddd4j-quarkus-samples/ddd4j-quarkus-sample-panache) | 8091 | 修改商品价格后查询已下单的成交价 |
+| CQRS | [cqrs](ddd4j-quarkus-samples/ddd4j-quarkus-sample-cqrs) | 8092 | 发出命令，比较执行投影前后的读模型 |
+| 会话鉴权 | [satoken](ddd4j-quarkus-samples/ddd4j-quarkus-sample-satoken) · [shiro](ddd4j-quarkus-samples/ddd4j-quarkus-sample-shiro) | 8093 / 8094 | 用不同角色下单和发货，再注销并重试 |
+| 原生 JWT | [jwt](ddd4j-quarkus-samples/ddd4j-quarkus-sample-jwt/README.md) | 8080 | 验证 Bearer 签名、角色权限与令牌撤销 |
+| MySQL 同步访问 | [jpa](ddd4j-quarkus-samples/ddd4j-quarkus-sample-jpa) · [mybatis](ddd4j-quarkus-samples/ddd4j-quarkus-sample-mybatis) · [mybatisplus](ddd4j-quarkus-samples/ddd4j-quarkus-sample-mybatisplus) | 8095 / 8096 / 8097 | 对照实体锁、XML 映射和 MyBatis-Plus 拦截器 |
+| MySQL 响应式访问 | [r2dbc](ddd4j-quarkus-samples/ddd4j-quarkus-sample-r2dbc) | 8098 | 跟踪连接、订阅取消和事务回滚 |
+| 订单消息 | [mq-disruptor](ddd4j-quarkus-samples/ddd4j-quarkus-sample-mq-disruptor) · [mq-kafka](ddd4j-quarkus-samples/ddd4j-quarkus-sample-mq-kafka) · [mq-rabbitmq](ddd4j-quarkus-samples/ddd4j-quarkus-sample-mq-rabbitmq) | 各 8080 | 比较进程内事件与通过 Broker 投递的消息 |
 
-Sa-Token 和 Shiro 示例用演示用户标识创建会话。接入实际系统时，先校验账号凭据，再从业务权限数据源加载角色与权限。
+- [交易 HTTP 手册](ddd4j-quarkus-samples/TRADE.md) 给出请求顺序和预期结果。[MySQL 指南](ddd4j-quarkus-samples/STORES.md) 提供一同启动示例库和应用的脚本。
+- Sa-Token 和 Shiro 默认运行完整交易，使用 [`-Pauth-lite -Dddd4j.auth.lite=true`](ddd4j-quarkus-samples/README.md#认证应用的两种构建方式) 构建轻量认证包。JWT 在启动时设置 `DEMO_TRADE=false` 即可切换。
+- [订单与消息指南](ddd4j-quarkus-samples/ORDERS.md) 包含临时 Kafka 和 RabbitMQ 的启动方法。多个应用共用 8080 时，可用 `QUARKUS_HTTP_PORT` 指定不同端口。
 
 <a id="architecture"></a>
 
 ## Quarkus 如何装配订单仓储
 
-分层订单示例和 JWT 应用分别运行。[LayeredOrderApplicationTest](ddd4j-quarkus-samples/ddd4j-quarkus-sample-layered/src/test/java/io/ddd4j/quarkus/sample/layered/LayeredOrderApplicationTest.java) 通过 `@QuarkusTest` 启动 [OrderResource](ddd4j-quarkus-samples/ddd4j-quarkus-sample-adapter/src/main/java/io/ddd4j/quarkus/sample/adapter/web/OrderResource.java)，向 `POST /api/orders/{id}/pay` 发送请求。[OrderApplicationService](ddd4j-quarkus-samples/ddd4j-quarkus-sample-app/src/main/java/io/ddd4j/quarkus/sample/app/order/service/OrderApplicationService.java) 加载订单、调用聚合，再保存结果并返回 DTO。
+在分层示例中，`POST /api/orders/{id}/pay` 由 [OrderResource](ddd4j-quarkus-samples/ddd4j-quarkus-sample-layered/src/main/java/io/ddd4j/quarkus/sample/adapter/web/OrderResource.java) 接收。[OrderApplicationService](ddd4j-quarkus-samples/ddd4j-quarkus-sample-app/src/main/java/io/ddd4j/quarkus/sample/app/order/service/OrderApplicationService.java) 加载订单、调用聚合，再保存结果并返回 DTO。
 
 ```java
 public OrderDTO payOrder(Long orderId) {
@@ -201,7 +230,7 @@ public OrderDTO payOrder(Long orderId) {
 }
 ```
 
-[Order.pay()](ddd4j-quarkus-samples/ddd4j-quarkus-sample-domain/src/main/java/io/ddd4j/quarkus/sample/domain/order/model/aggregate/Order.java) 只允许新建订单支付。状态检查通过后，聚合修改自身状态并登记领域事件。
+[Order.pay()](ddd4j-quarkus-samples/ddd4j-quarkus-sample-domain/src/main/java/io/ddd4j/quarkus/sample/domain/order/model/aggregate/Order.java) 只允许 `CREATED` 状态的订单支付。支付成功后，聚合登记 `OrderPaidEvent`。在这个简化示例中，第二次支付会返回 HTTP 409。上面的交易示例则用幂等键识别重试。
 
 ```java
 public void pay() {
@@ -211,21 +240,19 @@ public void pay() {
 }
 ```
 
-应用服务只依赖 [OrderRepository](ddd4j-quarkus-samples/ddd4j-quarkus-sample-domain/src/main/java/io/ddd4j/quarkus/sample/domain/order/repository/OrderRepository.java) 接口。[LayeredSampleConfig](ddd4j-quarkus-samples/ddd4j-quarkus-sample-layered/src/main/java/io/ddd4j/quarkus/sample/layered/config/LayeredSampleConfig.java) 用 CDI 生产者方法为分层测试提供内存仓储。可以对照基础设施模块中的 [OrderRepositoryImpl](ddd4j-quarkus-samples/ddd4j-quarkus-sample-infrastructure/src/main/java/io/ddd4j/quarkus/sample/infrastructure/order/persistence/OrderRepositoryImpl.java) 阅读持久化逻辑。
+应用服务只依赖 [OrderRepository](ddd4j-quarkus-samples/ddd4j-quarkus-sample-domain/src/main/java/io/ddd4j/quarkus/sample/domain/order/repository/OrderRepository.java) 接口。[LayeredSampleConfig](ddd4j-quarkus-samples/ddd4j-quarkus-sample-layered/src/main/java/io/ddd4j/quarkus/sample/layered/config/LayeredSampleConfig.java) 用 CDI 生产者方法选择实现。启用 `panache` 配置后，Hibernate ORM 处于活动状态，应用会使用数据库仓储。
 
 ```java
 @Produces
 @Singleton
-public OrderRepository orderRepository() {
-    return new InMemoryOrderRepository();
+public OrderRepository orderRepository(
+        @ConfigProperty(name = "quarkus.hibernate-orm.active") boolean active,
+        OrderRepositoryImpl database) {
+    return active ? database : new InMemoryOrderRepository();
 }
 ```
 
-已配置快照仓库时，可从根目录运行以下命令。使用公开源码时，将快速开始构建命令中的 `:ddd4j-quarkus-sample-jwt` 换成 `:ddd4j-quarkus-sample-layered`。测试会依次验证 `CREATED`、`PAID` 和 `SHIPPED`。
-
-```bash
-./mvnw -B -ntp -pl :ddd4j-quarkus-sample-layered -am clean verify -DskipTests=false
-```
+[Panache 仓储](ddd4j-quarkus-samples/ddd4j-quarkus-sample-layered/src/main/java/io/ddd4j/quarkus/sample/infrastructure/order/persistence/OrderRepositoryImpl.java) 在事务提交成功后发布进程内事件。若进程在提交与发布之间退出，事件可能丢失。需要持久化待投递事件时，参考[交易示例中的 Outbox](ddd4j-quarkus-samples/TRADE.md)。订单状态和 HTTP 响应的断言见 [LayeredOrderApplicationTest](ddd4j-quarkus-samples/ddd4j-quarkus-sample-layered/src/test/java/io/ddd4j/quarkus/sample/layered/LayeredOrderApplicationTest.java)。
 
 <a id="configuration"></a>
 
@@ -277,12 +304,11 @@ ddd4j.cache.default-type=CAFFEINE
 - **构建与维护** · [依赖维护](docs/weekly-dependencies.md) · [安全检查](docs/superpowers/specs/2026-12-17-security-gate.md)
 
 <a id="contributing"></a>
+<a id="p5-a-发布依赖与本地构建"></a>
 
 ### 参与贡献
 
 欢迎通过 [Issues](https://github.com/ddd-4-java/ddd4j-quarkus/issues) 提交可复现的问题或讨论设计。提交 Pull Request 前，请阅读[贡献指南](CONTRIBUTING.md)，为改动补充测试，并注明使用的分支、JDK 和复现命令。
-
-<a id="33x-消息往返与零跳过验收"></a>
 
 <details>
 <summary>从空 Maven 仓库执行完整验证</summary>
@@ -296,19 +322,16 @@ export DDD4J_QUARKUS_CI_REPO="$(mktemp -d)"
   -Dmaven.resolver.transport=wagon dependency:go-offline
 python3 -B ddd4j-quarkus-dependencies/src/test/python/verify_bom_arbitration.py
 ./mvnw -B -U -Dmaven.repo.local="$DDD4J_QUARKUS_CI_REPO" clean verify -DskipTests=false
-python3 -B scripts/verify-test-reports.py --reject-skipped \
-  --require-test io.ddd4j.quarkus.mq.mqttmica.MicaMqttQuarkusIntegrationTest#shouldPublishAndConsumeOrderCreatedEventEndToEnd \
-  --require-test io.ddd4j.quarkus.mq.mqttmica.MicaMqttContainerClientIntegrationTest#shouldPublishAndConsumeEventThroughRealMicaMqttContainer \
-  --require-test io.ddd4j.quarkus.mq.ons.OnsQuarkusIntegrationTest#shouldPublishAndConsumeOrderCreatedEventEndToEnd .
+python3 -B scripts/verify-test-reports.py --reject-skipped .
 ```
 
-完整构建要求测试零跳过。[CI](.github/workflows/ci.yml) 在 JDK 17 和 21 上执行验证。Mica MQTT 通过 Mosquitto 验证两种装配方式。ONS 使用真实 SDK、本地 TLS/gRPC 端点和容器内的 RocketMQ 验证订单投递与消费确认。托管服务的账号和权限仍需在目标环境验证。
+BOM 校验分别检查 Quarkus 3 的默认版本和项目实际使用的 Connector/J 26.10.0。JDK 17 和 21 的完整构建都要求测试零跳过。[CI 工作流](.github/workflows/ci.yml) 还会检查构建日志、轻量认证包和各个消息适配器。ONS 测试使用本地 gRPC 端点和容器中的 RocketMQ，托管服务的凭据和权限需在目标环境验证。
 
 **构建说明**
 
 - `feature/3.3.x` 使用 JDK 17、Maven 3.9.16 和 POM 模型 `4.0.0`。请在仓库根目录运行 `./mvnw`。
 - [Maven 配置流程](.github/actions/configure-maven/action.yml) 将公开 PR 与受保护构建分开。前者从固定提交构建依赖，后者使用 `MAVEN_SETTINGS_XML` 中的只读凭据下载已发布快照。请勿将凭据写入仓库、Issue 或构建日志。
-- 使用[日志检查脚本](scripts/verify-quarkus-log.py)检查 Quarkus 配置告警。
+- [日志检查](scripts/verify-quarkus-log.py) 检测 JaCoCo 插桩失败和 macOS 上的 Netty DNS 回退。R2DBC 示例为 Intel 与 Apple Silicon 提供原生解析器。
 
 历史记录见 [P5-A](docs/CAPABILITY-ALIGNMENT.md) 与 [P5-B0](docs/P5-B0-LOCAL-VERIFICATION.md)。
 

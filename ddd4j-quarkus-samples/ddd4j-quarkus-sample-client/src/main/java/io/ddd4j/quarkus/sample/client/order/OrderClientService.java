@@ -26,7 +26,7 @@ import java.util.Objects;
  * OrderClientDTO order = orderClientService.getOrderById(1L);
  *
  * // 创建订单
- * OrderClientDTO created = orderClientService.createOrder("ORD202608040001", 1001L, "张三");
+ * OrderClientDTO created = orderClientService.createOrder("ORD202608040001", "buyer-1001", "张三");
  * }</pre>
  *
  * @author <a href="https://github.com/partme-ai">PartMe.AI</a>

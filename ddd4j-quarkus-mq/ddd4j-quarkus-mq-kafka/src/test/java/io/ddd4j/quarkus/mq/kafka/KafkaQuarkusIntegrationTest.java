@@ -53,8 +53,6 @@ import java.util.concurrent.atomic.AtomicReference;
  */
 @QuarkusTest
 @QuarkusTestResource(KafkaQuarkusIntegrationTest.KafkaTestResource.class)
-// Docker daemon 不可达时优雅跳过（ExecutionCondition 在 QuarkusTestExtension#beforeAll 之前求值，
-// 容器不会启动），与其余 11 个容器 IT 保持一致
 @JunitJupiterQuarkusTestContainers
 class KafkaQuarkusIntegrationTest {
 

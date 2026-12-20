@@ -30,7 +30,7 @@ import java.util.concurrent.TimeoutException;
 @ApplicationScoped
 public class RabbitMqConfig {
 
-    /** 构造 RabbitMqConfig 实例。 */
+    /** 由 CDI 创建配置对象，供消息客户端装配时读取。 */
     public RabbitMqConfig() {
     }
 
@@ -44,7 +44,7 @@ public class RabbitMqConfig {
     /**
      * 将连接、交换机和通用路由配置绑定到同一个属性对象。
      * @param config  配置
-     * @return 当前应用的 RabbitMQ 连接属性
+     * @return 方法返回结果
      */
     @Produces
     @Singleton

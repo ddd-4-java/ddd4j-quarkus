@@ -35,7 +35,7 @@ import static org.assertj.core.api.Assertions.assertThat;
  * topic exchange 路由（路由键 {@code order.created}，tag 走应用层 {@code TagMatcher}
  * 过滤）→ {@code @MQEventListener} 监听器 → JSON 反序列化全链路，并断言 {@code init}
  * 把生产者注册到 {@link BaseContext}（key = {@link MQClient#impl()}）的装配契约。
- * 无 Docker 环境时自动跳过（{@code @Testcontainers(disabledWithoutDocker = true)}），不伪报通过。
+ * Docker 不可用时测试失败。
  *
  * <p>与 {@link RabbitMqQuarkusIntegrationTest}（{@code @QuarkusTest} + Arc 装配）互补：
  * 本测试不启动 Quarkus runtime，直接构造 {@link RabbitMQProperties} / {@link RabbitMQClient}
@@ -63,7 +63,7 @@ import static org.assertj.core.api.Assertions.assertThat;
  * @author <a href="https://github.com/partme-ai">PartMe.AI</a>
  * @since 3.3.x
  */
-@Testcontainers(disabledWithoutDocker = true)
+@Testcontainers
 class RabbitMqContainerClientIntegrationTest {
 
     private static final String USER = "ddd4j";

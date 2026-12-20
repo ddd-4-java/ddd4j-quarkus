@@ -21,7 +21,7 @@ import jakarta.inject.Singleton;
 @ApplicationScoped
 public class DisruptorMqConfig {
 
-    /** 构造 DisruptorMqConfig 实例。 */
+    /** 由 CDI 创建配置对象，供消息客户端装配时读取。 */
     public DisruptorMqConfig() {
     }
 

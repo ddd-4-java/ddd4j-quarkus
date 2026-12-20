@@ -1,6 +1,6 @@
 package io.ddd4j.quarkus.validation;
 
-import io.ddd4j.extension.validation.FileValidationPolicy;
+import io.github.easy4j.validation.file.FileValidationPolicy;
 
 /**
  * 将声明式约束参数转换成通用文件校验策略。

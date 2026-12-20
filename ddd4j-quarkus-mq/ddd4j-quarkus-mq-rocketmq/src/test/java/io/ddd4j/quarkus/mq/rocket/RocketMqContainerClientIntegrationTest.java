@@ -43,7 +43,7 @@ import static org.assertj.core.api.Assertions.assertThat;
  * <p>覆盖：真实 RocketMQ 上的 {@code MQClient#init} → {@code MQEvent.publish()} →
  * broker 路由 → {@code @MQEventListener} 监听器 → JSON 反序列化全链路，并断言
  * {@code init} 把生产者注册到 {@link BaseContext}（key = {@link MQClient#impl()}）的
- * 装配契约。无 Docker 环境时自动跳过（{@code disabledWithoutDocker = true}），不伪报通过。
+ * 装配契约。Docker 不可用时测试失败。
  *
  * <p>与 {@link RocketMqQuarkusIntegrationTest}（{@code @QuarkusTest} + Arc 装配）互补：
  * 本测试不启动 Quarkus runtime，直接构造 {@link RocketMQProperties} / {@link RocketMQClient}
@@ -67,7 +67,7 @@ import static org.assertj.core.api.Assertions.assertThat;
  * {@code Files.setPosixFilePermissions} 放宽本地权限。broker 默认堆 2g，测试用
  * {@code JAVA_OPT_EXT} 压到 512m。
  */
-@Testcontainers(disabledWithoutDocker = true)
+@Testcontainers
 class RocketMqContainerClientIntegrationTest {
 
     /**

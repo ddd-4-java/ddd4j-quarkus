@@ -1,6 +1,6 @@
 package io.ddd4j.sample.quarkus.mq.rabbitmq.order.infrastructure;
 
-import io.ddd4j.sample.quarkus.mq.rabbitmq.order.domain.Order;
+import io.ddd4j.quarkus.sample.domain.message.Order;
 import jakarta.enterprise.context.ApplicationScoped;
 
 import java.util.Map;
@@ -20,7 +20,9 @@ import java.util.concurrent.ConcurrentHashMap;
 @ApplicationScoped
 public class InMemoryOrderRepository {
 
-    /** 构造 InMemoryOrderRepository 实例。 */
+    /**
+     * 无参构造函数。
+     */
     public InMemoryOrderRepository() {
     }
 

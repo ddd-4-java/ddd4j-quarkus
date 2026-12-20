@@ -19,9 +19,9 @@ import java.util.List;
  * {@code io.ddd4j:data-event-store-panache} 的同名实体，EventStore SPI 见主仓
  * {@code docs/adr/0005-event-store-spi.md}）。
  *
- * <p>表结构与 {@code ddd4j-data-event-store-jpa} 的 {@code StoredEventEntity} 完全一致
- * （{@code ddd4j_stored_event} 表＋{@code uk_aggregate_version} 唯一约束），同一数据库
- * 可被两种实现的集成方分别使用，但勿在同一应用混用（乐观锁语义以单实现内自洽为准）。
+ * <p>本仓继续使用 {@code ddd4j_stored_event} 表与 {@code uk_aggregate_version} 唯一约束。
+ * 主仓 2.0.x 的同名 Java 实体映射独立的 {@code DDD4J_EVENT_STORE} 表。
+ * 显式指定本地 JPA 名称，避免两个映射同时被 Quarkus 索引时发生冲突。
  *
  * <p><b>公有字段风格是 Panache 的刻意约定</b>：Quarkus Panache active record 模式
  * （继承 {@link PanacheEntityBase}）以公有字段直接承载列映射，省去 getter/setter 样板；
@@ -42,9 +42,9 @@ import java.util.List;
  * @author <a href="https://github.com/partme-ai">PartMe.AI</a>
  * @see io.ddd4j.core.cqrs.eventstore.StoredEvent
  * @see PanacheEventStore
- * @since 4.0.x
+ * @since 3.3.x
  */
-@Entity
+@Entity(name = "QuarkusStoredEvent")
 @Table(name = "ddd4j_stored_event",
         uniqueConstraints = @UniqueConstraint(
                 name = "uk_aggregate_version",

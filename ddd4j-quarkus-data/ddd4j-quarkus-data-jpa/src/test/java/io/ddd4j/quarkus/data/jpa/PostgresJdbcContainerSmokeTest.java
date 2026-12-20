@@ -22,11 +22,10 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
  * {@code testcontainers-postgresql} 版本，但仓内此前没有任何容器用例消费它们；
  * 本测试补齐该集成点的最小冒烟覆盖。
  *
- * <p>Docker daemon 不可达时由 {@code @Testcontainers(disabledWithoutDocker = true)}
- * 优雅跳过（不计入失败）；有 Docker 的环境（含 CI）真实启动容器执行往返。
+ * <p>本地及 CI 都需要启动真实 PostgreSQL 容器，Docker 不可用时测试失败。
  */
 // 测试镜像来源: https://testcontainers.com/modules/postgresql/
-@Testcontainers(disabledWithoutDocker = true)
+@Testcontainers
 class PostgresJdbcContainerSmokeTest {
 
     /** 钉版镜像（固定补丁标签，非浮动别名）。 */

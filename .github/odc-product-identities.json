@@ -312,5 +312,35 @@
     "products": {
       "postgresql:postgresql": "Container control library contains no PostgreSQL server."
     }
+  },
+  "a32db21b8a8c06a009dc7cd36865e7054f1c5a9e6019ef6425ad5fa1aa0e06f3": {
+    "file": "ddd4j-data-mybatis-2.0.x.20260630-SNAPSHOT.jar",
+    "products": {
+      "mybatis:mybatis": "Repository and mapper extensions only. MyBatis is a separate scanned dependency."
+    }
+  },
+  "7cbd257ee8cf13b79e0d6b98bc3ab472c94695b58515a631c76036e39df2da3f": {
+    "file": "mybatis-enhance-core-2.0.x.20260630-SNAPSHOT.jar",
+    "products": {
+      "mybatis:mybatis": "Repository and mapper extensions only. MyBatis is a separate scanned dependency."
+    }
+  },
+  "2d1ff55147102d4284c6f9c59c06d4288e3a59b1921da01647fef24869cfefc3": {
+    "file": "reactor-netty-core-1.2.18.jar",
+    "products": {
+      "netty:netty": "Reactor transport adapter. The Netty modules are inventoried and scanned separately."
+    }
+  },
+  "0e8b7e4bea8999cb47c6ea43a4c7ed5f3d149513e6470653cb4961509a67255c": {
+    "file": "sa-token-redisson-1.46.0.jar",
+    "products": {
+      "redisson:redisson": "Sa-Token integration. The Redisson client is inventoried and scanned separately."
+    }
+  },
+  "1fafe80953b9b5ef947035b3ee6ae387466f54c401b6f84c6827a1126746d9b5": {
+    "file": "testcontainers-mysql-2.0.5.jar",
+    "products": {
+      "mysql:mysql": "Testcontainers lifecycle support. The archive contains no MySQL server."
+    }
   }
 }

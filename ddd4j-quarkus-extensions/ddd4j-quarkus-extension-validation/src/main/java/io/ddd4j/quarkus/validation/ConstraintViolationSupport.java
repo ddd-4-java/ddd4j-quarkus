@@ -1,6 +1,6 @@
 package io.ddd4j.quarkus.validation;
 
-import io.ddd4j.extension.validation.FileValidationResult;
+import io.github.easy4j.validation.file.FileValidationResult;
 import jakarta.validation.ConstraintValidatorContext;
 
 import java.util.Objects;
@@ -14,11 +14,11 @@ final class ConstraintViolationSupport {
     }
 
     static boolean accept(FileValidationResult result, String message, ConstraintValidatorContext context) {
-        if (result.valid()) {
+        if (result.isValid()) {
             return true;
         }
         context.disableDefaultConstraintViolation();
-        String failure = Objects.isNull(result.failure()) ? "UNKNOWN" : result.failure().name();
+        String failure = Objects.isNull(result.getFailure()) ? "UNKNOWN" : result.getFailure().name();
         context.buildConstraintViolationWithTemplate(message + " [" + failure + "]")
                 .addConstraintViolation();
         return false;

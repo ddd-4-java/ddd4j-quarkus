@@ -6,7 +6,7 @@ metadata:
     - "ip-region"
     - "weather"
     - "external"
-  guide: "https://github.com/partme-ai/ddd4j-boot/tree/main/ddd4j-quarkus-data-external"
+  guide: "https://github.com/ddd-4-java/ddd4j-quarkus/blob/feature/3.3.x/README.md"
   categories:
     - "data"
   status: "stable"

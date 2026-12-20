@@ -43,6 +43,12 @@
             <groupId>io.ddd4j</groupId>
             <artifactId>ddd4j-core</artifactId>
         </dependency>
+        <!-- 上游与本地事件实体使用独立的 JPA 名称和表。 -->
+        <dependency>
+            <groupId>io.ddd4j</groupId>
+            <artifactId>ddd4j-data-event-store-panache</artifactId>
+            <version>${ddd4j.version}</version>
+        </dependency>
         <!-- Quarkus Hibernate ORM Panache：版本由 quarkus-bom（模块级 import）管理，刻意不声明 -->
         <dependency>
             <groupId>io.quarkus</groupId>

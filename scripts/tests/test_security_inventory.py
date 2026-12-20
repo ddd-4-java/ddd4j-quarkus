@@ -4,6 +4,7 @@ import os
 import sys
 import tempfile
 import unittest
+from unittest.mock import patch
 import xml.etree.ElementTree as ET
 from pathlib import Path
 
@@ -37,13 +38,37 @@ class InventoryTest(unittest.TestCase):
                     path = Path("target/sbom") / scope / "bom.json"
                     path.parent.mkdir(parents=True)
                     path.write_text(json.dumps({"components": [component]}))
-                inventory.prepare(repo)
+                with self.assertRaisesRegex(ValueError, "runtime requires"):
+                    inventory.prepare(repo)
+                Path("target/security-inputs").rmdir()
+                with patch.object(inventory, "DRIVER_SHA256", digest):
+                    driver = repo / "com/mysql/mysql-connector-j/26.10.0/mysql-connector-j-26.10.0.jar"
+                    driver.parent.mkdir(parents=True)
+                    driver.write_bytes(file.read_bytes())
+                    for scope in ("runtime", "build-test"):
+                        path = Path("target/sbom") / scope / "bom.json"
+                        mysql = dict(group="com.mysql", name="mysql-connector-j", version="26.10.0",
+                                     purl=inventory.DRIVER_PURL)
+                        path.write_text(json.dumps({"components": [component, mysql]}))
+                    inventory.prepare(repo)
                 entries = json.loads(inventory.INVENTORY.read_text())
-                self.assertEqual([purl], list(entries))
+                self.assertEqual({purl, inventory.DRIVER_PURL}, set(entries))
                 self.assertTrue((Path("target/security-inputs") / digest / file.name).exists())
                 with self.assertRaises(ValueError):
                     inventory.verify_coverage({"dependencies": [{"sha256": "bad"}]}, entries)
                 report = {"dependencies": [{"relatedDependencies": [{"sha256": digest}]}]}
-                self.assertEqual(1, inventory.verify_coverage(report, entries))
+                self.assertEqual(2, inventory.verify_coverage(report, entries))
             finally:
                 os.chdir(previous)
+
+    def test_connector_required_in_each_scope_with_exact_version_and_digest(self):
+        valid = {"group": "com.mysql", "name": "mysql-connector-j", "version": "26.10.0",
+                 "purl": "pkg:maven/com.mysql/mysql-connector-j@26.10.0?type=jar"}
+        for scope in ("runtime", "build-test"):
+            inventory.check_connector(scope, [valid])
+            for bad in [[], [dict(valid, version="26.7.0")], [valid, dict(valid, version="27.1.0")],
+                        [dict(valid, purl=valid["purl"].replace("26.10", "26.7"))]]:
+                with self.assertRaises(ValueError):
+                    inventory.check_connector(scope, bad)
+        with self.assertRaises(ValueError):
+            inventory.check_driver_hash(valid["purl"], "0" * 64)

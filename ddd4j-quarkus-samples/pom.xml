@@ -12,42 +12,53 @@
     <artifactId>ddd4j-quarkus-samples</artifactId>
     <packaging>pom</packaging>
     <description>
-        ddd4j-quarkus 示例聚合。示例项目继承 ddd4j-quarkus-parent（含 Panache 等数据层默认依赖），
-        默认仅用于演示代码结构与 API 用法，因此聚合层跳过 Quarkus build。
-        auth-satoken 与 auth-shiro 是明确的可运行例外：子模块启用 Quarkus build、生成 uber-jar，
-        并由 scripts/verify-auth-runners.sh 执行真实进程 HTTP 验证与尺寸预算门禁。
+        分层示例、商品交易、认证与 MQ。商品交易的八个独立宿主生成 fast-jar，
+        satoken 和 shiro 通过 auth-lite 生成独立的 uber-jar，保留端到端验证与尺寸门禁。
     </description>
     <modules>
         <module>ddd4j-quarkus-sample-jwt</module>
-        <!-- DDD 分层架构示例骨架：对齐 ddd4j-boot-samples 的通用分层结构，Quarkus 侧按需补实现 -->
+        <!-- 分层订单和共享业务契约 -->
         <module>ddd4j-quarkus-sample-layered</module>
         <module>ddd4j-quarkus-sample-domain</module>
-        <module>ddd4j-quarkus-sample-adapter</module>
         <module>ddd4j-quarkus-sample-client</module>
         <module>ddd4j-quarkus-sample-app</module>
-        <module>ddd4j-quarkus-sample-infrastructure</module>
-        <module>ddd4j-quarkus-sample-common</module>
-        <module>ddd4j-quarkus-sample-api</module>
-        <!-- Auth 鉴权示例：演示 SubjectKit 统一鉴权入口（JAX-RS 端点） -->
-        <module>ddd4j-quarkus-sample-auth-satoken</module>
-        <module>ddd4j-quarkus-sample-auth-shiro</module>
-        <!-- MQ 集成示例：业务发布 DomainEvent → MQ 投递 → @MQEventListener 消费，三套实现互为对照 -->
+        <!-- 共享交易模块与独立存储实现，宿主只选择一种同步适配器。 -->
+        <module>ddd4j-quarkus-sample-infrastructure-common</module>
+        <module>ddd4j-quarkus-sample-infrastructure-jpa</module>
+        <module>ddd4j-quarkus-sample-infrastructure-mybatis</module>
+        <module>ddd4j-quarkus-sample-infrastructure-mybatisplus</module>
+        <module>ddd4j-quarkus-sample-infrastructure-panache</module>
+        <module>ddd4j-quarkus-sample-infrastructure-r2dbc</module>
+        <module>ddd4j-quarkus-sample-adapter-http</module>
+        <module>ddd4j-quarkus-sample-bootstrap</module>
+
+        <module>ddd4j-quarkus-sample-auth-common</module>
+        <module>ddd4j-quarkus-sample-testkit</module>
+        <module>ddd4j-quarkus-sample-panache</module>
+        <module>ddd4j-quarkus-sample-jpa</module>
+        <module>ddd4j-quarkus-sample-mybatis</module>
+        <module>ddd4j-quarkus-sample-mybatisplus</module>
+        <module>ddd4j-quarkus-sample-r2dbc</module>
+        <module>ddd4j-quarkus-sample-cqrs</module>
+        <module>ddd4j-quarkus-sample-satoken</module>
+        <module>ddd4j-quarkus-sample-shiro</module>
+        <!-- 独立消息应用，共享订单用例 -->
         <module>ddd4j-quarkus-sample-mq-disruptor</module>
         <module>ddd4j-quarkus-sample-mq-kafka</module>
         <module>ddd4j-quarkus-sample-mq-rabbitmq</module>
     </modules>
 
     <properties>
-        <!-- 示例项目统一跳过 quarkus build（仅编译打包 jar），子模块继承此属性 -->
+        <!-- 共享模块仅打包依赖 jar，十三个应用显式启用 Quarkus 构建 -->
         <quarkus.build.skip>true</quarkus.build.skip>
     </properties>
 
     <dependencyManagement>
         <!--
-            import ddd4j-quarkus-dependencies（含 quarkus-bom 3.36.3 + 轨道覆盖）：
+            import ddd4j-quarkus-dependencies（含 quarkus-bom 3.40.2.1 + 轨道覆盖）：
             samples 直接继承 ddd4j-quarkus 根 POM（其父为 ddd4j 主仓 ddd4j-parent，
-            带主仓 quarkus-bom 3.37.0 的依赖管理，如 agroal-api 2.0）。
-            此处显式 import 使 quarkus 3.36.3 轨道版本（如 agroal-api 3.2，
+            带主仓 quarkus-bom 的依赖管理，如 agroal-api 2.0）。
+            此处显式 import 使 quarkus 3.40.2.1 轨道版本（如 agroal-api 3.2，
             含 MultipleAcquisitionAction.LENIENT）在层级上覆盖主仓管理，避免
             @QuarkusTest 启动时 "Cannot convert lenient" 配置转换失败。
         -->
@@ -58,6 +69,34 @@
                 <version>${revision}</version>
                 <type>pom</type>
                 <scope>import</scope>
+            </dependency>
+            <!-- 仅对齐 R2DBC MySQL 的传输层。Reactor Netty 1.2 使用 Quarkus 3.38 的
+                 Netty 4.1 API，1.3 需要 Netty 4.2 才有的事件循环。 -->
+            <dependency>
+                <groupId>io.projectreactor.netty</groupId>
+                <artifactId>reactor-netty-core</artifactId>
+                <version>1.2.18</version>
+            </dependency>
+            <!-- 上游 mybatis-enhance 随 DDD4J 发布线取值，不能继承本宿主的 4.0.x revision。 -->
+            <dependency>
+                <groupId>io.github.easy4j</groupId>
+                <artifactId>mybatis-enhance-annotation</artifactId>
+                <version>${ddd4j.version}</version>
+            </dependency>
+            <dependency>
+                <groupId>io.github.easy4j</groupId>
+                <artifactId>mybatis-enhance-core</artifactId>
+                <version>${ddd4j.version}</version>
+            </dependency>
+            <dependency>
+                <groupId>io.github.easy4j</groupId>
+                <artifactId>mybatis-enhance-extension</artifactId>
+                <version>${ddd4j.version}</version>
+            </dependency>
+            <dependency>
+                <groupId>io.github.easy4j</groupId>
+                <artifactId>mybatis-enhance-typehandler</artifactId>
+                <version>${ddd4j.version}</version>
             </dependency>
         </dependencies>
     </dependencyManagement>
@@ -75,4 +114,35 @@
             <scope>test</scope>
         </dependency>
     </dependencies>
+
+    <build>
+        <pluginManagement>
+            <plugins>
+                <plugin>
+                    <groupId>org.codehaus.mojo</groupId>
+                    <artifactId>build-helper-maven-plugin</artifactId>
+                    <version>3.6.0</version>
+                </plugin>
+            </plugins>
+        </pluginManagement>
+        <plugins>
+            <plugin>
+                <groupId>org.jacoco</groupId>
+                <artifactId>jacoco-maven-plugin</artifactId>
+                <executions>
+                    <execution>
+                        <!-- Surefire 通过 @{argLine} 读取上游 prepare-agent 的运行时参数。 -->
+                        <id>prepare-agent</id>
+                        <configuration>
+                            <!-- 该第三方生成类的 jjMoveNfa_0 加探针后超过 JVM 方法大小上限。
+                                 仅作用于 agent，保留工程代码、报告与覆盖率检查的原有范围。 -->
+                            <excludes>
+                                <exclude>net.sf.jsqlparser.parser.CCJSqlParserTokenManager</exclude>
+                            </excludes>
+                        </configuration>
+                    </execution>
+                </executions>
+            </plugin>
+        </plugins>
+    </build>
 </project>

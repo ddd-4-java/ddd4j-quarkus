@@ -28,7 +28,7 @@
   <a href="#contributing">Contributing</a>
 </p>
 
-**DDD4J Quarkus** brings [DDD4J](https://github.com/ddd-4-java/ddd4j) domain models to Quarkus. In the order example, the aggregate decides when an order can be paid for or cancelled. The application service loads and saves orders through a repository. The layered example uses CDI to inject an in-memory repository so you can test the rules in isolation.
+**DDD4J Quarkus** brings [DDD4J](https://github.com/ddd-4-java/ddd4j) domain models to Quarkus. In the order example, the aggregate decides when an order can be paid for or cancelled. The application service loads and saves orders through a repository. CDI lets you switch between an in-memory implementation and Panache without changing the business rules.
 
 <p align="center">
   <img src="assets/ddd4j-quarkus-layers.svg" width="100%" alt="The Quarkus application defines use cases and transaction boundaries. DDD4J Quarkus wires adapters through CDI. DDD4J supplies aggregates, repository interfaces, commands and domain events.">
@@ -36,13 +36,13 @@
 
 **Current branch** · `feature/3.3.x` · Quarkus 3.40.2.1 · JDK 17 / 21 · DDD4J 2.0.x · [Other versions](#versions)
 
-Already using Quarkus? [Add the dependencies](#integration). To see who can pay for and ship an order, explore the [order example](#samples).
+Already using Quarkus? [Add the dependencies](#integration). To see how to retry a payment after a timeout, explore the [checkout example](#samples).
 
 <a id="quickstart"></a>
 
 ## Quick start · Process an order in Quarkus
 
-Start a Quarkus HTTP service with the [JWT example](ddd4j-quarkus-samples/ddd4j-quarkus-sample-jwt/README.md). A buyer creates and pays for an order, then a shipping operator ships it. The example uses temporary keys and in-memory orders, so it needs no database or external identity provider.
+The [layered example](ddd4j-quarkus-samples/ddd4j-quarkus-sample-layered) lets a buyer cancel a paid order until it ships. Try the rule through the REST API. The app starts with an in-memory repository and needs no external database or message broker.
 
 ### 1. Build the example
 
@@ -70,7 +70,7 @@ The [bootstrap script](scripts/install-public-snapshots.sh) builds pinned revisi
   bash scripts/install-public-snapshots.sh
   ./mvnw -B -ntp -Dmaven.repo.local="$DDD4J_QUARKUS_CI_REPO" \
     -Dmaven.settings="$PWD/.github/maven/public-settings.xml" \
-    -pl :ddd4j-quarkus-sample-jwt -am clean verify -DskipTests=false
+    -pl :ddd4j-quarkus-sample-layered -am clean verify -DskipTests=false
 )
 ```
 
@@ -80,31 +80,55 @@ The [bootstrap script](scripts/install-public-snapshots.sh) builds pinned revisi
 <summary>Build with your configured DDD4J snapshot repository</summary>
 
 ```bash
-./mvnw -B -ntp -pl :ddd4j-quarkus-sample-jwt -am clean verify -DskipTests=false
+./mvnw -B -ntp -pl :ddd4j-quarkus-sample-layered -am clean verify -DskipTests=false
 ```
 
 </details>
 
-### 2. Run the JWT order example
+### 2. Start the application
 
-Run the packaged example from the repository root. The script creates temporary passwords and starts two processes in turn, first for authentication and then for order processing. It sends HTTP requests on ephemeral ports and shuts down each service when finished.
+Start the application from the repository root. Keep the entire `quarkus-app` directory together.
 
 ```bash
-python3 -B scripts/verify-jwt-runner.py
+java -jar ddd4j-quarkus-samples/ddd4j-quarkus-sample-layered/target/quarkus-app/quarkus-run.jar
 ```
 
-Look for both results in the output.
+Open `http://127.0.0.1:8080/hello`. The `data` field should read `ddd4j-quarkus`.
 
-```text
-JWT packaged runner passed, trade = False
-JWT packaged runner passed, trade = True
+### 3. Try to cancel the order after it ships
+
+Open a second terminal. Create the order and capture its ID from `data.id`.
+
+```bash
+base=http://127.0.0.1:8080
+id=$(curl -fsS -H 'Content-Type: application/json' \
+  -d '{"orderNo":"Q-1001","buyerId":"buyer-1","buyerName":"Ada"}' \
+  "$base/api/orders" | python3 -c 'import json, sys; print(json.load(sys.stdin)["data"]["id"])')
+
+order="$base/api/orders/$id"
+curl -fsS -w '\n' "$order"
+curl -fsS -w '\n' -X POST "$order/pay"
+curl -fsS -w '\n' -X POST "$order/ship"
+curl -sS -w '\nHTTP %{http_code}\n' -X POST "$order/cancel"
+curl -fsS -w '\n' "$order"
 ```
 
-### 3. Check access permissions
+Follow `data.status` from `CREATED` to `PAID` to `SHIPPED`. The cancellation returns **HTTP 409** with `shipped order cannot be cancelled`. The final GET confirms the order is still `SHIPPED`.
 
-The [verification script](scripts/verify-jwt-runner.py) expects `401` for anonymous access, `403` when another buyer tries to pay, and `404` when a different tenant tries to access the order. The buyer receives `PAID` and the shipping operator receives `SHIPPED`.
+Change `orderNo` to `Q-1002` and run the requests again, omitting `/ship`. Cancellation now returns **HTTP 200** and the order becomes `CANCELLED`. See [Order.cancel()](ddd4j-quarkus-samples/ddd4j-quarkus-sample-domain/src/main/java/io/ddd4j/quarkus/sample/domain/order/model/aggregate/Order.java) for the rule that allows it.
 
-For manual requests, follow the [JWT guide](ddd4j-quarkus-samples/ddd4j-quarkus-sample-jwt/README.md) to set temporary passwords and start `quarkus-run.jar`. Set `DEMO_TRADE=false` for authentication alone. Keep passwords and tokens out of logs.
+<details>
+<summary>Replay the requests with Panache and H2</summary>
+
+Press `Ctrl+C` to stop the app. Start the same build with the Panache profile.
+
+```bash
+java -Dquarkus.profile=panache -jar ddd4j-quarkus-samples/ddd4j-quarkus-sample-layered/target/quarkus-app/quarkus-run.jar
+```
+
+The [profile configuration](ddd4j-quarkus-samples/ddd4j-quarkus-sample-layered/src/main/resources/application.properties) enables Hibernate ORM and an in-memory H2 database. Both modes discard orders when the process exits. Use a different `orderNo` for each new order in the same H2 session.
+
+</details>
 
 <a id="integration"></a>
 
@@ -139,7 +163,7 @@ Your Maven repository must provide `3.3.x.20260630-SNAPSHOT` for this branch. Th
 </dependencies>
 ```
 
-`ddd4j-quarkus-ddd` integrates DDD, CQRS and event storage. Omit `ddd4j-quarkus-data-panache` if you use another persistence provider. For native JWT integration on this branch, see the [JWT example POM](ddd4j-quarkus-samples/ddd4j-quarkus-sample-jwt/pom.xml).
+`ddd4j-quarkus-ddd` integrates DDD, CQRS and event storage. Omit `ddd4j-quarkus-data-panache` if you use another persistence provider. For a runnable REST application, see the [layered example POM](ddd4j-quarkus-samples/ddd4j-quarkus-sample-layered/pom.xml). It uses `ddd4j-runtime-quarkus` directly, along with Panache, REST Jackson and H2.
 
 <details>
 <summary>Use the DDD4J Quarkus parent POM for a new application</summary>
@@ -159,39 +183,44 @@ Your Maven repository must provide `3.3.x.20260630-SNAPSHOT` for this branch. Th
 
 <a id="samples"></a>
 
-## Order examples · Roles, order ownership and tenant isolation
+## Order examples · Price changes and payment retries
 
-Can a second buyer in the same tenant pay for someone else’s order? What can a user from a different tenant learn from the order ID? The [verification script](scripts/verify-jwt-runner.py) in the [quick start](#quickstart) exercises these cases with four accounts.
+A customer orders two boxes of tea at ¥12.50 each. The merchant raises the price to ¥15.00. After the customer pays, the checkout request times out. What should the order cost, and how can the client confirm that the payment went through?
+
+[Start the standalone Panache application](ddd4j-quarkus-samples/TRADE.md#构建和启动) and [run the checkout requests](ddd4j-quarkus-samples/TRADE.md#普通交易) on port 8091. This application uses H2 and confirms payments locally without calling a payment provider.
 
 | Action | Expected result |
 | --- | --- |
-| Call `GET /me` without a token | HTTP 401 |
-| Pay as another buyer in the same tenant | HTTP 403 |
-| Pay from another tenant | HTTP 404, keeping the existence of the order private |
-| Try to ship as the buyer | HTTP 403 |
-| Pay as the order owner, then ship as the shipping agent | The order moves to `PAID` and then `SHIPPED` |
-| Call `GET /me` with the original token after logout | HTTP 401 |
+| Fetch order `A1` after the price change | The order retains the original price of ¥12.50 per box and totals ¥25.00 (`grossAmountCent=2500`) |
+| Confirm the ¥25.00 payment for `A1` with `Idempotency-Key: pay-a1` | The receipt includes a `paidTime` timestamp |
+| Retry with the same tenant, key, order and amount | The API returns the original receipt with the same `paidTime` |
+| Retry after fulfillment, then fetch the order | The receipt still shows `fulfillmentState=PENDING`. The order now shows `FULFILLED` |
+| Confirm the payment again with a different key | HTTP 409 |
 
 ### Choose an example
 
-The [examples](ddd4j-quarkus-samples/README.md) contain 14 modules. JWT and the session examples produce runnable packages. Start with the integration tests for layered orders and messaging.
+The [examples](ddd4j-quarkus-samples/README.md) include 13 runnable applications and 13 shared modules. Use `layered` to explore order state transitions. The `panache` example and the four MySQL applications share the same checkout rules.
 
-| Topic | Modules | Try it |
-| --- | --- | --- |
-| Identity and orders | [jwt](ddd4j-quarkus-samples/ddd4j-quarkus-sample-jwt/README.md) | Run the packaged app to check identity, revocation, roles, and tenant isolation |
-| Sessions | [auth-satoken](ddd4j-quarkus-samples/ddd4j-quarkus-sample-auth-satoken) · [auth-shiro](ddd4j-quarkus-samples/ddd4j-quarkus-sample-auth-shiro) | Compare the satoken and X-Session-Id headers and retry after signing out |
-| Layered orders | [layered](ddd4j-quarkus-samples/ddd4j-quarkus-sample-layered) | Follow order creation, payment, and shipping in the [Quarkus integration test](#architecture) |
-| Messaging | [mq-disruptor](ddd4j-quarkus-samples/ddd4j-quarkus-sample-mq-disruptor/README.md) · [mq-kafka](ddd4j-quarkus-samples/ddd4j-quarkus-sample-mq-kafka/README.md) · [mq-rabbitmq](ddd4j-quarkus-samples/ddd4j-quarkus-sample-mq-rabbitmq/README.md) | Compare in-process events with delivery through a broker |
-| Domain and use cases | [domain](ddd4j-quarkus-samples/ddd4j-quarkus-sample-domain) · [app](ddd4j-quarkus-samples/ddd4j-quarkus-sample-app) · [client](ddd4j-quarkus-samples/ddd4j-quarkus-sample-client) | Order aggregates, application services, commands, and DTOs |
-| Adapters and contracts | [adapter](ddd4j-quarkus-samples/ddd4j-quarkus-sample-adapter) · [infrastructure](ddd4j-quarkus-samples/ddd4j-quarkus-sample-infrastructure) · [common](ddd4j-quarkus-samples/ddd4j-quarkus-sample-common) · [api](ddd4j-quarkus-samples/ddd4j-quarkus-sample-api) | HTTP resources, repository implementations, and shared contracts |
+| Topic | Application | Default port | Try it |
+| --- | --- | --- | --- |
+| Layered architecture | [layered](ddd4j-quarkus-samples/ddd4j-quarkus-sample-layered) | 8080 | Follow the [quick start](#quickstart) to switch from memory to Panache with H2 |
+| Commerce | [panache](ddd4j-quarkus-samples/ddd4j-quarkus-sample-panache) | 8091 | Change a product price and check the price on an existing order |
+| CQRS | [cqrs](ddd4j-quarkus-samples/ddd4j-quarkus-sample-cqrs) | 8092 | Send a command and compare the read model before and after projection |
+| Session authentication | [satoken](ddd4j-quarkus-samples/ddd4j-quarkus-sample-satoken) · [shiro](ddd4j-quarkus-samples/ddd4j-quarkus-sample-shiro) | 8093 / 8094 | Place and ship orders as different users, then sign out and retry |
+| Native JWT | [jwt](ddd4j-quarkus-samples/ddd4j-quarkus-sample-jwt/README.md) | 8080 | Verify bearer token signatures, role checks, and revocation |
+| Blocking MySQL access | [jpa](ddd4j-quarkus-samples/ddd4j-quarkus-sample-jpa) · [mybatis](ddd4j-quarkus-samples/ddd4j-quarkus-sample-mybatis) · [mybatisplus](ddd4j-quarkus-samples/ddd4j-quarkus-sample-mybatisplus) | 8095 / 8096 / 8097 | Compare entity locking, XML mappings, and MyBatis-Plus interceptors |
+| Reactive MySQL access | [r2dbc](ddd4j-quarkus-samples/ddd4j-quarkus-sample-r2dbc) | 8098 | Trace connection handling, cancellation, and rollback |
+| Order messages | [mq-disruptor](ddd4j-quarkus-samples/ddd4j-quarkus-sample-mq-disruptor) · [mq-kafka](ddd4j-quarkus-samples/ddd4j-quarkus-sample-mq-kafka) · [mq-rabbitmq](ddd4j-quarkus-samples/ddd4j-quarkus-sample-mq-rabbitmq) | 8080 each | Compare in-process delivery with messages sent through a broker |
 
-The Sa-Token and Shiro examples establish sessions using demo user IDs. In your application, validate credentials first and load roles and permissions from your authorization service.
+- The [commerce API walkthrough](ddd4j-quarkus-samples/TRADE.md) covers requests and expected responses. The [MySQL guide](ddd4j-quarkus-samples/STORES.md) includes scripts that start both the database and the app.
+- Sa-Token and Shiro run the full commerce flow by default. Build with [`-Pauth-lite -Dddd4j.auth.lite=true`](ddd4j-quarkus-samples/README.md#认证应用的两种构建方式) for authentication alone. For JWT, set `DEMO_TRADE=false` at startup.
+- The [orders and messaging guide](ddd4j-quarkus-samples/ORDERS.md) shows how to start temporary Kafka and RabbitMQ brokers. Set `QUARKUS_HTTP_PORT` to avoid port conflicts when running several examples.
 
 <a id="architecture"></a>
 
 ## How Quarkus wires the order repository
 
-The layered example runs separately from the JWT application. [LayeredOrderApplicationTest](ddd4j-quarkus-samples/ddd4j-quarkus-sample-layered/src/test/java/io/ddd4j/quarkus/sample/layered/LayeredOrderApplicationTest.java) starts [OrderResource](ddd4j-quarkus-samples/ddd4j-quarkus-sample-adapter/src/main/java/io/ddd4j/quarkus/sample/adapter/web/OrderResource.java) with `@QuarkusTest` and calls `POST /api/orders/{id}/pay`. [OrderApplicationService](ddd4j-quarkus-samples/ddd4j-quarkus-sample-app/src/main/java/io/ddd4j/quarkus/sample/app/order/service/OrderApplicationService.java) loads the order, calls the aggregate, saves the result and returns a DTO.
+In the layered example, [OrderResource](ddd4j-quarkus-samples/ddd4j-quarkus-sample-layered/src/main/java/io/ddd4j/quarkus/sample/adapter/web/OrderResource.java) handles `POST /api/orders/{id}/pay`. [OrderApplicationService](ddd4j-quarkus-samples/ddd4j-quarkus-sample-app/src/main/java/io/ddd4j/quarkus/sample/app/order/service/OrderApplicationService.java) loads the order, calls the aggregate, saves the result and returns a DTO.
 
 ```java
 public OrderDTO payOrder(Long orderId) {
@@ -201,7 +230,7 @@ public OrderDTO payOrder(Long orderId) {
 }
 ```
 
-[Order.pay()](ddd4j-quarkus-samples/ddd4j-quarkus-sample-domain/src/main/java/io/ddd4j/quarkus/sample/domain/order/model/aggregate/Order.java) accepts payment only for a newly created order. Once the check passes, the aggregate changes its state and records a domain event.
+[Order.pay()](ddd4j-quarkus-samples/ddd4j-quarkus-sample-domain/src/main/java/io/ddd4j/quarkus/sample/domain/order/model/aggregate/Order.java) requires the order to be in the `CREATED` state. It registers an `OrderPaidEvent` when payment succeeds. A second payment returns HTTP 409 in this basic example. The checkout example above recognizes retries by their idempotency key.
 
 ```java
 public void pay() {
@@ -211,21 +240,19 @@ public void pay() {
 }
 ```
 
-The service depends on the [OrderRepository](ddd4j-quarkus-samples/ddd4j-quarkus-sample-domain/src/main/java/io/ddd4j/quarkus/sample/domain/order/repository/OrderRepository.java) interface. A CDI producer in [LayeredSampleConfig](ddd4j-quarkus-samples/ddd4j-quarkus-sample-layered/src/main/java/io/ddd4j/quarkus/sample/layered/config/LayeredSampleConfig.java) supplies the in-memory repository for the layered tests. Compare it with [OrderRepositoryImpl](ddd4j-quarkus-samples/ddd4j-quarkus-sample-infrastructure/src/main/java/io/ddd4j/quarkus/sample/infrastructure/order/persistence/OrderRepositoryImpl.java) in the infrastructure module to explore persistence.
+The service depends on the [OrderRepository](ddd4j-quarkus-samples/ddd4j-quarkus-sample-domain/src/main/java/io/ddd4j/quarkus/sample/domain/order/repository/OrderRepository.java) interface. A CDI producer in [LayeredSampleConfig](ddd4j-quarkus-samples/ddd4j-quarkus-sample-layered/src/main/java/io/ddd4j/quarkus/sample/layered/config/LayeredSampleConfig.java) selects the implementation. The `panache` profile activates Hibernate ORM, so the producer returns the database repository.
 
 ```java
 @Produces
 @Singleton
-public OrderRepository orderRepository() {
-    return new InMemoryOrderRepository();
+public OrderRepository orderRepository(
+        @ConfigProperty(name = "quarkus.hibernate-orm.active") boolean active,
+        OrderRepositoryImpl database) {
+    return active ? database : new InMemoryOrderRepository();
 }
 ```
 
-With snapshot access, run the command below from the repository root. For a public build, replace `:ddd4j-quarkus-sample-jwt` in the quick start with `:ddd4j-quarkus-sample-layered`. The test checks `CREATED`, `PAID`, and `SHIPPED` in sequence.
-
-```bash
-./mvnw -B -ntp -pl :ddd4j-quarkus-sample-layered -am clean verify -DskipTests=false
-```
+The [Panache repository](ddd4j-quarkus-samples/ddd4j-quarkus-sample-layered/src/main/java/io/ddd4j/quarkus/sample/infrastructure/order/persistence/OrderRepositoryImpl.java) publishes events in process after a successful commit. A crash between commit and publication can lose an event. See the [checkout outbox](ddd4j-quarkus-samples/TRADE.md) for durable delivery records and [LayeredOrderApplicationTest](ddd4j-quarkus-samples/ddd4j-quarkus-sample-layered/src/test/java/io/ddd4j/quarkus/sample/layered/LayeredOrderApplicationTest.java) for order state and HTTP assertions.
 
 <a id="configuration"></a>
 
@@ -277,12 +304,11 @@ Branch names track DDD4J Quarkus releases. Both branches use Quarkus 3. See the 
 - **Build and maintain** · [Dependency maintenance](docs/weekly-dependencies.md) · [Security checks](docs/superpowers/specs/2026-12-17-security-gate.md)
 
 <a id="contributing"></a>
+<a id="p5-a-发布依赖与本地构建"></a>
 
 ### How to contribute
 
 Open an [issue](https://github.com/ddd-4-java/ddd4j-quarkus/issues) to report a reproducible bug or discuss a design. Before opening a pull request, read the [contributing guide](CONTRIBUTING.md), add tests for your change, and include the branch, JDK, and commands needed to reproduce the behavior.
-
-<a id="33x-消息往返与零跳过验收"></a>
 
 <details>
 <summary>Run the full build with an empty Maven repository</summary>
@@ -296,19 +322,16 @@ export DDD4J_QUARKUS_CI_REPO="$(mktemp -d)"
   -Dmaven.resolver.transport=wagon dependency:go-offline
 python3 -B ddd4j-quarkus-dependencies/src/test/python/verify_bom_arbitration.py
 ./mvnw -B -U -Dmaven.repo.local="$DDD4J_QUARKUS_CI_REPO" clean verify -DskipTests=false
-python3 -B scripts/verify-test-reports.py --reject-skipped \
-  --require-test io.ddd4j.quarkus.mq.mqttmica.MicaMqttQuarkusIntegrationTest#shouldPublishAndConsumeOrderCreatedEventEndToEnd \
-  --require-test io.ddd4j.quarkus.mq.mqttmica.MicaMqttContainerClientIntegrationTest#shouldPublishAndConsumeEventThroughRealMicaMqttContainer \
-  --require-test io.ddd4j.quarkus.mq.ons.OnsQuarkusIntegrationTest#shouldPublishAndConsumeOrderCreatedEventEndToEnd .
+python3 -B scripts/verify-test-reports.py --reject-skipped .
 ```
 
-The full build requires zero skipped tests. [CI](.github/workflows/ci.yml) verifies JDK 17 and 21. Mica MQTT exercises both client configurations against Mosquitto. ONS uses the real SDK, a local TLS/gRPC endpoint, and a RocketMQ container to verify delivery and acknowledgement. Verify managed service credentials and permissions separately in the target environment.
+The BOM check verifies both the Quarkus 3 default and the project’s selected Connector/J 26.10.0. The full build requires zero skipped tests on both JDK 17 and 21. [CI](.github/workflows/ci.yml) also checks build logs, authentication-only packages, and individual messaging adapters. The ONS tests run against a local gRPC endpoint and a RocketMQ container. Verify managed service credentials and permissions in the target environment.
 
 **Build notes**
 
 - `feature/3.3.x` uses JDK 17, Maven 3.9.16, and POM model `4.0.0`. Run `./mvnw` from the repository root.
 - [Maven setup](.github/actions/configure-maven/action.yml) builds dependencies from pinned commits for public pull requests. Protected builds resolve published snapshots using read-only credentials from `MAVEN_SETTINGS_XML`. Keep credentials out of source control, issues, and build logs.
-- Use the [log checker](scripts/verify-quarkus-log.py) to detect Quarkus configuration warnings.
+- The [log check](scripts/verify-quarkus-log.py) detects JaCoCo instrumentation failures and Netty DNS fallback on macOS. The R2DBC example includes native resolvers for both Intel and Apple Silicon.
 
 For historical build records, see [P5-A](docs/CAPABILITY-ALIGNMENT.md) and [P5-B0](docs/P5-B0-LOCAL-VERIFICATION.md).
 

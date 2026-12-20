@@ -37,6 +37,7 @@ class Ddd4jQuarkusWebConsumerTest {
 
         Object tenantId = noTenantResponse.jsonPath().get("tenantId");
         assertThat(tenantId).isNull();
+        assertThat(noTenantResponse.jsonPath().getString("authorization")).isNull();
     }
 
     @Test
@@ -57,6 +58,7 @@ class Ddd4jQuarkusWebConsumerTest {
         assertThat(response.jsonPath().getString("authorization")).isEqualTo("Bearer cleanup-contract");
         assertThat(response.getHeader("X-Request-Id")).isEqualTo("request-cleanup");
         assertThat(response.jsonPath().getString("serviceThread"))
+                .isNotBlank()
                 .isEqualTo(response.getHeader("X-Ddd4j-Test-Post-Response-Service-Thread"));
         assertThat(response.getHeader("X-Ddd4j-Test-Post-Response-Tenant-Cleared")).isEqualTo("true");
         assertThat(response.getHeader("X-Ddd4j-Test-Post-Response-Request-Id-Cleared")).isEqualTo("true");

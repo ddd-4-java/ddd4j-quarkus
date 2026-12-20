@@ -33,10 +33,25 @@ public class ActiveMqQuarkusTestResource extends AbstractTestContainerFixture {
 
     @Override
     protected GenericContainer<?> container() {
-        container = new ArtemisContainer(IMAGE)
+        container = createArtemisContainer();
+        return container;
+    }
+
+    /**
+     * 在 Quarkus 资源和独立客户端测试中使用同一镜像和消息存储配置。
+     * 默认写入容器磁盘，仅显式设置 {@code ddd4j.test.activemq.tmpfs=true} 时使用内存文件系统。
+     *
+     * @return 尚未启动的 Artemis 容器，由调用者管理其生命周期
+     */
+    public static ArtemisContainer createArtemisContainer() {
+        ArtemisContainer broker = new ArtemisContainer(IMAGE)
                 .withUser(USERNAME)
                 .withPassword(PASSWORD);
-        return container;
+        // 共享磁盘不足时可隔离一次性消息目录。镜像的 artemis 用户为 UID 1001。
+        if (Boolean.getBoolean("ddd4j.test.activemq.tmpfs")) {
+            broker.withTmpFs(Map.of("/var/lib/artemis-instance/data", "rw,size=512m,uid=1001,mode=0700"));
+        }
+        return broker;
     }
 
     @Override

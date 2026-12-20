@@ -36,8 +36,7 @@ import static org.assertj.core.api.Assertions.assertThat;
  *
  * <p>覆盖：LocalStack SQS 上的 {@code MQClient#init} → {@code MQEvent.publish()} →
  * 长轮询消费 → JSON 反序列化全链路，并断言 {@code init} 把生产者注册到
- * {@link BaseContext}（key = {@link MQClient#impl()}）的装配契约。无 Docker 环境时
- * 自动跳过（{@code disabledWithoutDocker = true}），不伪报通过。
+ * {@link BaseContext}（key = {@link MQClient#impl()}）的装配契约。Docker 不可用时测试失败。
  *
  * <p>与 {@link SqsQuarkusIntegrationTest}（{@code @QuarkusTest} + Arc 装配）互补：
  * 本测试不启动 Quarkus runtime，直接构造 {@link SqsProperties} / {@link SqsMQClient}
@@ -48,7 +47,7 @@ import static org.assertj.core.api.Assertions.assertThat;
  * 创建队列、于 {@code init} 前改写为运行时 queueUrl（对齐既有 IT 的 adaptListener 做法）。
  * 容器端口动态分配，无固定端口冲突。
  */
-@Testcontainers(disabledWithoutDocker = true)
+@Testcontainers
 class SqsContainerClientIntegrationTest {
 
     private static final String QUEUE_NAME = "ddd4j-events";

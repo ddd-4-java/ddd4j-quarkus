@@ -57,3 +57,18 @@ class SecurityGateTest(unittest.TestCase):
             for invalid in ('{"dependencies":[]}', '{"dependencies":[{}],"url":"https://user:pass@example.org"}'):
                 (base / (prefix+"json")).write_text(invalid)
                 self.assertNotEqual(0, check())
+
+    def test_public_build_is_isolated_from_protected_maven_settings(self):
+        action = (ROOT / ".github/actions/configure-maven/action.yml").read_text()
+        self.assertIn('test -z "$MAVEN_SETTINGS_XML"', action)
+        self.assertIn('GITHUB_EVENT_NAME" == pull_request', action)
+        self.assertIn('GITHUB_REF_PROTECTED" != true', action)
+        self.assertIn('GITHUB_REF" != refs/heads/feature/3.3.x', action)
+        self.assertIn('bash scripts/install-public-snapshots.sh', action)
+        self.assertIn('dependency:go-offline', action)
+        script = (ROOT / "scripts/install-public-snapshots.sh").read_text()
+        self.assertIn('git get-tar-commit-id', script)
+        self.assertNotIn("secrets.", script)
+        self.assertNotIn("settings.xml.XXXXXX", script)
+        self.assertNotIn("NVD_API_KEY", script)
+        self.assertNotIn("enforcer.skip", script)

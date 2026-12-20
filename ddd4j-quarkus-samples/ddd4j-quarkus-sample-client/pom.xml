@@ -7,13 +7,16 @@
         <groupId>io.ddd4j.quarkus</groupId>
         <artifactId>ddd4j-quarkus-samples</artifactId>
         <version>${revision}</version>
-        <relativePath>../pom.xml</relativePath>
     </parent>
 
     <artifactId>ddd4j-quarkus-sample-client</artifactId>
     <description>DDD 分层架构 Quarkus 客户端契约示例骨架，对齐 ddd4j-boot-sample-client。</description>
 
     <dependencies>
+        <dependency>
+            <groupId>com.fasterxml.jackson.core</groupId>
+            <artifactId>jackson-annotations</artifactId>
+        </dependency>
         <dependency>
             <groupId>io.ddd4j</groupId>
             <artifactId>ddd4j-core</artifactId>

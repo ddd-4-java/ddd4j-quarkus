@@ -4,17 +4,15 @@ import com.alibaba.cola.catchlog.ResponseHandlerI;
 import com.alibaba.cola.dto.Response;
 import com.alibaba.cola.exception.BaseException;
 import io.ddd4j.core.api.R;
-import org.slf4j.Logger;
-import org.slf4j.LoggerFactory;
+import lombok.extern.slf4j.Slf4j;
+
+import java.util.Objects;
 
 /**
  * COLA catchlog 的 ResponseHandler 扩展（Quarkus 版）。
  *
- * <p>实现 COLA 的 {@link ResponseHandlerI} 接口，在 catchlog 捕获异常后，
- * 将 COLA 的 {@code Response} 格式转换为 ddd4j 的 {@link R} 格式。
- *
- * <p>这样 COLA 的 {@code @CatchAndLog} AOP 产出的异常响应与 ddd4j 的其他接口风格一致，
- * 前端只需处理一种响应格式（{@code R}）。
+ * <p>按调用方声明的返回类型构造失败结果。{@link R} 使用核心失败码，
+ * 原生 COLA {@link Response} 保留异常的业务码和消息。其他类型返回 null。
  *
  * <p>与 boot 版差异：boot 版标注 {@code @Component @Order(0)}（Spring），Quarkus 版为纯
  * Java 类，由 {@code ColaCdiProducer} 装配为 CDI Bean，无 Spring 注解。
@@ -22,13 +20,14 @@ import org.slf4j.LoggerFactory;
  * @author <a href="https://github.com/partme-ai">PartMe.AI</a>
  * @since 3.3.x
  */
+@Slf4j
 public class Ddd4jResponseHandler implements ResponseHandlerI {
 
-    /** 供容器实例化 Ddd4jResponseHandler。 */
+    /**
+     * 无参构造函数。
+     */
     public Ddd4jResponseHandler() {
     }
-
-    private static final Logger log = LoggerFactory.getLogger(Ddd4jResponseHandler.class);
 
     @Override
     public Object handle(Class returnType, String errCode, String errMsg) {
@@ -66,8 +65,9 @@ public class Ddd4jResponseHandler implements ResponseHandlerI {
      * @return 构造的响应对象
      */
     public Object handle(Class returnType, BaseException exception) {
-        String errCode = exception.getErrCode() != null ? exception.getErrCode() : "SC_FAIL";
-        String errMsg = exception.getMessage() != null ? exception.getMessage() : "COLA 业务异常";
+        // 保留 COLA 原生 Response 在异常无业务码时已有的字符串契约。
+        String errCode = Objects.nonNull(exception.getErrCode()) ? exception.getErrCode() : "SC_FAIL";
+        String errMsg = Objects.nonNull(exception.getMessage()) ? exception.getMessage() : "COLA 业务异常";
         return handle(returnType, errCode, errMsg);
     }
 }

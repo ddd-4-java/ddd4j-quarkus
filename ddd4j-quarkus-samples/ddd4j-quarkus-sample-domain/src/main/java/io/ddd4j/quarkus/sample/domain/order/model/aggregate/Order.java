@@ -28,7 +28,9 @@ import java.util.Objects;
  */
 public class Order extends AggregateRoot<Long> {
 
-    /** 构造 Order 实例。 */
+    /**
+     * 无参构造函数。
+     */
     public Order() {
     }
 
