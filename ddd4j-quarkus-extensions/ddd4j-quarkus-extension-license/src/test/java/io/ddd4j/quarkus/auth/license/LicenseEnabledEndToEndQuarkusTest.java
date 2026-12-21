@@ -71,10 +71,18 @@ class LicenseEnabledEndToEndQuarkusTest {
      * 如果 CDI 在签发前安装许可证，或签名/验签链路失效，此测试必须失败。
      */
     @Test
-    void licenseVerifyBeanInstallsAndVerifiesTheProfileLicense() {
+    void licenseVerifyBeanInstallsAndVerifiesTheProfileLicense() throws IOException {
         assertThat(licenseVerify).isNotNull();
         assertThat(licenseVerify.isInstallSuccess()).isTrue();
         assertThat(licenseVerify.verify()).isTrue();
+        String exchange = System.getenv("DDD4J_TEST_LICENSE_EXPORT");
+        if (Objects.nonNull(exchange)) {
+            // 只复制本次测试签发的许可证和公钥库，私钥始终由原夹具清理。
+            Fixture signed = LicenseEnabledProfile.prepareFixture();
+            Path output = Files.createDirectory(Path.of(exchange));
+            Files.copy(signed.publicKeysStore(), output.resolve("publicCerts.keystore"));
+            Files.copy(signed.license(), output.resolve("license.lic"));
+        }
     }
 
     @Test
@@ -311,7 +319,8 @@ class LicenseEnabledEndToEndQuarkusTest {
 
         @Override
         public Map<String, String> getConfigOverrides() {
-            Fixture fixture = prepareFixture();
+            String incoming = System.getenv("DDD4J_TEST_LICENSE_IMPORT");
+            Fixture fixture = Objects.isNull(incoming) ? prepareFixture() : Fixture.at(Path.of(incoming));
             return Map.of(
                     "license.enabled", "true",
                     "license.subject", SUBJECT,

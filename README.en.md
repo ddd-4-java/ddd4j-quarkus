@@ -12,7 +12,7 @@
   <a href="pom.xml"><img src="https://img.shields.io/badge/Java-17-ED8B00" alt="Java 17"></a>
   <a href="ddd4j-quarkus-dependencies/pom.xml"><img src="https://img.shields.io/badge/Quarkus-3.40.2.1-4695EB" alt="Quarkus 3.40.2.1"></a>
   <a href="https://github.com/ddd-4-java/ddd4j-quarkus/actions/workflows/ci.yml?query=branch%3Afeature%2F3.3.x"><img src="https://github.com/ddd-4-java/ddd4j-quarkus/actions/workflows/ci.yml/badge.svg?branch=feature%2F3.3.x" alt="CI · feature/3.3.x"></a>
-  <a href="https://github.com/ddd-4-java/ddd4j-quarkus/blob/master/LICENSE"><img src="https://img.shields.io/badge/License-Apache%202.0-2563EB" alt="Apache License 2.0"></a>
+  <a href="LICENSE"><img src="https://img.shields.io/badge/License-Apache%202.0-2563EB" alt="Apache License 2.0"></a>
 </p>
 
 <p align="center">
@@ -300,6 +300,7 @@ Branch names track DDD4J Quarkus releases. Both branches use Quarkus 3. See the 
 
 ## Documentation and community
 
+- **Cross-version development** · [Version policy](docs/VERSION_STRATEGY.md) · [Compatible APIs, events and builds](docs/MAINTENANCE-PARITY.md#english) · [Dependency maintenance](docs/DEPENDENCY-MAINTENANCE.md)
 - **Explore the examples** · [Example guides](ddd4j-quarkus-samples/README.md) · [Authentication migration](docs/MIGRATION-auth-security-to-satoken.md)
 - **Build and maintain** · [Dependency maintenance](docs/weekly-dependencies.md) · [Security checks](docs/superpowers/specs/2026-12-17-security-gate.md)
 
@@ -339,4 +340,4 @@ For historical build records, see [P5-A](docs/CAPABILITY-ALIGNMENT.md) and [P5-B
 
 ### License
 
-DDD4J Quarkus is licensed under the [Apache License 2.0](https://github.com/ddd-4-java/ddd4j-quarkus/blob/master/LICENSE).
+DDD4J Quarkus is licensed under the [Apache License 2.0](LICENSE).

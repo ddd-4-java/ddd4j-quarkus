@@ -125,7 +125,11 @@ class CiTestGatesTest(unittest.TestCase):
             class_name, method_name = required_test.rsplit("#", 1)
             sources = java_sources.get(class_name, [])
             self.assertEqual(1, len(sources), required_test)
-            self.assertIn(f"void {method_name}(", sources[0].read_text(encoding="utf-8"), required_test)
+            source_text = sources[0].read_text(encoding="utf-8")
+            if method_name.endswith(r"\(Path\)"):
+                method_name = method_name[:-len(r"\(Path\)")]
+                self.assertIn(f"void {method_name}(@TempDir Path ", source_text, required_test)
+            self.assertIn(f"void {method_name}(", source_text, required_test)
 
 
 if __name__ == "__main__":

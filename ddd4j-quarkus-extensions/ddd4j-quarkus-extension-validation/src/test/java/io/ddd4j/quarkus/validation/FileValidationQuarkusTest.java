@@ -6,6 +6,13 @@ import io.ddd4j.extension.validation.ValidatableFile;
 import io.github.easy4j.validation.file.UploadFile;
 import io.github.easy4j.validation.provider.FileContentCheckProvider;
 import io.quarkus.test.junit.QuarkusTest;
+import io.github.easy4j.validation.file.FileValidationPolicy;
+import org.jboss.resteasy.reactive.multipart.FileUpload;
+import org.junit.jupiter.api.io.TempDir;
+import jakarta.ws.rs.core.MultivaluedMap;
+import jakarta.ws.rs.core.MultivaluedHashMap;
+import java.nio.file.Path;
+import java.nio.file.Files;
 import jakarta.inject.Inject;
 import jakarta.inject.Singleton;
 import org.junit.jupiter.api.Test;
@@ -14,6 +21,9 @@ import java.nio.charset.StandardCharsets;
 
 import static io.restassured.RestAssured.given;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertThrows;
 
 /**
  * Quarkus 文件上传约束集成测试。
@@ -64,6 +74,43 @@ class FileValidationQuarkusTest {
                 .multiPart("file", "legacy-blocked.pdf", pdfBytes(), "application/pdf")
                 .when().post("/validation/files")
                 .then().statusCode(400);
+    }
+
+    @Inject
+    QuarkusFileValidator validator;
+
+    @Test
+    void programmaticPolicyChecksContentAndProviders(@TempDir Path directory) throws Exception {
+        Path path = Files.write(directory.resolve("upload"), pdfBytes());
+        FileValidationPolicy policy = FileValidationPolicy.builder().required(true).strict(true)
+                .maxSizeBytes(1024L).allowedExtensions(new String[]{"pdf"})
+                .allowedMimeTypes(new String[]{"application/pdf"}).build();
+        FileUpload file = upload(path, "report.pdf");
+        assertThrows(NullPointerException.class, () -> validator.validateUpload(file, null));
+        assertFalse(validator.validateUpload(null, policy).isValid());
+        assertTrue(validator.validateUpload(file, policy).isValid());
+        assertFalse(validator.validateUpload(upload(path, "blocked.pdf"), policy).isValid());
+        FileUpload legacyBlocked = upload(path, "legacy-blocked.pdf");
+        assertFalse(validator.validateUpload(legacyBlocked, policy).isValid());
+        io.ddd4j.extension.validation.FileValidationPolicy legacy =
+                io.ddd4j.extension.validation.FileValidationPolicy.builder().required(true).strict(true)
+                        .maxSizeBytes(1024L).allowedExtensions("pdf").allowedMimeTypes("application/pdf").build();
+        assertTrue(validator.validate(file, legacy).valid());
+        assertFalse(validator.validate(legacyBlocked, legacy).valid());
+        Files.writeString(path, "MZ executable");
+        assertFalse(validator.validateUpload(file, policy).isValid());
+    }
+
+    private FileUpload upload(Path path, String name) {
+        return new FileUpload() {
+            @Override public String name() { return "file"; }
+            @Override public String fileName() { return name; }
+            @Override public Path filePath() { return path; }
+            @Override public long size() { return path.toFile().length(); }
+            @Override public String contentType() { return "application/pdf"; }
+            @Override public String charSet() { return "UTF-8"; }
+            @Override public MultivaluedMap<String, String> getHeaders() { return new MultivaluedHashMap<>(); }
+        };
     }
 
     @Singleton

@@ -102,12 +102,14 @@
         <infinispan.version>16.0.15</infinispan.version>
         <lz4-java.version>1.11.4</lz4-java.version>
         <mariadb.version>3.5.11</mariadb.version>
+        <mybatis-plus.version>3.5.18.1</mybatis-plus.version>
+        <jedis.version>7.5.3</jedis.version>
         <mysql.version>26.10.0</mysql.version>
         <opentelemetry-semconv.version>1.41.1</opentelemetry-semconv.version>
         <plexus-utils.version>3.6.1</plexus-utils.version>
         <scram.version>3.3</scram.version>
         <snappy-java.version>1.1.10.11</snappy-java.version>
-        <spring6-jakarta-persistence.version>3.2.0</spring6-jakarta-persistence.version>
+        <jakarta-persistence.version>3.2.0</jakarta-persistence.version>
         <vertx-compat4.version>4.5.36</vertx-compat4.version>
         <additionalparam></additionalparam>
         <jackson2.version>2.21.8</jackson2.version>
@@ -490,6 +492,42 @@
                 <groupId>cn.hutool</groupId>
                 <artifactId>hutool-jwt</artifactId>
                 <version>${hutool.version}</version>
+            </dependency>
+            <!-- 跨维护线共享的应用依赖。显式管理可覆盖导入 BOM 内已插值的版本。 -->
+            <dependency>
+                <groupId>com.baomidou</groupId>
+                <artifactId>mybatis-plus-core</artifactId>
+                <version>${mybatis-plus.version}</version>
+            </dependency>
+            <dependency>
+                <groupId>com.baomidou</groupId>
+                <artifactId>mybatis-plus-annotation</artifactId>
+                <version>${mybatis-plus.version}</version>
+            </dependency>
+            <dependency>
+                <groupId>com.baomidou</groupId>
+                <artifactId>mybatis-plus-extension</artifactId>
+                <version>${mybatis-plus.version}</version>
+            </dependency>
+            <dependency>
+                <groupId>com.baomidou</groupId>
+                <artifactId>mybatis-plus-jsqlparser</artifactId>
+                <version>${mybatis-plus.version}</version>
+            </dependency>
+            <dependency>
+                <groupId>com.baomidou</groupId>
+                <artifactId>mybatis-plus-jsqlparser-common</artifactId>
+                <version>${mybatis-plus.version}</version>
+            </dependency>
+            <dependency>
+                <groupId>redis.clients</groupId>
+                <artifactId>jedis</artifactId>
+                <version>${jedis.version}</version>
+            </dependency>
+            <dependency>
+                <groupId>jakarta.persistence</groupId>
+                <artifactId>jakarta.persistence-api</artifactId>
+                <version>${jakarta-persistence.version}</version>
             </dependency>
         </dependencies>
     </dependencyManagement>

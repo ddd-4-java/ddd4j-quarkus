@@ -12,7 +12,7 @@
   <a href="pom.xml"><img src="https://img.shields.io/badge/Java-17-ED8B00" alt="Java 17"></a>
   <a href="ddd4j-quarkus-dependencies/pom.xml"><img src="https://img.shields.io/badge/Quarkus-3.40.2.1-4695EB" alt="Quarkus 3.40.2.1"></a>
   <a href="https://github.com/ddd-4-java/ddd4j-quarkus/actions/workflows/ci.yml?query=branch%3Afeature%2F3.3.x"><img src="https://github.com/ddd-4-java/ddd4j-quarkus/actions/workflows/ci.yml/badge.svg?branch=feature%2F3.3.x" alt="CI · feature/3.3.x"></a>
-  <a href="https://github.com/ddd-4-java/ddd4j-quarkus/blob/master/LICENSE"><img src="https://img.shields.io/badge/License-Apache%202.0-2563EB" alt="Apache License 2.0"></a>
+  <a href="LICENSE"><img src="https://img.shields.io/badge/License-Apache%202.0-2563EB" alt="Apache License 2.0"></a>
 </p>
 
 <p align="center">
@@ -300,6 +300,7 @@ ddd4j.cache.default-type=CAFFEINE
 
 ## 文档与社区
 
+- **跨版本开发** · [版本选择](docs/VERSION_STRATEGY.md) · [两条维护线的兼容约定](docs/MAINTENANCE-PARITY.md) · [依赖维护指南](docs/DEPENDENCY-MAINTENANCE.md)
 - **从示例开始** · [示例索引](ddd4j-quarkus-samples/README.md) · [鉴权迁移](docs/MIGRATION-auth-security-to-satoken.md)
 - **构建与维护** · [依赖维护](docs/weekly-dependencies.md) · [安全检查](docs/superpowers/specs/2026-12-17-security-gate.md)
 
@@ -339,4 +340,4 @@ BOM 校验分别检查 Quarkus 3 的默认版本和项目实际使用的 Connect
 
 ### 许可证
 
-DDD4J Quarkus 使用 [Apache License 2.0](https://github.com/ddd-4-java/ddd4j-quarkus/blob/master/LICENSE)。
+DDD4J Quarkus 使用 [Apache License 2.0](LICENSE)。

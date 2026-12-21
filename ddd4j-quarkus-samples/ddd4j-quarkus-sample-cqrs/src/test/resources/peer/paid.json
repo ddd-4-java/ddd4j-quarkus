@@ -1,0 +1,1 @@
+{"aggregate-version":null,"causation-id":null,"correlation-id":null,"entity-id-path":"String:1:TO","event-id":"b76b3184-c2fe-40b6-948a-2ae6b5493991","event-timestamp":"2026-12-21T09:25:17.67739+08:00","event-type":"OrderStateChanged","fulfillmentState":"PENDING","orderState":"CONFIRMED","paidAmountCent":2400,"refundState":"NONE","supportKeys":null}

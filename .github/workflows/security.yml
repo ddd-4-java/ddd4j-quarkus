@@ -22,6 +22,8 @@ jobs:
           persist-credentials: false
       - run: |
           ruby scripts/verify-security-workflow.rb
+          python3 -B scripts/maintenance_parity.py
+          python3 -B -m unittest discover -s scripts/tests -p 'test_maintenance_parity.py'
           python3 -B -m unittest discover -s scripts/tests -p 'test_security*.py'
           python3 -B -m unittest discover -s scripts/tests -p 'test_maven_ci_fresh_repository.py'
       - uses: reviewdog/action-actionlint@0226391db11971cf3c42df3c907fd647e8dc1673
