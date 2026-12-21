@@ -38,6 +38,26 @@ class ProductTest(unittest.TestCase):
             with self.assertRaisesRegex(ValueError, "Unexplained"):
                 products.compare(json.loads(raw.read_bytes()), dict(dependencies=[dependency]), inventory)
 
+    def test_actual_mybatis_adapter_cannot_match_the_engine_or_an_unknown_digest(self):
+        rules = json.loads(products.RULES.read_bytes())
+        adapters = [(digest, rule["file"]) for digest, rule in rules.items()
+                    if rule["file"].startswith("ddd4j-data-mybatis-") and "mybatis:mybatis" in rule["products"]]
+        self.assertTrue(adapters)
+        issue = dict(name="adapter", description="engine", vulnerableSoftware=[
+            dict(software=dict(id="cpe:2.3:a:mybatis:mybatis:*:*:*:*:*:*:*:*",
+                               vulnerabilityIdMatched="true"))])
+
+        def matches(name, digest):
+            dep = dict(fileName=name, sha256=digest, sha1="a" * 40, vulnerabilities=[issue])
+            inventory = {name: dict(type="jar", sha256=digest)}
+            return list(products.corrections(dict(dependencies=[dep]), inventory, rules))
+
+        for digest, name in adapters:
+            self.assertEqual(["mybatis:mybatis"], [entry[1] for entry in matches(name, digest)])
+            with self.assertRaisesRegex(ValueError, "Unexpected product identity"):
+                matches("mybatis-3.5.19.jar", digest)
+            self.assertFalse(matches(name, "0" * 64))
+
     def test_spring_security_is_not_enough_to_prove_the_framework_version(self):
         description = "Spring Framework version 5.0.5 when used in combination with any versions"
         def applicable(version, text=description):

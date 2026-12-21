@@ -1,5 +1,9 @@
 package io.ddd4j.sample.quarkus.mq.kafka;
 
+import io.ddd4j.sample.quarkus.mq.kafka.order.domain.OrderCreatedEvent;
+import com.fasterxml.jackson.databind.ObjectMapper;
+import java.nio.file.Files;
+import java.nio.file.Path;
 import io.ddd4j.quarkus.sample.app.message.ConsumedOrderProjection;
 import io.ddd4j.quarkus.sample.app.message.OrderCreatedPayload;
 import io.restassured.path.json.JsonPath;
@@ -29,6 +33,18 @@ import static org.awaitility.Awaitility.await;
 class SampleMqKafkaBootTest {
     @Inject
     ConsumedOrderProjection projection;
+
+    @Inject
+    ObjectMapper mapper;
+
+    @Test
+    void readSharedOrderCreatedContract() throws Exception {
+        String json = Files.readString(Path.of("../src/test/fixtures/order-created.json"));
+        OrderCreatedEvent event = mapper.readValue(json, OrderCreatedEvent.class);
+        assertThat(event.getOrderId()).isEqualTo("17");
+        assertThat(event.getOrderNo()).isEqualTo("ORDER-17");
+        assertThat(event.getBuyerName()).isEqualTo("买家");
+    }
 
     @BeforeEach
     void resetProjection() {

@@ -135,16 +135,24 @@ jobs:
           --require-test io.ddd4j.quarkus.mq.testcontainers.MqttPersistenceLifecycleTest#shouldRestoreDirectoryIfPersistenceDirectoryCannotBeCreated
           --require-test io.ddd4j.quarkus.mq.testcontainers.SqsQuarkusTestResourceContractTest#shouldExposeReachableLocalStackSqsEndpointContract
           --require-test io.ddd4j.quarkus.mq.testcontainers.SqsQuarkusTestResourceContractTest#shouldRestartCleanlyAfterStopWithUnstartedStopBeingIdempotent
-          --require-test io.ddd4j.quarkus.auth.license.LicenseEnabledEndToEndQuarkusTest#licenseVerifyBeanAssembledWhenLicenseEnabled
+          --require-test io.ddd4j.quarkus.auth.license.LicenseEnabledEndToEndQuarkusTest#licenseVerifyBeanInstallsAndVerifiesTheProfileLicense
           --require-test io.ddd4j.quarkus.auth.license.LicenseEnabledEndToEndQuarkusTest#fixtureUsesUniquePrivateTemporaryDirectory
           --require-test io.ddd4j.quarkus.auth.license.LicenseEnabledEndToEndQuarkusTest#failedFixturePreparationDeletesTemporaryKeyMaterial
           --require-test io.ddd4j.quarkus.auth.license.LicenseEnabledEndToEndQuarkusTest#falseSigningResultDeletesPartialKeyMaterialAndClearsBridgeProperty
           --require-test io.ddd4j.quarkus.auth.license.LicenseEnabledEndToEndQuarkusTest#fixtureCleanupRemovesNestedFilesAndClearsItsBridgeProperty
           --require-test io.ddd4j.quarkus.mq.testcontainers.AbstractTestContainerFixtureTest#shouldRetainDedicatedPulsarReadinessForTdmq
           --require-test io.ddd4j.quarkus.mq.testcontainers.AbstractTestContainerFixtureTest#shouldCopyReadOnlyBrokerConfigForRocketMqContainerUser
-          --require-test io.ddd4j.quarkus.web.Ddd4jQuarkusWebConsumerTest#shouldDiscoverMainRepositoryWebFilterAndPropagateTenant
-          --require-test io.ddd4j.quarkus.web.Ddd4jQuarkusWebConsumerTest#shouldClearRequestStateBeforePostResponseProbeRuns
+          --require-test io.ddd4j.quarkus.web.Ddd4jQuarkusWebConsumerTest#shouldPropagateTenantGenerateRequestIdAndNotLeakTenantIntoNextRequest
+          --require-test io.ddd4j.quarkus.web.Ddd4jQuarkusWebConsumerTest#shouldClearRequestContextOnTheResourceServiceThreadAfterResponse
+          --require-test io.ddd4j.quarkus.validation.FileValidationQuarkusTest#programmaticPolicyChecksContentAndProviders\(Path\)
+          --require-test io.ddd4j.quarkus.sample.cqrs.MaintenanceEventTest#exchangeOutboxAndReplayHistory
+          --require-test io.ddd4j.quarkus.sample.panache.PanacheTradeTest#shouldPersistEncryptedFieldAndRestoreItOnLoad
+          --require-test io.ddd4j.sample.quarkus.mq.disruptor.SampleMqDisruptorBootTest#readSharedOrderCreatedContract
+          --require-test io.ddd4j.sample.quarkus.mq.kafka.SampleMqKafkaBootTest#readSharedOrderCreatedContract
+          --require-test io.ddd4j.sample.quarkus.mq.rabbitmq.SampleMqRabbitBootTest#readSharedOrderCreatedContract
           .
+      - name: Check every runtime classpath and peer event contract
+        run: python3 -B scripts/maintenance_parity.py --packages
       - name: Exercise both JWT modes and inspect all packaged samples
         run: python3 -B scripts/verify-jwt-runner.py
       - name: Require DDD4J domain and application scenarios
@@ -277,7 +285,7 @@ jobs:
       - name: Run broker integration tests (${{ matrix.broker }})
         run: |
           set -o pipefail
-          ./mvnw-quarkus -B -U -Dmaven.repo.local="$DDD4J_QUARKUS_CI_REPO" verify -DskipTests=false \
+          ./mvnw-quarkus -B -U -Dmaven.repo.local="$DDD4J_QUARKUS_CI_REPO" clean verify -DskipTests=false \
             -pl ddd4j-quarkus-mq/ddd4j-quarkus-mq-${{ matrix.broker }} -am 2>&1 | tee broker-verify.log
       - name: Check broker Maven, JVM and Quarkus startup logs
         run: python3 scripts/verify-quarkus-log.py --reject-settings-problems broker-verify.log

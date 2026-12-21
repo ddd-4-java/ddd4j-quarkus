@@ -18,7 +18,7 @@ import static org.assertj.core.api.Assertions.assertThat;
  * Redis 容器集成测试：缓存 CRUD 冒烟。
  *
  * <p>参照 Testcontainers 官方模块清单（https://testcontainers.com/modules/ ）的 Redis 模块
- * 与官方镜像 {@code redis:7.4-alpine}，先用 Lettuce 原生命令验证容器连通，再经
+ * 与官方镜像 {@code redis:7.4.11-alpine}，先用 Lettuce 原生命令验证容器连通，再经
  * {@link LettuceCache}（ddd4j 缓存门面）完成 put/getIfPresent/invalidate 冒烟。</p>
  */
 @Testcontainers
@@ -27,7 +27,7 @@ class RedisContainerCacheSmokeTest {
     /** Redis 容器（JUnit 5 扩展在测试类生命周期内启动/停止）。 */
     @Container
     static final GenericContainer<?> REDIS =
-            new GenericContainer<>(DockerImageName.parse("redis:7.4-alpine"))
+            new GenericContainer<>(DockerImageName.parse("redis:7.4.11-alpine"))
                     .withExposedPorts(6379);
 
     /**

@@ -2,6 +2,20 @@
 
 从[商品交易实战](TRADE.md)开始，可以在同一套商品和订单上跟踪 HTTP 请求、校验、持久化、支付重试、事务回滚与查询投影。下表中的模块都在本仓编译。业务代码、映射文件与测试可以直接打开调试。框架依赖沿用本仓 DDD4J 3.0.x 和 Quarkus 平台。
 
+## 在两条维护线上构建认证示例
+
+先按仓库首页配置快照来源。以下命令从仓库根目录执行，构建脚本会选择当前分支的 Wrapper 并执行所选模块及其依赖的完整验证。
+
+```bash
+ddd4j-quarkus-samples/scripts/build-auth.sh satoken lite
+ddd4j-quarkus-samples/scripts/run-auth.sh satoken lite
+# 停止第一个进程后运行完整交易模式
+ddd4j-quarkus-samples/scripts/build-auth.sh shiro trade
+ddd4j-quarkus-samples/scripts/run-auth.sh shiro trade
+```
+
+两个参数分别取 `satoken` 或 `shiro`、`lite` 或 `trade`。原有 Maven 命令和 JWT 启动入口继续可用。订单历史、消息和文件校验的迁移注意事项见[兼容指南](../docs/MAINTENANCE-PARITY.md)。
+
 ## 十个共享模块
 
 | 模块 | 要调试的业务行为 |

@@ -27,7 +27,7 @@ public final class SaTokenRedisResource implements QuarkusTestResourceLifecycleM
             return Map.of(ADDRESS, "redis://127.0.0.1:" + port);
         }
 
-        redis = new GenericContainer<>(DockerImageName.parse("redis:7.4-alpine"))
+        redis = new GenericContainer<>(DockerImageName.parse("redis:7.4.11-alpine"))
                 .withExposedPorts(REDIS_PORT)
                 .waitingFor(Wait.forSuccessfulCommand("redis-cli ping | grep -q PONG")
                         .withStartupTimeout(Duration.ofMinutes(1)));

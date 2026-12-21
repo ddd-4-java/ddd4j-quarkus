@@ -32,7 +32,7 @@ public class FileUploadConstraintValidator implements ConstraintValidator<ValidF
 
     @Override
     public boolean isValid(FileUpload value, ConstraintValidatorContext context) {
-        FileValidationResult result = fileValidator.validate(value, policy);
+        FileValidationResult result = fileValidator.validateUpload(value, policy);
         return ConstraintViolationSupport.accept(result, message, context);
     }
 }
