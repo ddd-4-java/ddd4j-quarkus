@@ -34,6 +34,17 @@ public class QuarkusFileValidator {
      * @return 校验结果
      */
     public FileValidationResult validate(FileUpload fileUpload, FileValidationPolicy policy) {
+        return validateUpload(fileUpload, policy);
+    }
+
+    /**
+     * 两条维护线共用的 Easy4J 校验入口，与上传注解使用相同的内容检查器。
+     *
+     * @param fileUpload 上传文件，允许为空
+     * @param policy 校验策略
+     * @return 文件校验结果
+     */
+    public FileValidationResult validateUpload(FileUpload fileUpload, FileValidationPolicy policy) {
         Objects.requireNonNull(policy, "policy must not be null");
         return validationService.validate(
                 Objects.isNull(fileUpload) ? null : new DefaultUploadFile(

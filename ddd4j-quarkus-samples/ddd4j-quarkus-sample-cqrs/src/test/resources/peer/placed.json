@@ -1,0 +1,1 @@
+{"eventId":"3e822efd-a179-41ac-91b5-d7918110e677","eventType":"trade.order-placed","schemaVersion":1,"aggregateType":"TradeOrder","aggregateId":"O","aggregateVersion":null,"tenantId":"T","occurredAt":"2026-12-21T01:29:54.255741Z","correlationId":null,"causationId":null,"payload":{"tenantId":"T","orderNo":"O","grossAmountCent":2400,"itemCount":1}}

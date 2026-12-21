@@ -20,6 +20,11 @@
     <name>ddd4j-quarkus</name>
     <description>Ddd4j Projects For Quarkus (no Spring Boot)</description>
 
+    <organization>
+        <name>DDD4J</name>
+        <url>https://github.com/ddd-4-java</url>
+    </organization>
+
     <properties>
         <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
         <revision>4.0.x.20260630-SNAPSHOT</revision>

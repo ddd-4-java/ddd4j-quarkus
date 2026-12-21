@@ -107,7 +107,7 @@ class OfficialContainerAdapterTest {
 
     @Test
     void shouldExposeRabbitMqAmqpAndAdminApis() throws Exception {
-        RabbitMQContainer adapter = new RabbitMQContainer("rabbitmq:3.13-management-alpine") {
+        RabbitMQContainer adapter = new RabbitMQContainer("rabbitmq:3.13.7-management-alpine") {
             @Override
             public String getHost() {
                 return "rabbit-host";

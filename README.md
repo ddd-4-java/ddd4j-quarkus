@@ -301,6 +301,7 @@ ddd4j.cache.default-type=CAFFEINE
 
 ## 文档与社区
 
+- **跨版本开发** · [版本选择](docs/VERSION_STRATEGY.md) · [两条维护线的兼容约定](docs/MAINTENANCE-PARITY.md) · [依赖维护指南](docs/DEPENDENCY-MAINTENANCE.md)
 - **从示例开始** · [示例索引](ddd4j-quarkus-samples/README.md) · [鉴权迁移](docs/MIGRATION-auth-security-to-satoken.md)
 - **构建与维护** · [Maven 4 与 Quarkus](docs/MAVEN4-QUARKUS-SETTINGS-WORKAROUND.md) · [依赖维护](docs/DEPENDENCY-MAINTENANCE.md) · [安全检查](docs/superpowers/specs/2026-12-17-security-gate.md)
 

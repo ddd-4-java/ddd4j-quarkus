@@ -68,7 +68,7 @@ class RedisStreamContainerClientIntegrationTest {
     @Container
     static final GenericContainer<?> REDIS = new GenericContainer<>(
             // 测试镜像来源: https://testcontainers.com/modules/redis/
-            DockerImageName.parse("redis:7.4-alpine"))
+            DockerImageName.parse("redis:7.4.11-alpine"))
             .withExposedPorts(6379)
             .waitingFor(Wait.forListeningPort());
 

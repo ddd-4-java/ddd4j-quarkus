@@ -74,3 +74,5 @@ flowchart TD
 在仓库根目录执行 `python3 -B -m unittest discover -s scripts/dependencies/tests -v` 和 `actionlint .github/workflows/weekly-dependencies.yml`。检查完整运行时按分支 SHA 下载报告，核对 `branch.json`、`result.json`、基线和候选扫描结果。候选通过时，原依赖的失败仍应可见。
 
 控制器单测、actionlint、全分支 POM/策略/工具链检查和真实 Maven 微型项目更新，与各分支完整构建和 NVD 扫描是不同证据。本地检查不证明全部分支无漏洞；完整运行需检查各分支扫描及构建报告。
+
+两条维护线还固定 MyBatis-Plus 3.5.18.1 与 Jedis 7.5.3。升级前同时更新依赖策略、有效模型断言和运行包检查，操作步骤见[兼容指南](MAINTENANCE-PARITY.md)。

@@ -11,7 +11,7 @@ import java.util.Map;
  * Mica-MQTT testcontainers fixture for Quarkus tests.
  *
  * <p>mica-mqtt 是 MQTT 客户端（AIO），需要连接外部 MQTT Broker，因此复用
- * {@code eclipse-mosquitto:2.0} 镜像（默认监听 1883，允许匿名连接）。
+ * {@code eclipse-mosquitto:2.0.22} 镜像（默认监听 1883，允许匿名连接）。
  * 暴露属性：{@code ddd4j.mq.mqtt-mica.broker-url}（{@code tcp://host:1883}）。
  *
  * @author <a href="https://github.com/partme-ai">PartMe.AI</a>
@@ -25,7 +25,7 @@ public class MicaMqttQuarkusTestResource extends AbstractTestContainerFixture {
     public MicaMqttQuarkusTestResource() {
     }
 
-    private static final DockerImageName IMAGE = DockerImageName.parse("eclipse-mosquitto:2.0");
+    private static final DockerImageName IMAGE = DockerImageName.parse("eclipse-mosquitto:2.0.22");
     private static final int MQTT_PORT = 1883;
 
     private GenericContainer<?> container;
