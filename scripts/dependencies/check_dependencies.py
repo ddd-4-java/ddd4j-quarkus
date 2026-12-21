@@ -7,6 +7,7 @@ import json
 import os
 from pathlib import Path
 import re
+import shutil
 import subprocess
 import tempfile
 import xml.etree.ElementTree as ET
@@ -50,10 +51,53 @@ def maven_command(root):
     return ['bash', './mvnw'] if (root / 'mvnw').is_file() else ['mvn']
 
 
+REPORT_FILES = ('dependency-check-report.json', 'dependency-check-report.html')
+
+
+def contains_report(directory):
+    return any((directory / name).exists() or (directory / name).is_symlink() for name in REPORT_FILES)
+
+
+def collect_reports(inherited, destination):
+    """只接收本次扫描在一个目录内生成的完整报告，保留失败扫描的证据。"""
+    if inherited.is_symlink() or destination.is_symlink():
+        raise ValueError('报告目录不能是符号链接')
+    sources = [path for path in (inherited, destination) if contains_report(path)]
+    if len(sources) != 1:
+        raise ValueError('缺少扫描报告或报告来自多个目录')
+    source = sources[0]
+    for name in REPORT_FILES:
+        report = source / name
+        if report.is_symlink() or not report.is_file() or not report.stat().st_size:
+            raise ValueError('扫描报告不完整')
+    if source == inherited:
+        destination.mkdir(parents=True, exist_ok=True)
+        for name in REPORT_FILES:
+            shutil.move(str(source / name), str(destination / name))
+    validate_scan_report(destination / REPORT_FILES[0])
+
+
+def failure_category(path):
+    """工作流不归档 Maven 日志，只输出固定类别，避免泄漏配置。"""
+    with path.open(errors='replace') as log:
+        for line in log:
+            if 'Java heap space' in line or 'OutOfMemoryError' in line:
+                return 'heap'
+            if 'HTTP Status: 429' in line or 'status code: 429' in line:
+                return 'rate-limit'
+            if 'CVSS score greater than or equal' in line:
+                return 'cvss'
+            if 'Unable to update NVD' in line or 'Error updating the NVD' in line:
+                return 'nvd-update'
+            if 'Non-resolvable parent POM' in line or 'Non-resolvable import POM' in line:
+                return 'model-resolution'
+    return 'maven'
+
+
 def validate_scan_report(path):
     """要求真实、非空的依赖扫描报告，空扫描不能作为无漏洞证明。"""
     report = json.loads(path.read_text())
-    if not isinstance(report.get('dependencies'), list) or not report['dependencies']:
+    if not isinstance(report, dict) or not isinstance(report.get('dependencies'), list) or not report['dependencies']:
         raise ValueError('扫描报告缺少非空 dependencies')
 
 
@@ -394,30 +438,36 @@ def main():
     statuses = {}
 
     def run(stage, command):
-        with (reports / (stage + '.log')).open('w') as log:
+        scan = stage.endswith('-scan')
+        inherited = root / 'target' / 'dependency-check'
+        destination = reports / stage.removesuffix('-scan')
+        if scan and (inherited.parent.is_symlink() or any(
+                path.is_symlink() or contains_report(path) for path in (inherited, destination))):
+            print(stage + ': stale-output', flush=True)
+            statuses[stage] = 1
+            return False
+        log_path = reports / (stage + '.log')
+        with log_path.open('w') as log:
             env = os.environ.copy()
             if stage == 'candidate-model':
-                # Boot 2.x 的 95 个模块输出超过 120 MiB，聚合时原 1 GiB 堆不足。
-                env['MAVEN_OPTS'] = (env.get('MAVEN_OPTS', '') + ' -Xmx3072m').strip()
+                # Quarkus 3.3.x 的完整模型超过 150 MiB，单独为聚合过程预留堆。
+                env['MAVEN_OPTS'] = (env.get('MAVEN_OPTS', '') + ' -Xmx4608m').strip()
             if not stage.endswith('-scan') and env.get('BUILD_JAVA_HOME'):
                 env['JAVA_HOME'] = env['BUILD_JAVA_HOME']
             if env.get('JAVA_HOME'):
                 env['PATH'] = str(Path(env['JAVA_HOME']) / 'bin') + os.pathsep + env.get('PATH', '')
             result = subprocess.run([*maven_command(root), '-B', '-ntp', '-U', *command], cwd=root, env=env, stdout=log, stderr=subprocess.STDOUT)
         code = result.returncode
-        if stage.endswith('-scan') and code == 0:
-            directory = reports / stage.removesuffix('-scan')
-            if not all((directory / ('dependency-check-report.' + suffix)).is_file() for suffix in ('html', 'json')):
-                with (reports / (stage + '.log')).open('a') as log:
-                    log.write('\n扫描未生成 HTML/JSON 报告，拒绝视为通过。\n')
-                code = 1
-            else:
-                try:
-                    validate_scan_report(directory / 'dependency-check-report.json')
-                except (ValueError, OSError) as error:
-                    with (reports / (stage + '.log')).open('a') as log:
-                        log.write(str(error) + '\n')
-                    code = 1
+        if code:
+            print(stage + ': ' + failure_category(log_path), flush=True)
+        if scan:
+            try:
+                if inherited.parent.is_symlink():
+                    raise ValueError('报告父目录不能是符号链接')
+                collect_reports(inherited, destination)
+            except (ValueError, OSError):
+                print(stage + ': invalid-report', flush=True)
+                code = code or 1
         statuses[stage] = code
         print(stage + ': ' + ('通过' if code == 0 else '失败（见日志）'), flush=True)
         return code == 0
