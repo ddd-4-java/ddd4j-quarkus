@@ -190,3 +190,8 @@ demos/**/*.mp4
 
 # 本地 dreamina CLI 采集输出
 .cli-audit/
+
+# 对端实际输出的订单事件与双线契约清单
+!/.github/maintenance-parity.json
+!/ddd4j-quarkus-samples/src/test/fixtures/order-created.json
+!/ddd4j-quarkus-samples/ddd4j-quarkus-sample-cqrs/src/test/resources/peer/*.json

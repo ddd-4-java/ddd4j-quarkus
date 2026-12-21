@@ -162,7 +162,12 @@ def main() -> int:
             output = Path(temp_dir) / f"{mode}.xml"
             run_maven(repository, args, "-q", "-f", str(repository / "pom.xml"),
                       *flags, "help:effective-pom", f"-Doutput={output}")
-            failures = verify_model(repository, leaves, value(properties, "revision"), parse(output), platform)
+            # Keep the complete platform contract and additionally verify shared non-platform libraries.
+            expected = dict(platform)
+            for artifact in ("core", "annotation", "extension", "jsqlparser", "jsqlparser-common"):
+                expected[("com.baomidou", "mybatis-plus-" + artifact, "jar", "")] = "3.5.18.1"
+            expected[("redis.clients", "jedis", "jar", "")] = "7.5.3"
+            failures = verify_model(repository, leaves, value(properties, "revision"), parse(output), expected)
             if failures:
                 print(f"BOM arbitration failures ({mode}):", *failures, sep="\n  ", file=sys.stderr)
                 return 1

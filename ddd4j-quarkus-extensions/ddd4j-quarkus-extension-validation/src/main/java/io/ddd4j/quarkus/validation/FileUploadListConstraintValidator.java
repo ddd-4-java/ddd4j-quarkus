@@ -36,11 +36,11 @@ public class FileUploadListConstraintValidator implements ConstraintValidator<Va
     @Override
     public boolean isValid(List<FileUpload> values, ConstraintValidatorContext context) {
         if (Objects.isNull(values) || values.isEmpty()) {
-            FileValidationResult result = fileValidator.validate(null, policy);
+            FileValidationResult result = fileValidator.validateUpload(null, policy);
             return ConstraintViolationSupport.accept(result, message, context);
         }
         for (FileUpload value : values) {
-            FileValidationResult result = fileValidator.validate(value, policy);
+            FileValidationResult result = fileValidator.validateUpload(value, policy);
             if (!ConstraintViolationSupport.accept(result, message, context)) {
                 return false;
             }

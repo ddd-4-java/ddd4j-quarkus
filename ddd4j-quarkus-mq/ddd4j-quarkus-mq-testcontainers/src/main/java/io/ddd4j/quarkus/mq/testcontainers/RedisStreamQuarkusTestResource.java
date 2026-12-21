@@ -10,7 +10,7 @@ import java.util.Map;
 /**
  * Redis (Stream 模式) testcontainers fixture for Quarkus tests.
  *
- * <p>镜像：{@code redis:7.4-alpine}。通过 {@code CONFIG SET} 启用
+ * <p>镜像：{@code redis:7.4.11-alpine}。通过 {@code CONFIG SET} 启用
  * {@code notify-keyspace-events}，保证 Redis Stream XADD 事件能被消费者捕获。
  * 暴露属性：{@code ddd4j.mq.redis-stream.host/port}。
  */
@@ -22,7 +22,7 @@ public class RedisStreamQuarkusTestResource extends AbstractTestContainerFixture
     public RedisStreamQuarkusTestResource() {
     }
 
-    private static final DockerImageName IMAGE = DockerImageName.parse("redis:7.4-alpine");
+    private static final DockerImageName IMAGE = DockerImageName.parse("redis:7.4.11-alpine");
 
     private GenericContainer<?> container;
 

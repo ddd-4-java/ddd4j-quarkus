@@ -112,6 +112,8 @@
         <sshd.version>2.20.0</sshd.version>
         <vertx-compat4.version>4.5.36</vertx-compat4.version>
         <additionalparam></additionalparam>
+        <mybatis-plus.version>3.5.18.1</mybatis-plus.version>
+        <jedis.version>7.5.3</jedis.version>
         <mysql.version>26.10.0</mysql.version>
         <shiro.version>3.0.2</shiro.version>
         <artemis.version>2.57.0</artemis.version>
@@ -580,6 +582,37 @@
                 <groupId>cn.hutool</groupId>
                 <artifactId>hutool-jwt</artifactId>
                 <version>${hutool.version}</version>
+            </dependency>
+            <!-- 跨维护线共享的应用依赖。显式管理可覆盖导入 BOM 内已插值的版本。 -->
+            <dependency>
+                <groupId>com.baomidou</groupId>
+                <artifactId>mybatis-plus-core</artifactId>
+                <version>${mybatis-plus.version}</version>
+            </dependency>
+            <dependency>
+                <groupId>com.baomidou</groupId>
+                <artifactId>mybatis-plus-annotation</artifactId>
+                <version>${mybatis-plus.version}</version>
+            </dependency>
+            <dependency>
+                <groupId>com.baomidou</groupId>
+                <artifactId>mybatis-plus-extension</artifactId>
+                <version>${mybatis-plus.version}</version>
+            </dependency>
+            <dependency>
+                <groupId>com.baomidou</groupId>
+                <artifactId>mybatis-plus-jsqlparser</artifactId>
+                <version>${mybatis-plus.version}</version>
+            </dependency>
+            <dependency>
+                <groupId>com.baomidou</groupId>
+                <artifactId>mybatis-plus-jsqlparser-common</artifactId>
+                <version>${mybatis-plus.version}</version>
+            </dependency>
+            <dependency>
+                <groupId>redis.clients</groupId>
+                <artifactId>jedis</artifactId>
+                <version>${jedis.version}</version>
             </dependency>
         </dependencies>
     </dependencyManagement>

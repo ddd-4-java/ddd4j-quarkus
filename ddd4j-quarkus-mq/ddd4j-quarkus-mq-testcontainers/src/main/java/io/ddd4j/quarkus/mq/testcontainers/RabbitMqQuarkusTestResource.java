@@ -9,7 +9,7 @@ import java.util.Map;
 /**
  * RabbitMQ testcontainers fixture for Quarkus tests.
  *
- * <p>镜像：{@code rabbitmq:3.13-management-alpine}（带 management UI 便于调试）。
+ * <p>镜像：{@code rabbitmq:3.13.7-management-alpine}（带 management UI 便于调试）。
  * 暴露属性：{@code ddd4j.mq.rabbitmq.host/port/username/password}。
  */
 public class RabbitMqQuarkusTestResource extends AbstractTestContainerFixture {
@@ -20,7 +20,7 @@ public class RabbitMqQuarkusTestResource extends AbstractTestContainerFixture {
     public RabbitMqQuarkusTestResource() {
     }
 
-    private static final DockerImageName IMAGE = DockerImageName.parse("rabbitmq:3.13-management-alpine");
+    private static final DockerImageName IMAGE = DockerImageName.parse("rabbitmq:3.13.7-management-alpine");
 
     private RabbitMQContainer container;
 
