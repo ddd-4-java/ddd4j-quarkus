@@ -159,6 +159,8 @@ def snapshot(root):
               "scripts/verify-test-reports.py", "scripts/maintenance_parity.py",
               "scripts/verify-jwt-runner.py", SAMPLES + "/scripts/verify-trade-runners.py",
               SAMPLES + "/scripts/verify-order-runners.py"]
+    # The scheduled job loads its candidate checker from master for all branches.
+    shared.extend(path for path in paths if path.startswith("scripts/dependencies/"))
     hashes = [p + ":" + hashlib.sha256((root / p).read_bytes()).hexdigest() for p in shared]
     if len(apps) != 13 or len(set(brokers)) != 13 or len(modules) != 74:
         raise ValueError(f"Unexpected application/broker/reactor counts {apps} {brokers} {len(modules)}")
