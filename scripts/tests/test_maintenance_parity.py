@@ -9,6 +9,12 @@ import maintenance_parity as parity
 
 
 class MaintenanceParityTest(unittest.TestCase):
+    def test_weekly_checker_and_its_tests_are_shared(self):
+        shared = {row.split(":", 1)[0] for row in parity.snapshot(parity.ROOT)["shared"]}
+        for name in ("check_dependencies.py", "tests/test_candidate.py",
+                     "tests/test_check_dependencies.py", "tests/test_uniform_contract.py"):
+            self.assertIn("scripts/dependencies/" + name, shared)
+
     def test_rejects_one_sided_changes(self):
         for category in ("modules", "routes", "tests", "brokers", "images", "dependencies"):
             with self.subTest(category=category), self.assertRaisesRegex(ValueError, category):
