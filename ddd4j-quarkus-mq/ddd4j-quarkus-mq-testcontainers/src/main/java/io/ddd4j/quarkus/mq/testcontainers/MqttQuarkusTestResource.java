@@ -15,7 +15,7 @@ import java.util.Objects;
 /**
  * MQTT (Eclipse Mosquitto) testcontainers fixture for Quarkus tests.
  *
- * <p>镜像：{@code eclipse-mosquitto:2.0}（默认监听 1883，允许匿名连接）。
+ * <p>镜像：{@code eclipse-mosquitto:2.0.22}（默认监听 1883，允许匿名连接）。
  * 暴露属性：{@code ddd4j.mq.mqtt.broker-url}（{@code tcp://host:1883}）。
  *
  * @author <a href="https://github.com/partme-ai">PartMe.AI</a>
@@ -29,7 +29,7 @@ public class MqttQuarkusTestResource extends AbstractTestContainerFixture {
     public MqttQuarkusTestResource() {
     }
 
-    private static final DockerImageName IMAGE = DockerImageName.parse("eclipse-mosquitto:2.0");
+    private static final DockerImageName IMAGE = DockerImageName.parse("eclipse-mosquitto:2.0.22");
     private static final int MQTT_PORT = 1883;
 
     private GenericContainer<?> container;

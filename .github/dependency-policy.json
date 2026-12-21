@@ -25,7 +25,10 @@
       }
     }
   },
-  "fixed_properties": {},
+  "fixed_properties": {
+    "mybatis-plus.version": "3.5.18.1",
+    "jedis.version": "7.5.3"
+  },
   "fixed_dependencies": {
     "io.github.easy4j:easyexcel": "5.0.1",
     "io.github.easy4j:easyexcel-parent": "5.0.1",

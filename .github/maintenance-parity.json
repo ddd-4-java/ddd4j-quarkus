@@ -1,0 +1,35 @@
+{
+  "api": [
+    "17ff8a138851358ce62bf7df0bc13cf3be6e040099c24c1b02f9b7e743c080ff"
+  ],
+  "modules": [
+    "5df9eb1e04b6a6b84b4a7a0ab2cc5e2a4e454c64c5317fc78bbb0eb903b916e8"
+  ],
+  "applications": [
+    "82aad04b3dc08b40c100118b8a7a955b1edc81d03715574c8c78eec6c8e4b8eb"
+  ],
+  "sources": [
+    "f602ab144fcd38b9b0a430314f58611d2c1508afd663de659ebacafe2718d33b"
+  ],
+  "routes": [
+    "88a0484833b5db5df944152028bacc5b183b0e6a0f56418f83cc10c43b7ad0cc"
+  ],
+  "tests": [
+    "3a4f81328192c8de084bbc107d42fb4f192bb566e33cf0bccb54a8fb4a99e256"
+  ],
+  "required": [
+    "6c26697f41fd292d28309fe7873511f577cc21d6266503f33da5731490206d9c"
+  ],
+  "brokers": [
+    "6be2cc818c9d30ff117bb0b685a85973695138fd079a95b941c61874752d02a2"
+  ],
+  "images": [
+    "710805093ad37621a653385f645e7c02478d2b27057cce7479fee31b01ca0c25"
+  ],
+  "dependencies": [
+    "5f435c1f4658d9e4f78c17be74ae21a57a23ba3099a6f3a6ac855e97a0aea8c4"
+  ],
+  "shared": [
+    "8868998dad61c4a818a97fb7b2dc5058bfefd43cdb49e2a14598b89258502e20"
+  ]
+}

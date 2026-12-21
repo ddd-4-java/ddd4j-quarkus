@@ -80,7 +80,7 @@ class RabbitMqContainerClientIntegrationTest {
     @Container
     static final RabbitMQContainer RABBIT = new RabbitMQContainer(
             // 测试镜像来源: https://testcontainers.com/modules/rabbitmq/
-            DockerImageName.parse("rabbitmq:3.13-management"));
+            DockerImageName.parse("rabbitmq:3.13.7-management-alpine"));
 
     @BeforeAll
     static void beforeAll() throws Exception {

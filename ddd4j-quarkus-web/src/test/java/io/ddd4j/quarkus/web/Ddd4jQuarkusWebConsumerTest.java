@@ -5,57 +5,63 @@ import io.restassured.response.Response;
 import org.junit.jupiter.api.Test;
 
 import static io.restassured.RestAssured.given;
-import static org.hamcrest.MatcherAssert.assertThat;
-import static org.hamcrest.Matchers.blankOrNullString;
-import static org.hamcrest.Matchers.equalTo;
-import static org.hamcrest.Matchers.not;
-import static org.hamcrest.Matchers.nullValue;
+import static org.assertj.core.api.Assertions.assertThat;
 
+/**
+ * 验证已发布 ddd4j 2.0.x Quarkus Web 适配器在本仓消费者中的请求上下文契约。
+ */
 @QuarkusTest
 class Ddd4jQuarkusWebConsumerTest {
 
     @Test
-    void shouldDiscoverMainRepositoryWebFilterAndPropagateTenant() {
-        given()
+    void shouldPropagateTenantGenerateRequestIdAndNotLeakTenantIntoNextRequest() {
+        Response tenantResponse = given()
                 .header("X-Tenant-Id", "tenant-consumer")
-                .when().get("/ddd4j/contract")
+                .when()
+                .get("/ddd4j/contract")
                 .then()
                 .statusCode(200)
-                .header("X-Request-Id", not(blankOrNullString()))
-                .body("tenantId", equalTo("tenant-consumer"));
+                .extract()
+                .response();
 
-        given()
-                .when().get("/ddd4j/contract")
+        assertThat(tenantResponse.getHeader("X-Request-Id")).isNotBlank();
+        assertThat(tenantResponse.jsonPath().getString("tenantId")).isEqualTo("tenant-consumer");
+
+        Response noTenantResponse = given()
+                .when()
+                .get("/ddd4j/contract")
                 .then()
                 .statusCode(200)
-                .body("tenantId", nullValue())
-                .body("authorization", nullValue());
+                .extract()
+                .response();
+
+        Object tenantId = noTenantResponse.jsonPath().get("tenantId");
+        assertThat(tenantId).isNull();
+        assertThat(noTenantResponse.jsonPath().getString("authorization")).isNull();
     }
 
     @Test
-    void shouldClearRequestStateBeforePostResponseProbeRuns() {
+    void shouldClearRequestContextOnTheResourceServiceThreadAfterResponse() {
         Response response = given()
-                .header("X-Tenant-Id", "tenant-lifecycle")
-                .header("X-Request-Id", "request-lifecycle")
-                .header("Authorization", "Bearer lifecycle-token")
-                .when().get("/ddd4j/contract")
+                .header("X-Tenant-Id", "tenant-cleanup")
+                .header("X-Request-Id", "request-cleanup")
+                .header("Authorization", "Bearer cleanup-contract")
+                .when()
+                .get("/ddd4j/contract")
                 .then()
                 .statusCode(200)
-                .body("tenantId", equalTo("tenant-lifecycle"))
-                .body("requestId", equalTo("request-lifecycle"))
-                .body("authorization", equalTo("Bearer lifecycle-token"))
-                .header("X-Request-Id", equalTo("request-lifecycle"))
-                .extract().response();
+                .extract()
+                .response();
 
-        assertThat(response.header("X-Ddd4j-Test-Post-Response-Thread"),
-                not(blankOrNullString()));
-        assertThat(response.path("serviceThread"),
-                equalTo(response.header("X-Ddd4j-Test-Post-Response-Thread")));
-        assertThat(response.header("X-Ddd4j-Test-Post-Response-Tenant-Cleared"),
-                equalTo("true"));
-        assertThat(response.header("X-Ddd4j-Test-Post-Response-Request-Id-Cleared"),
-                equalTo("true"));
-        assertThat(response.header("X-Ddd4j-Test-Post-Response-Authorization-Cleared"),
-                equalTo("true"));
+        assertThat(response.jsonPath().getString("tenantId")).isEqualTo("tenant-cleanup");
+        assertThat(response.jsonPath().getString("requestId")).isEqualTo("request-cleanup");
+        assertThat(response.jsonPath().getString("authorization")).isEqualTo("Bearer cleanup-contract");
+        assertThat(response.getHeader("X-Request-Id")).isEqualTo("request-cleanup");
+        assertThat(response.jsonPath().getString("serviceThread"))
+                .isNotBlank()
+                .isEqualTo(response.getHeader("X-Ddd4j-Test-Post-Response-Service-Thread"));
+        assertThat(response.getHeader("X-Ddd4j-Test-Post-Response-Tenant-Cleared")).isEqualTo("true");
+        assertThat(response.getHeader("X-Ddd4j-Test-Post-Response-Request-Id-Cleared")).isEqualTo("true");
+        assertThat(response.getHeader("X-Ddd4j-Test-Post-Response-Authorization-Cleared")).isEqualTo("true");
     }
 }
