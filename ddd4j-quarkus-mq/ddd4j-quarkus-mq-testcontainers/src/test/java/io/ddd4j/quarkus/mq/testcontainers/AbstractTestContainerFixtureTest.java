@@ -210,6 +210,7 @@ class AbstractTestContainerFixtureTest {
     void shouldWaitForBothRocketMqProcesses() throws Exception {
         WaitStrategy strategy = new RocketMqQuarkusTestResource().waitStrategy();
         assertThat(strategy).isInstanceOf(WaitAllStrategy.class);
+        assertThat(strategy).isInstanceOf(WaitAllStrategy.class);
         List<?> children = (List<?>) strategyField(strategy, WaitAllStrategy.class, "strategies");
         assertThat(children).hasSize(2);
         String nameserverReady = "The Name Server boot success. serializeType=JSON\n";
@@ -236,6 +237,7 @@ class AbstractTestContainerFixtureTest {
     @Test
     void shouldBoundTheWholeRocketMqReadinessSequenceToThreeMinutes() throws Exception {
         WaitStrategy strategy = new RocketMqQuarkusTestResource().waitStrategy();
+        assertThat(strategy).isInstanceOf(WaitAllStrategy.class);
         assertThat(strategyField(strategy, WaitAllStrategy.class, "mode"))
                 .isEqualTo(WaitAllStrategy.Mode.WITH_OUTER_TIMEOUT);
         assertThat(strategyField(strategy, WaitAllStrategy.class, "timeout"))

@@ -365,6 +365,8 @@ if [ -x ./mvnw-quarkus ]; then mvn=./mvnw-quarkus; fi
 
 [示例索引](https://github.com/ddd-4-java/ddd4j-quarkus/blob/HEAD/ddd4j-quarkus-samples/README.md) · [交易接口](https://github.com/ddd-4-java/ddd4j-quarkus/blob/HEAD/ddd4j-quarkus-samples/TRADE.md) · [MySQL 与持久化](https://github.com/ddd-4-java/ddd4j-quarkus/blob/HEAD/ddd4j-quarkus-samples/STORES.md) · [订单消息](https://github.com/ddd-4-java/ddd4j-quarkus/blob/HEAD/ddd4j-quarkus-samples/ORDERS.md) · [持续集成](https://github.com/ddd-4-java/ddd4j-quarkus/actions)
 
+**跨版本开发** · [版本选择](docs/VERSION_STRATEGY.md) · [两条维护线的兼容约定](docs/MAINTENANCE-PARITY.md) · [依赖维护指南](docs/DEPENDENCY-MAINTENANCE.md) · [项目许可证](LICENSE)
+
 <a id="contributing"></a>
 <a id="p5-a-发布依赖与本地构建"></a>
 

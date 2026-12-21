@@ -19,6 +19,7 @@ import lombok.Getter;
 import lombok.NoArgsConstructor;
 import lombok.Setter;
 import lombok.Value;
+import com.fasterxml.jackson.databind.SerializationFeature;
 import com.fasterxml.jackson.databind.json.JsonMapper;
 
 import java.util.List;
@@ -38,7 +39,8 @@ public class OrderHistory {
 
     @Produces
     EventPayloadSerializer serializer() {
-        return new EventPayloadSerializer(JsonMapper.builder().findAndAddModules().build());
+        return new EventPayloadSerializer(JsonMapper.builder().findAndAddModules()
+                .disable(SerializationFeature.WRITE_DATES_AS_TIMESTAMPS).build());
     }
 
     /** 聚合仓储持有行锁时同步执行。重试没有发生状态变化时不会写入新版本。 */

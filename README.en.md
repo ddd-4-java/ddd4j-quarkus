@@ -365,6 +365,8 @@ The public build uses an isolated Maven repository. It builds upstream dependenc
 
 [Examples](https://github.com/ddd-4-java/ddd4j-quarkus/blob/HEAD/ddd4j-quarkus-samples/README.md) · [Trade API](https://github.com/ddd-4-java/ddd4j-quarkus/blob/HEAD/ddd4j-quarkus-samples/TRADE.md) · [MySQL and persistence](https://github.com/ddd-4-java/ddd4j-quarkus/blob/HEAD/ddd4j-quarkus-samples/STORES.md) · [Order messaging](https://github.com/ddd-4-java/ddd4j-quarkus/blob/HEAD/ddd4j-quarkus-samples/ORDERS.md) · [Continuous integration](https://github.com/ddd-4-java/ddd4j-quarkus/actions)
 
+**Cross-version development** · [Version policy](docs/VERSION_STRATEGY.md) · [Compatible APIs, events and builds](docs/MAINTENANCE-PARITY.md#english) · [Dependency maintenance](docs/DEPENDENCY-MAINTENANCE.md) · [Project license](LICENSE)
+
 <a id="contributing"></a>
 <a id="p5-a-发布依赖与本地构建"></a>
 

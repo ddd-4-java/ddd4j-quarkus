@@ -58,6 +58,7 @@ workflow = load_yaml(WORKFLOW_PATH)
 triggers = workflow['on'] || workflow[true]
 jobs = workflow.fetch('jobs')
 contract = jobs.fetch('contract')
+assert(contract.to_s.include?('python3 -B scripts/maintenance_parity.py'), 'required maintenance parity gate')
 assert(triggers.key?('pull_request') && triggers.key?('push') && triggers.key?('workflow_dispatch') &&
        !triggers.key?('pull_request_target'), 'required unprivileged triggers')
 assert(workflow['permissions'] == { 'contents' => 'read' }, 'read-only workflow default')

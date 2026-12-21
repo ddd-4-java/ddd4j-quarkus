@@ -15,6 +15,7 @@ import io.quarkus.test.junit.QuarkusTest;
 import jakarta.enterprise.event.Observes;
 import jakarta.inject.Inject;
 import jakarta.persistence.EntityManager;
+import io.quarkus.test.TestTransaction;
 import org.junit.jupiter.api.Test;
 
 import java.sql.Connection;
@@ -49,6 +50,21 @@ class PanacheTradeTest {
 
     @Inject
     AgroalDataSource dataSource;
+
+    @Test
+    @TestTransaction
+    void shouldPersistEncryptedFieldAndRestoreItOnLoad() {
+        ProtectedOrderNote note = new ProtectedOrderNote();
+        note.id = 617L;
+        note.content = "delivery note";
+        manager.persist(note);
+        manager.flush();
+        manager.clear();
+        String stored = (String) manager.createNativeQuery(
+                "select content from trade_test_note where id = 617").getSingleResult();
+        assertTrue(stored.startsWith("test:"));
+        assertEquals("delivery note", manager.find(ProtectedOrderNote.class, 617L).content);
+    }
 
     @Test
     void shouldUseSelectedDatabase() throws SQLException {

@@ -1,0 +1,42 @@
+name: Maintenance parity
+on:
+  schedule:
+    - cron: '41 4 * * 1'
+  workflow_dispatch:
+  push:
+    branches: [master]
+
+permissions:
+  contents: read
+
+jobs:
+  compare:
+    if: github.repository == 'ddd-4-java/ddd4j-quarkus' && github.ref == 'refs/heads/master' && github.ref_protected
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - name: Check both maintenance heads and the shared contracts
+        shell: bash
+        run: |
+          set -euo pipefail
+          repo=https://github.com/ddd-4-java/ddd4j-quarkus.git
+          heads() {
+            git ls-remote --heads "$repo" refs/heads/feature/3.3.x refs/heads/feature/4.0.x
+          }
+          refs=$(heads)
+          for line in 3.3 4.0; do
+            ref="refs/heads/feature/$line.x"
+            sha=$(awk -v ref="$ref" '$2==ref { print $1 }' <<< "$refs")
+            [[ "$sha" =~ ^[0-9a-f]{40}$ ]]
+            echo "$ref $sha"
+            dir="$RUNNER_TEMP/line-$line"
+            git init -q "$dir"
+            git -C "$dir" fetch --no-tags --depth=1 "$repo" "$sha"
+            git -C "$dir" checkout --detach "$sha"
+            test "$(git -C "$dir" rev-parse HEAD)" = "$sha"
+            python3 -B scripts/maintenance_parity.py --peer "$dir"
+          done
+          test "$refs" = "$(heads)"

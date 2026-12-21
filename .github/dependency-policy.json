@@ -17,9 +17,18 @@
         "quarkus-bom.version": "3.40.2.1",
         "mysql.version": "26.10.0"
       }
+    },
+    "master": {
+      "fixed_properties": {
+        "quarkus-bom.version": "3.40.2.1",
+        "mysql.version": "26.10.0"
+      }
     }
   },
-  "fixed_properties": {},
+  "fixed_properties": {
+    "mybatis-plus.version": "3.5.18.1",
+    "jedis.version": "7.5.3"
+  },
   "fixed_dependencies": {
     "io.github.easy4j:easyexcel": "5.0.1",
     "io.github.easy4j:easyexcel-parent": "5.0.1",

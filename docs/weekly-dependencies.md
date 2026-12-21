@@ -36,7 +36,7 @@
 - ddd4j：沿用原先排除的 Spring、Jackson 2/3、内部 ddd4j 和 Easy4J；有 Disruptor 的分支按 JDK 8 固定 3.4.4、JDK 17/21 固定 4.0.0。
 - Boot：沿用原先排除的 Spring、Jackson 2/3 和内部 ddd4j。
 - Javalin：沿用原先排除的 Javalin/OpenAPI 和内部 ddd4j。
-- Quarkus 的 `feature/3.3.x` 和 `feature/4.0.x` 都固定 `quarkus-bom.version=3.40.2.1` 和 `mysql.version=26.10.0`。前者使用 JDK 17 和 `./mvnw`，后者使用 JDK 21 和 `./mvnw-quarkus`。保留策略中五个 EasyExcel 坐标的 5.0.1 版本，排除内部 DDD4J。Quarkiverse 扩展采用独立版本。
+- Quarkus 的 `master` 跟随 `feature/4.0.x`。`master`、`feature/3.3.x` 和 `feature/4.0.x` 都固定 `quarkus-bom.version=3.40.2.1` 和 `mysql.version=26.10.0`。`feature/3.3.x` 使用 JDK 17 和 `./mvnw`，另外两条分支使用 JDK 21 和 `./mvnw-quarkus`。保留策略中五个 EasyExcel 坐标的 5.0.1 版本，排除内部 DDD4J。Quarkiverse 扩展采用独立版本。
 - Cloud：沿用原先排除的 Spring、Alibaba Cloud、内部 ddd4j 和对应版本属性。
 
 固定版本和排除项仍参加漏洞扫描。调整 Quarkus 或 Connector/J 时须同时核对[平台 BOM 与构建模型](../ddd4j-quarkus-dependencies/src/test/python/verify_bom_arbitration.py)，并按[安全门禁](superpowers/specs/2026-12-17-security-gate.md)核实两份 SBOM 中的实际驱动。项目继续使用 Quarkus 3。
@@ -74,3 +74,5 @@ flowchart TD
 在仓库根目录执行 `python3 -B -m unittest discover -s scripts/dependencies/tests -v` 和 `actionlint .github/workflows/weekly-dependencies.yml`。检查完整运行时按分支 SHA 下载报告，核对 `branch.json`、`result.json`、基线和候选扫描结果。候选通过时，原依赖的失败仍应可见。
 
 控制器单测、actionlint、全分支 POM/策略/工具链检查和真实 Maven 微型项目更新，与各分支完整构建和 NVD 扫描是不同证据。本地检查不证明全部分支无漏洞；完整运行需检查各分支扫描及构建报告。
+
+两条维护线还固定 MyBatis-Plus 3.5.18.1 与 Jedis 7.5.3。升级前同时更新依赖策略、有效模型断言和运行包检查，操作步骤见[兼容指南](MAINTENANCE-PARITY.md)。
