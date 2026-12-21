@@ -88,7 +88,7 @@ class ValidationTests(unittest.TestCase):
 
 
 class PipelineTests(unittest.TestCase):
-    def run_pipeline(self, failed_scan_index=None, fail_update=False, missing_reports=False):
+    def run_pipeline(self, failed_scan_index=None, fail_update=False, missing_reports=False, tree_status=None):
         import contextlib
         import io
         import json
@@ -102,12 +102,22 @@ class PipelineTests(unittest.TestCase):
             project.mkdir()
             (project / 'pom.xml').write_text('<project xmlns="http://maven.apache.org/POM/4.0.0"><modelVersion>4.0.0</modelVersion><groupId>example</groupId><artifactId>app</artifactId><version>1</version></project>')
             policy = root / 'policy.json'
-            policy.write_text('{}')
+            policy.write_text(json.dumps({'fixed_dependencies': {'example:pin': '1'}} if tree_status is not None else {}))
             reports = root / 'reports'
             scans = []
 
             def execute(command, **kwargs):
                 code = 0
+                if tree_status is not None and any(arg.endswith(':effective-pom') for arg in command):
+                    model = pathlib.Path(next(arg.split('=', 1)[1] for arg in command if arg.startswith('-Doutput=')))
+                    model.write_text((project / 'pom.xml').read_text().replace(
+                        '</project>', '<dependencyManagement><dependencies><dependency><groupId>example</groupId>'
+                        '<artifactId>pin</artifactId><version>1</version></dependency></dependencies>'
+                        '</dependencyManagement></project>'))
+                if any(arg.endswith(':tree') for arg in command):
+                    tree = pathlib.Path(next(arg.split('=', 1)[1] for arg in command if arg.startswith('-DoutputFile=')))
+                    tree.write_text(json.dumps(dict(groupId='example', artifactId='app', version='1')))
+                    code = tree_status
                 if checker.CHECK in command:
                     scans.append(command)
                     directory = pathlib.Path(next(arg.split('=', 1)[1] for arg in command if arg.startswith('-Dodc.outputDirectory=')))
@@ -125,6 +135,13 @@ class PipelineTests(unittest.TestCase):
             with patch('sys.argv', argv), patch.object(checker.subprocess, 'run', side_effect=execute), patch.dict(os.environ, {'GITHUB_OUTPUT': str(root / 'output')}), contextlib.redirect_stdout(io.StringIO()):
                 exit_code = checker.main()
             return exit_code, json.loads((reports / 'result.json').read_text()), len(scans)
+
+    def test_candidate_requires_successful_post_update_resolution(self):
+        code, report, scans = self.run_pipeline(tree_status=0)
+        self.assertEqual((0, True, 2), (code, report['pr_ready'], scans))
+        code, report, scans = self.run_pipeline(tree_status=1)
+        self.assertEqual((1, False, 1), (code, report['pr_ready'], scans))
+        self.assertEqual(1, report['stages']['candidate-tree'])
 
     def test_original_vulnerability_keeps_ci_failed_but_allows_fixed_candidate_pr(self):
         exit_code, report, scans = self.run_pipeline(failed_scan_index=1)

@@ -8,6 +8,7 @@ import os
 from pathlib import Path
 import re
 import subprocess
+import tempfile
 import xml.etree.ElementTree as ET
 
 VERSIONS = 'org.codehaus.mojo:versions-maven-plugin:2.23.0:'
@@ -114,8 +115,9 @@ def update_commands(policy):
     """生成无 shell 插值的 Maven 参数；固定版本优先于排除。"""
     common = ['-DgenerateBackupPoms=false', '-Dversions.skip=false', '-DprocessDependencies=true',
               '-DprocessDependencyManagement=true', '-DallowSnapshots=false', '-DallowPreReleases=false',
-              '-DprocessParent=true', '-DexcludeReactor=true', '-DallowMajorUpdates=true',
-              '-DallowMinorUpdates=true', '-DallowIncrementalUpdates=true', '-DallowDowngrade=true']
+              '-DprocessParent=true', '-DexcludeReactor=true', '-DallowMajorUpdates=false',
+              '-DallowMinorUpdates=false', '-DallowIncrementalUpdates=true', '-DallowDowngrade=false',
+              '-Dmaven.version.ignore=' + PREVIEW]
     excludes = policy['exclude'] + list(policy['fixed_dependencies'])
     if excludes:
         common.append('-Dexcludes=' + ','.join(excludes))
@@ -209,7 +211,66 @@ def declared_versions(root):
     return result
 
 
-def validate_updates(root, policy, before):
+EASYEXCEL = 'io.github.easy4j:easyexcel'
+COMPANIONS = {EASYEXCEL + suffix for suffix in ('-parent', '-core', '-support', '-markdown')}
+PREVIEW = r'(?i).*[.-](?:alpha|beta|milestone|m|rc|cr|ea|snapshot|preview)(?:[.-]?\d+)*'
+
+
+def candidate_versions(model, tree, pins):
+    """收集升级后的受管版本和传递版本，逐模块核对两份证据的完整性。"""
+    versions = {}
+    projects = set()
+    for _, project in ET.iterparse(model):
+        if project.tag.rsplit('}', 1)[-1] != 'project':
+            continue
+        projects.add(tuple(project.findtext('{*}' + key) for key in ('groupId', 'artifactId', 'version')))
+        for path in ('./{*}dependencies', './{*}dependencyManagement/{*}dependencies'):
+            for dep in project.findall(path + '/{*}dependency'):
+                name = dep.findtext('{*}groupId', '') + ':' + dep.findtext('{*}artifactId', '')
+                if name in pins:
+                    versions.setdefault(name, set()).add(dep.findtext('{*}version'))
+        project.clear()
+
+    # dependency:tree 的 appendOutput 为每个模块追加一个独立 JSON 对象。
+    data = tree.read_text()
+    decoder = json.JSONDecoder()
+    offset = 0
+    resolved = set()
+    while offset < len(data):
+        if data[offset].isspace():
+            offset += 1
+            continue
+        module, offset = decoder.raw_decode(data, offset)
+        resolved.add((module['groupId'], module['artifactId'], module['version']))
+        pending = list(module.get('children', []))
+        while pending:
+            dep = pending.pop()
+            name = dep['groupId'] + ':' + dep['artifactId']
+            if name in pins:
+                versions.setdefault(name, set()).add(dep['version'])
+            pending.extend(dep.get('children', []))
+    if not projects or projects != resolved:
+        raise ValueError('候选生效模型和依赖树未覆盖相同的 reactor 模块')
+    return versions
+
+
+def check_patch(key, old, new):
+    """不信任插件过滤结果，拒绝跨代、降级和预发布候选。"""
+    if old == new or not old:
+        return
+    if '${' in old:
+        raise ValueError(f'候选修改了无法解析的版本: {key}')
+    pattern = r'(\d+)\.(\d+)(?:\.(\d+))?(.*)'
+    previous = re.fullmatch(pattern, old)
+    if not previous:
+        return
+    current = re.fullmatch(pattern, new or '')
+    if (not current or previous.group(1, 2) != current.group(1, 2)
+            or int(current[3] or 0) < int(previous[3] or 0) or re.fullmatch(PREVIEW, new)):
+        raise ValueError(f'不兼容的升级候选: {key} {old} -> {new}')
+
+
+def validate_updates(root, policy, before, evidence=None):
     """固定规则必须实际生效；排除组件和保护属性必须保持版本。"""
     after = declared_versions(root)
     pinned_property_dependencies = set()
@@ -233,10 +294,27 @@ def validate_updates(root, policy, before):
                 fnmatch.fnmatchcase(coordinate, pattern) for pattern in policy['exclude'])
         if protected and after.get(key) != version:
             raise ValueError('排除版本被修改: ' + str(key))
-    for coordinate, version in policy['fixed_dependencies'].items():
-        actual = [value for key, value in after.items() if key[1] == coordinate and value]
-        if not actual or any(value != version for value in actual):
-            raise ValueError('固定依赖未生效（需要本仓库显式版本声明）: ' + coordinate)
+        if (key not in pinned_property_dependencies and coordinate not in policy['fixed_dependencies']
+                and coordinate.removeprefix('#') not in policy['fixed_properties']):
+            check_patch(key, version, after.get(key))
+    pins = policy['fixed_dependencies']
+    for coordinate, version in pins.items():
+        declared = [value for key, value in after.items() if key[1] == coordinate]
+        actual = set(filter(None, declared))
+        if evidence is not None:
+            observed = evidence.get(coordinate, set())
+            # EasyExcel 的父 POM 和可选子模块无需引入项目。族入口必须存在，
+            # 同族固定值必须一致，任何显式、受管或传递版本冲突都拒绝。
+            companion = coordinate in COMPANIONS and EASYEXCEL in pins
+            if companion and pins[EASYEXCEL] != version:
+                raise ValueError('EasyExcel 固定版本不一致: ' + coordinate)
+            if companion and not observed and not declared:
+                continue
+            if not observed:
+                raise ValueError('候选模型缺少固定依赖: ' + coordinate)
+            actual.update(observed)
+        if actual != {version}:
+            raise ValueError('固定依赖未生效: ' + coordinate)
     for name, version in policy['fixed_properties'].items():
         actual = [value for key, value in after.items() if key[1] == '#' + name]
         if not actual or any(value != version for value in actual):
@@ -318,6 +396,9 @@ def main():
     def run(stage, command):
         with (reports / (stage + '.log')).open('w') as log:
             env = os.environ.copy()
+            if stage == 'candidate-model':
+                # Boot 2.x 的 95 个模块输出超过 120 MiB，聚合时原 1 GiB 堆不足。
+                env['MAVEN_OPTS'] = (env.get('MAVEN_OPTS', '') + ' -Xmx3072m').strip()
             if not stage.endswith('-scan') and env.get('BUILD_JAVA_HOME'):
                 env['JAVA_HOME'] = env['BUILD_JAVA_HOME']
             if env.get('JAVA_HOME'):
@@ -349,6 +430,10 @@ def main():
     if updated:
         try:
             materialize_inherited_properties(root, {**policy, 'exclude_properties': property_patterns}, reports / 'effective-pom.xml')
+            # 外部父属性已解析，插件修改前记录这些属性的实际基线。
+            for key, value in declared_versions(root).items():
+                if key not in before or '${' in before[key]:
+                    before[key] = value
             statuses['inherited-properties'] = 0
         except ValueError as error:
             (reports / 'inherited-properties.log').write_text(str(error))
@@ -360,9 +445,23 @@ def main():
             break
     if updated:
         try:
-            validate_updates(root, policy, before)
+            evidence = None
+            if policy['fixed_dependencies']:
+                with tempfile.TemporaryDirectory() as directory:
+                    model = Path(directory) / 'effective.xml'
+                    tree = Path(directory) / 'tree.json'
+                    if not run('candidate-model', ['org.apache.maven.plugins:maven-help-plugin:3.5.1:effective-pom',
+                                                   '-Doutput=' + str(model)]):
+                        raise ValueError('生成候选生效模型失败')
+                    if not run('candidate-tree', ['org.apache.maven.plugins:maven-dependency-plugin:3.8.1:tree',
+                                                  '-DoutputType=json', '-DappendOutput=true', '-DoutputFile=' + str(tree)]):
+                        raise ValueError('解析候选依赖树失败')
+                    evidence = candidate_versions(model, tree, policy['fixed_dependencies'])
+                    (reports / 'candidate-pins.json').write_text(json.dumps(
+                        {name: list(values) for name, values in evidence.items()}, indent=2))
+            validate_updates(root, policy, before, evidence)
             statuses['policy-validation'] = 0
-        except ValueError as error:
+        except (ValueError, OSError, ET.ParseError, KeyError, TypeError) as error:
             (reports / 'policy-validation.log').write_text(str(error))
             statuses['policy-validation'] = 1
             updated = False
