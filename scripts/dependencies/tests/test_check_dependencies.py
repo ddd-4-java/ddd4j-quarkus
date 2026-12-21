@@ -88,7 +88,8 @@ class ValidationTests(unittest.TestCase):
 
 
 class PipelineTests(unittest.TestCase):
-    def run_pipeline(self, failed_scan_index=None, fail_update=False, missing_reports=False, tree_status=None):
+    def run_pipeline(self, failed_scan_index=None, fail_update=False, missing_reports=False, tree_status=None,
+                     pinned=False, stale=False, options=None):
         import contextlib
         import io
         import json
@@ -105,9 +106,15 @@ class PipelineTests(unittest.TestCase):
             policy.write_text(json.dumps({'fixed_dependencies': {'example:pin': '1'}} if tree_status is not None else {}))
             reports = root / 'reports'
             scans = []
+            inherited = project / 'target' / 'dependency-check'
+            if stale:
+                inherited.mkdir(parents=True)
+                (inherited / 'dependency-check-report.json').write_text('old')
 
             def execute(command, **kwargs):
                 code = 0
+                if options is not None and 'env' in kwargs:
+                    options[pathlib.Path(kwargs['stdout'].name).stem] = kwargs['env'].get('MAVEN_OPTS')
                 if tree_status is not None and any(arg.endswith(':effective-pom') for arg in command):
                     model = pathlib.Path(next(arg.split('=', 1)[1] for arg in command if arg.startswith('-Doutput=')))
                     model.write_text((project / 'pom.xml').read_text().replace(
@@ -121,6 +128,8 @@ class PipelineTests(unittest.TestCase):
                 if checker.CHECK in command:
                     scans.append(command)
                     directory = pathlib.Path(next(arg.split('=', 1)[1] for arg in command if arg.startswith('-Dodc.outputDirectory=')))
+                    if pinned:
+                        directory = inherited
                     directory.mkdir(parents=True, exist_ok=True)
                     if not missing_reports:
                         (directory / 'dependency-check-report.html').write_text('<html></html>')
@@ -134,7 +143,65 @@ class PipelineTests(unittest.TestCase):
             argv = ['check', '--root', str(project), '--policy', str(policy), '--branch', 'main', '--reports', str(reports)]
             with patch('sys.argv', argv), patch.object(checker.subprocess, 'run', side_effect=execute), patch.dict(os.environ, {'GITHUB_OUTPUT': str(root / 'output')}), contextlib.redirect_stdout(io.StringIO()):
                 exit_code = checker.main()
+            if pinned and not stale:
+                for stage in ('baseline', 'updated'):
+                    directory = reports / stage
+                    self.assertTrue((directory / 'dependency-check-report.html').is_file())
+                    self.assertTrue((directory / 'dependency-check-report.json').is_file())
+            if stale:
+                self.assertEqual('old', (inherited / 'dependency-check-report.json').read_text())
             return exit_code, json.loads((reports / 'result.json').read_text()), len(scans)
+
+    def test_heap_override_is_limited_to_full_reactor_model(self):
+        import os
+        from unittest.mock import patch
+        options = {}
+        initial = '-Dfile.encoding=UTF-8 -Xmx1024m'
+        with patch.dict(os.environ, {'MAVEN_OPTS': initial}):
+            code, _, scans = self.run_pipeline(tree_status=0, options=options)
+        self.assertEqual((0, 2), (code, scans))
+        self.assertEqual(initial + ' -Xmx4608m', options.pop('candidate-model'))
+        self.assertTrue({'effective-model', 'candidate-tree', 'baseline-scan', 'updated-scan'} <= options.keys())
+        self.assertEqual({initial}, set(options.values()))
+
+    def test_inherited_report_directory_preserves_both_scans_and_exit_codes(self):
+        code, report, scans = self.run_pipeline(pinned=True)
+        self.assertEqual((0, True, 2), (code, report['pr_ready'], scans))
+        code, report, scans = self.run_pipeline(pinned=True, failed_scan_index=2)
+        self.assertEqual((1, False, 2), (code, report['pr_ready'], scans))
+        self.assertEqual(1, report['stages']['updated-scan'])
+
+    def test_stale_inherited_output_blocks_candidate(self):
+        code, report, scans = self.run_pipeline(pinned=True, stale=True)
+        self.assertEqual((1, False, 0), (code, report['pr_ready'], scans))
+
+    def test_report_symlinks_and_mixed_outputs_are_rejected(self):
+        import tempfile
+        with tempfile.TemporaryDirectory() as directory:
+            root = pathlib.Path(directory)
+            source, destination = root / 'source', root / 'result'
+            source.mkdir()
+            destination.mkdir()
+            (source / 'dependency-check-report.html').write_text('html')
+            link = source / 'dependency-check-report.json'
+            link.symlink_to(source / 'dependency-check-report.html')
+            with self.assertRaises(ValueError):
+                checker.collect_reports(source, destination)
+            link.unlink()
+            link.write_text('{}')
+            (destination / 'dependency-check-report.html').write_text('other')
+            with self.assertRaises(ValueError):
+                checker.collect_reports(source, destination)
+
+    def test_log_categories_never_copy_maven_output(self):
+        import tempfile
+        with tempfile.TemporaryDirectory() as directory:
+            log = pathlib.Path(directory) / 'scan.log'
+            for reason, label in [('Java heap space', 'heap'), ('HTTP Status: 429', 'rate-limit'),
+                                  ('Unable to update NVD', 'nvd-update'), ('Non-resolvable parent POM', 'model-resolution'),
+                                  ('CVSS score greater than or equal', 'cvss'), ('unknown', 'maven')]:
+                log.write_text('private build details ' + reason)
+                self.assertEqual(label, checker.failure_category(log))
 
     def test_candidate_requires_successful_post_update_resolution(self):
         code, report, scans = self.run_pipeline(tree_status=0)
