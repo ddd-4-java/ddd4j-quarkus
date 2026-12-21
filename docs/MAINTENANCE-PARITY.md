@@ -29,6 +29,8 @@ Security contract 在 PR 和推送时核对本线清单。默认分支推送、�
 
 [清单](../.github/maintenance-parity.json)记录各类排序条目的 SHA-256。新增模块、接口、测试、镜像或策略时，在两条线分别执行 `--peer` 查看差异，同时更新对应实现。确认变更符合预期后，用 `python3 -B scripts/maintenance_parity.py --print-policy` 预览并评审新清单。禁止直接刷新摘要来跳过失败。只有旧上传适配器及其独有拒绝用例从共同集合中单列，3.3.x 的具名门禁仍要求该测试成功。
 
+每周依赖任务从 master 加载候选版本校验器。修改 `scripts/dependencies/` 下的脚本或测试时，三条分支应同步评审。校验器使用每个模块的 Maven 生效模型和解析后的依赖树判断候选补丁是否符合本线约束。
+
 ## 双向联调
 
 用两个独立检出目录和两套独立 Maven 仓库执行。设置 `JAVA_HOME_17_X64` 与 `JAVA_HOME_21_X64` 指向对应 JDK，变量名沿用 Actions 约定。使用可丢弃的构建副本，脚本会清理所选模块的构建目录。
@@ -46,3 +48,5 @@ Use `validateUpload(file, policy)` with Easy4J on either line. Existing `validat
 REST uses Jackson 2 on both lines. The event codecs use Jackson 2 on 3.3.x and Jackson 3 on 4.0.x. Both consume peer order fixtures and check the outgoing schema. Run `scripts/verify-peer-exchange.sh` with two disposable checkouts and their separate Maven repositories to exchange fresh events and verify test licenses in both directions.
 
 Run `python3 -B scripts/maintenance_parity.py --peer /path/to/other-checkout` for a live comparison. After a full build, run `python3 -B scripts/maintenance_parity.py --packages` before rebuilding the lightweight authentication applications. Review both implementations before updating the shared contract digests.
+
+The weekly workflow loads the candidate checker from master. Keep all tracked files under `scripts/dependencies/` in sync across the three branches. The checker compares each module’s effective Maven model and resolved dependency tree against the version policy for that branch.
