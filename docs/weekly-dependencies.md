@@ -43,16 +43,18 @@
 
 ## 凭据与运行
 
-仅受保护的 master 调度。所有分支按发现的提交执行检查，只有两条受保护维护线可以使用只读 Maven 凭据。独立的提案任务复核分支和 SHA，仅允许修改已有普通 POM 文件，不执行项目命令。报告不包含设置、原始日志或有效 POM。
+仅受保护的 master 调度。所有分支按发现的提交执行检查，仅受保护的 `feature/3.3.x`、`feature/4.0.x` 及提交与调度 SHA 一致的受保护 `master` 可使用只读 Maven 配置和本轮扫描库。若发现 master 已移动或保护缺失，调度失败，需从新提交重新运行。自动提案和候选补丁上传始终仅限两条受保护维护线，`master` 只做验证。独立的提案任务复核分支和 SHA，仅允许修改已有普通 POM 文件，不执行项目命令。报告不包含设置、原始日志或有效 POM。
 
 - `MAVEN_SETTINGS_XML` 兼容原文 XML 和 base64 XML。私有仓库需相应认证；不将凭据写入 artifact。
-- 周维护使用公共限流下载，失败保持阻断。独立的 [Security gate](superpowers/specs/2026-12-17-security-gate.md) 必须在受保护环境更新 NVD。周维护不会接收该密钥。
+- 只有未检出源码的独立更新任务使用组织密钥 `NVD_API_KEY`，通过环境变量向 Dependency-Check 13.0.0 提供。每次调度强制刷新一次数据，仅在成功后共享给三条受保护分支。两轮扫描使用相同来源的数据库。密钥缺失、更新失败、缓存未精确命中或校验失败均阻断检查。其他分支仅使用公开数据源，不注入凭据。独立的 [Security gate](superpowers/specs/2026-12-17-security-gate.md) 仍在原受保护环境运行。
 - 可选 `DEPENDENCY_UPDATE_TOKEN` 或现有 `RENOVATE_TOKEN`，用于使升级 PR 触发已有 CI。没有时使用 GITHUB_TOKEN，需仓库允许 Actions 创建 PR；其提交不触发普通 push/PR 工作流，本工作流已验证候选。
 
 ```mermaid
 flowchart TD
   A[默认分支每周或手动运行] --> B[分页列出全部分支和 SHA]
-  B --> C[检出分支与分支策略]
+  B --> N[核对受保护分支及调度 SHA]
+  N --> O[独立更新 NVD 数据库]
+  O --> C[检出分支与分支策略]
   C --> D[原依赖构建测试与漏洞扫描]
   C --> E{更新策略}
   E --> F[固定指定版本]
