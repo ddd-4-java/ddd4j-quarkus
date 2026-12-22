@@ -390,5 +390,19 @@
     "products": {
       "mybatis:mybatis": "GitHub archive modes 0755/0644. Contents match the reviewed DDD4J trade sample. MyBatis and MyBatis-Plus are scanned separately."
     }
+  },
+  "930273cc1c492f25661ea62413a6da3fd7f6e01bf1c4dcc0817fc8696a7b07ac": {
+    "file": "jna-5.8.0.jar",
+    "purl": "pkg:maven/net.java.dev.jna/jna@5.8.0?type=jar",
+    "products": {
+      "sun:java_se": "Java Native Access provides native bindings. This JAR contains no Java SE runtime implementation."
+    }
+  },
+  "e97c386ab443531e93b354d561fd61e553ceba5909c156f9c6f19647763f2485": {
+    "file": "jna-jpms-5.19.1.jar",
+    "purl": "pkg:maven/net.java.dev.jna/jna-jpms@5.19.1?type=jar",
+    "products": {
+      "sun:java_se": "Java Native Access provides native bindings. This JAR contains no Java SE runtime implementation."
+    }
   }
 }

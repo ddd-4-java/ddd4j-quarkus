@@ -25,6 +25,10 @@
 3. 按策略执行依赖升级，复核候选生效模型和实际依赖树。对候选重新执行以上两步。无可用更新也要完成两轮验证。任一阶段失败或缺失都会阻断周检。
 4. 下载对应 SHA 的 dependencies 报告。核对数据库摘要、实际坐标变化（changes.json）、固定版本（candidate-pins.json）和 result.json 的各阶段结果。baseline 与 updated 分别保存 BOM 和测试计数以及七份通过校验的安全报告。用 security-manifest.json 核对提交、运行号、尝试次数与每份报告的 SHA-256。独立的 Security gate 仍按原触发条件运行。
 
+### 核对 JNA 的产品身份
+
+Dependency-Check 13 可能把 Java Native Access 的 5.x 版本识别为 Sun Java SE 运行时。针对 jna 5.8.0 和 jna-jpms 5.19.1，先核对 SBOM 坐标、JAR 文件名和 SHA-256，再检查原始报告中实际命中的产品及已复核的 Java SE 公告。只有全部匹配才校正该 JAR 的 Sun Java SE 产品标识。新公告、不同制品或混合产品匹配必须重新复核。保留原始扫描、二次扫描、最终报告差异校验和 JAR 覆盖检查。
+
 ## 配置示例
 
 ```json
