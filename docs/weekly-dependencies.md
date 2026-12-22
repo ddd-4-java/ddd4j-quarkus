@@ -4,15 +4,26 @@
 
 ## 行为与验收
 
-- 五个仓库共用 `.github/workflows/weekly-dependencies.yml`、`scripts/dependencies/check_dependencies.py` 和控制器测试；仅 `.github/dependency-policy.json` 体现组件差异。每个本地和 GitHub 分支保留这套文件。
+- .github 中的维护任务沿用 DDD4J 系列仓库的 `.github/workflows/weekly-dependencies.yml`、`scripts/dependencies/check_dependencies.py` 和控制器测试。Quarkus 额外使用 `scripts/dependencies/weekly_quarkus.py` 验证平台、测试与扫描证据。每个本地和 GitHub 分支保留这套文件。
 - 每周一北京时间 10:17（UTC 02:17）调度。GitHub schedule 仅在默认分支触发；控制器分页枚举全部分支及 SHA，按不可变 SHA 检出。feature、fix、opt、agent、backup 全部纳入；仅排除本 CI 生成的 `automation/dependencies/`，避免递归。超过 256 分支显式失败，不截断。
 - 使用被检查分支的策略文件；分支可独立调整。`branches` 使用 glob，按配置顺序合并，后面的固定版本覆盖前面的固定版本，排除列表累加。
-- 固定版本优先于排除：`fixed_properties` 或 `fixed_dependencies` 强制指定版本，允许降级；`exclude` 和 `exclude_properties` 保留版本；其余源码控制的依赖、BOM、外部父版本使用仓库可取得的最新稳定版本，允许 major/minor/patch。项目版本、Java/Maven 工具链及 reactor 版本保持原契约。不在 POM 使用 LATEST。
+- 固定版本优先于排除：`fixed_properties` 或 `fixed_dependencies` 强制指定版本，允许降级；`exclude` 和 `exclude_properties` 保留版本；其余源码控制的依赖、BOM、外部父版本只选择当前主次版本内可取得的稳定补丁。项目版本、Java/Maven 工具链及 reactor 版本保持原契约。不在 POM 使用 LATEST。
 - Versions Maven Plugin 2.23.0 更新属性和依赖字面量。外部父 POM 中本项目显式引用的版本属性，从 effective POM 解析后在根 POM 覆盖；排除项及共享属性受保护。BOM 隐式管理及传递依赖通过 BOM 升级取得版本，不改写上游 BOM。非属性形式的构建插件升级不在本次依赖更新范围。
 - 先构建/测试并扫描当前依赖，再在临时检出中更新、构建/测试并扫描候选。固定项和排除项仍参与直接、传递、test、provided 漏洞扫描。扫描使用 Java 21，构建沿用分支 JDK 和 Wrapper；无 Wrapper 使用经 SHA-512 校验的 Maven 3.9.16 / 4.0.0-rc-7。
 - CVSS >= 7、构建/测试失败、策略未生效、解析或扫描失败、报告丢失或为空均失败。即使候选通过，原依赖漏洞仍保留失败状态。保留 Enforcer 和独立的安全、发布门禁。
 - 无根 POM 分支记录 `not-applicable-no-maven-project`，不宣称完成 Maven 扫描。每分支保留 SHA、阶段状态、策略和扫描报告 30 天。可提案的 POM 补丁单独保留 1 天。
 - 修改维护工作流、依赖策略或 `scripts/dependencies/` 的 push 和 PR 仅触发无凭据的控制器测试与策略校验。受保护的 `master` 上的定时或手动运行检查全部目标分支。手动 `dry_run` 默认 true，仍更新临时 POM、构建和扫描，但不创建 PR。定时运行或手动选择 `dry_run=false` 时，仅为受保护维护线上通过检查且有实际 POM 改动的候选提出升级 PR，保留人工合并。合并后源码依赖才真正更新。
+
+## 三条受保护分支的验收
+
+在 master 的 Weekly dependency maintenance 手动选择 dry_run=true。每个目标按固定提交检出，使用独立空 Maven 仓库。演练执行全部升级命令和候选检查，不上传候选补丁，不创建分支或 PR。
+
+平台的直接管理项优先于导入 BOM。策略保护与官方平台重叠的版本属性和 JAXB、Hibernate、Reactor 的字面量，避免单独升级破坏仲裁。它们仍参加两轮安全扫描。独立的 Hutool、Dubbo、RocketMQ 和 Quarkiverse 扩展仍按策略升级。更新 Quarkus 时需同步复核这些约束。
+
+1. 对基线执行两次 BOM 仲裁，分别核对官方平台和 Connector/J 26.10.0 覆盖后的全部叶子模块。使用分支 JDK 执行全仓 clean install，核对 CI 要求的具名测试、零跳过、Quarkus 日志和打包产物。
+2. 生成运行时与构建测试两份 CycloneDX 清单，逐件校验 JAR 哈希。用 Java 21 和当轮更新的数据库执行 Dependency-Check 13，复用 Security gate 的产品身份复核、CVSS 门槛与扫描覆盖校验。
+3. 按策略执行依赖升级，复核候选生效模型和实际依赖树。对候选重新执行以上两步。无可用更新也要完成两轮验证。任一阶段失败或缺失都会阻断周检。
+4. 下载对应 SHA 的 dependencies 报告。核对数据库摘要、实际坐标变化（changes.json）、固定版本（candidate-pins.json）和 result.json 的各阶段结果。baseline 与 updated 分别保存 BOM 和测试计数以及七份通过校验的安全报告。用 security-manifest.json 核对提交、运行号、尝试次数与每份报告的 SHA-256。独立的 Security gate 仍按原触发条件运行。
 
 ## 配置示例
 

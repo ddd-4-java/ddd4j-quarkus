@@ -1,9 +1,40 @@
 {
   "exclude": [
-    "io.ddd4j*:*"
+    "io.ddd4j*:*",
+    "org.glassfish.jaxb:jaxb-runtime",
+    "org.hibernate.orm:hibernate-core",
+    "io.projectreactor:reactor-core"
   ],
   "exclude_properties": [
-    "ddd4j*.version"
+    "ddd4j*.version",
+    "async-http-client.version",
+    "byte-buddy.version",
+    "checker-framework.version",
+    "elasticsearch-client.version",
+    "graalvm-sdk.version",
+    "grpc.version",
+    "hibernate-validator.version",
+    "httpclient5.version",
+    "httpcore5.version",
+    "infinispan.version",
+    "jackson2.version",
+    "jakarta-json-bind.version",
+    "jakarta.xml.bind-api.version",
+    "keycloak.version",
+    "kotlin-stdlib.version",
+    "micrometer.version",
+    "mssql-jdbc.version",
+    "netty-tcnative.version",
+    "netty.version",
+    "opentelemetry-sdk.version",
+    "plexus-utils.version",
+    "postgresql.version",
+    "protobuf-java.version",
+    "snappy-java.version",
+    "sshd-sftp.version",
+    "sshd.version",
+    "vertx-compat4.version",
+    "zstd-jni.version"
   ],
   "branches": {
     "feature/3.3.x": {
