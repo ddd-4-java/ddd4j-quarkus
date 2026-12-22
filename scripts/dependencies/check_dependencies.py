@@ -179,12 +179,17 @@ def update_commands(policy):
     return commands
 
 
-def scan_command(policy, output):
+def scan_command(policy, output, database=None):
     """扫描所有解析依赖；升级排除规则不得成为漏洞抑制规则。"""
+    if database is not None:
+        data = database / 'odc.mv.db'
+        if not data.is_file() or not data.stat().st_size:
+            raise ValueError('本轮更新的扫描数据库缺失或为空')
     return [CHECK, '-DfailBuildOnCVSS=' + str(policy['cvss_threshold']), '-DfailOnError=true',
             '-DskipTestScope=false', '-DskipProvidedScope=false', '-DossindexAnalyzerEnabled=false',
             '-Ddependency-check.skip=false', '-Dformats=HTML,JSON', '-Dodc.outputDirectory=' + str(output),
-            '-DdataDirectory=' + str(Path.home() / '.cache/dependency-check')]
+            '-DdataDirectory=' + str(database or Path.home() / '.cache/dependency-check'),
+            *(['-DautoUpdate=false'] if database is not None else [])]
 
 
 def protected_properties(root, policy):
@@ -435,6 +440,7 @@ def main():
     property_patterns = list(policy['exclude_properties'])
     protected_properties(root, policy)
     (reports / 'policy.json').write_text(json.dumps(policy, indent=2))
+    database = Path(os.environ['WEEKLY_ODC_DIR']) if 'WEEKLY_ODC_DIR' in os.environ else None
     statuses = {}
 
     def run(stage, command):
@@ -474,7 +480,7 @@ def main():
 
     build = ['install', '-DskipTests=false', '-Dmaven.test.skip=false', '-Dsurefire.skip=false', '-Ddependency-check.skip=true']
     run('baseline-build', build)
-    run('baseline-scan', scan_command(policy, reports / 'baseline'))
+    run('baseline-scan', scan_command(policy, reports / 'baseline', database))
     before = declared_versions(root)
     updated = run('effective-model', ['org.apache.maven.plugins:maven-help-plugin:3.5.1:effective-pom', '-N', '-Doutput=' + str(reports / 'effective-pom.xml')])
     if updated:
@@ -518,7 +524,7 @@ def main():
     # 升级失败仍保留原依赖扫描证据，不将部分升级作为有效 PR。
     if updated:
         run('updated-build', build)
-        run('updated-scan', scan_command(policy, reports / 'updated'))
+        run('updated-scan', scan_command(policy, reports / 'updated', database))
     with (reports / 'dependencies.patch').open('w') as patch:
         subprocess.run(['git', 'diff', '--', '**/pom.xml', 'pom.xml'], cwd=root, stdout=patch, check=True)
     ready = updated and statuses.get('updated-build') == 0 and statuses.get('updated-scan') == 0
