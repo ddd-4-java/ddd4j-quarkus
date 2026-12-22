@@ -7,6 +7,90 @@ checker = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(checker)
 
 
+
+class WeeklyAccessTests(unittest.TestCase):
+    workflow = (pathlib.Path(__file__).parents[3] / '.github/workflows/weekly-dependencies.yml').read_text()
+
+    def discover(self, branches):
+        """执行工作流实际使用的分支发现脚本，模拟 GitHub 分页结果。"""
+        import json
+        import subprocess
+        script = self.workflow.split('          script: |\n', 1)[1].split('\n\n  ', 1)[0]
+        harness = """
+            const output = {};
+            const context = {sha: 'scheduled', repo: {}};
+            const github = {rest: {repos: {}}, paginate: async () => JSON.parse(process.argv[1])};
+            const core = {setOutput: (k, v) => output[k] = JSON.parse(v).include,
+                summary: {addHeading() {return this}, addTable() {return this}, write() {}}};
+            (async () => {
+        """ + script + """
+            console.log(JSON.stringify(output));
+            })().catch(e => {console.error(e.message); process.exitCode = 1;});
+        """
+        result = subprocess.run(['node', '-e', harness, json.dumps(branches)], text=True, capture_output=True)
+        if result.returncode:
+            raise ValueError(result.stderr)
+        return json.loads(result.stdout)
+
+    def setUp(self):
+        self.targets = [{'name': name, 'protected': True, 'commit': {'sha': 'scheduled'}}
+                        for name in ('master', 'feature/3.3.x', 'feature/4.0.x')]
+
+    def test_read_access_does_not_enable_proposals(self):
+        for name in ('master-copy', 'feature/4.0.X', 'fix/test', 'automation/dependencies/bot'):
+            self.targets.append({'name': name, 'protected': True, 'commit': {'sha': 'scheduled'}})
+        result = self.discover(self.targets)
+        self.assertEqual(6, len(result['matrix']))
+        self.assertEqual([b['branch'] for b in result['matrix'] if b['canRead']],
+                         ['master', 'feature/3.3.x', 'feature/4.0.x'])
+        self.assertEqual([b['branch'] for b in result['trusted']], ['feature/3.3.x', 'feature/4.0.x'])
+        self.assertIn('always() && matrix.trusted && !inputs.dry_run', self.workflow)
+        self.assertIn('fromJSON(needs.branches.outputs.trusted)', self.workflow)
+        self.assertIn('.protected and .commit.sha == $sha', self.workflow)
+
+    def test_moved_or_unprotected_heads_fail_before_secrets(self):
+        for row in self.targets:
+            with self.subTest(branch=row['name']):
+                with self.assertRaisesRegex(ValueError, 'protected'):
+                    self.discover([{**b, 'protected': b != row} for b in self.targets])
+        self.targets[0]['commit']['sha'] = 'moved'
+        with self.assertRaisesRegex(ValueError, 'master'):
+            self.discover(self.targets)
+
+    def test_update_isolated_and_database_verified(self):
+        pre, updater = self.workflow.split('\n  update-nvd:\n')
+        updater, check = updater.split('\n  check:\n')
+        self.assertIn("github.ref == 'refs/heads/master' && github.ref_protected", pre)
+        self.assertIn('needs: branches', updater)
+        self.assertNotIn('checkout', updater)
+        self.assertNotIn('MAVEN_SETTINGS_XML', updater)
+        self.assertEqual(1, updater.count('secrets.NVD_API_KEY'))
+        self.assertNotIn('NVD_API_KEY', pre + check)
+        self.assertIn(checker.CHECK.replace(':aggregate', ':update-only'), updater)
+        for flag in ('-DnvdApiKeyEnvironmentVariable=NVD_API_KEY', '-DnvdValidForHours=0', '-DfailOnError=true'):
+            self.assertIn(flag, updater)
+        self.assertIn('if: matrix.canRead\n        env:\n          MAVEN_SETTINGS_XML:', check)
+        self.assertEqual(1, self.workflow.count('secrets.MAVEN_SETTINGS_XML'))
+        self.assertIn('fail-on-cache-miss: true', check)
+        self.assertIn('sha256sum --check', check)
+        self.assertIn('needs.update-nvd.outputs.digest', check)
+
+    def test_only_prepared_database_disables_inline_update(self):
+        import tempfile
+        policy = {'cvss_threshold': 7}
+        with tempfile.TemporaryDirectory() as directory:
+            root = pathlib.Path(directory)
+            self.assertNotIn('-DautoUpdate=false', checker.scan_command(policy, root))
+            with self.assertRaises(ValueError):
+                checker.scan_command(policy, root, root)
+            (root / 'odc.mv.db').write_bytes(b'test')
+            command = checker.scan_command(policy, root, root)
+            for flag in ('-DautoUpdate=false', '-DdataDirectory=' + str(root),
+                         '-DfailBuildOnCVSS=7', '-DfailOnError=true', '-DskipTestScope=false', '-DskipProvidedScope=false'):
+                self.assertIn(flag, command)
+
+
+
 class PolicyTests(unittest.TestCase):
     def test_branch_overrides_merge_pins_and_exclusions(self):
         policy = {'fixed_properties': {'a.version': '1'}, 'exclude': ['spring:*'],
