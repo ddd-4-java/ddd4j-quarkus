@@ -442,6 +442,15 @@ def main():
     (reports / 'policy.json').write_text(json.dumps(policy, indent=2))
     database = Path(os.environ['WEEKLY_ODC_DIR']) if 'WEEKLY_ODC_DIR' in os.environ else None
     statuses = {}
+    maven = [*maven_command(root), '-B', '-ntp', '-U']
+    if database is not None:
+        import weekly_quarkus as weekly
+        if os.getenv('NVD_API_KEY'):
+            raise ValueError('Project builds must not receive the NVD key')
+        maven.append('-Dmaven.repo.local=' + os.environ['DDD4J_QUARKUS_CI_REPO'])
+        weekly.record_refresh(reports, database)
+    elif os.getenv('GITHUB_ACTIONS') and args.branch in ('master', 'feature/3.3.x', 'feature/4.0.x'):
+        raise ValueError('Weekly Quarkus verification requires a fresh database')
 
     def run(stage, command):
         scan = stage.endswith('-scan')
@@ -462,7 +471,7 @@ def main():
                 env['JAVA_HOME'] = env['BUILD_JAVA_HOME']
             if env.get('JAVA_HOME'):
                 env['PATH'] = str(Path(env['JAVA_HOME']) / 'bin') + os.pathsep + env.get('PATH', '')
-            result = subprocess.run([*maven_command(root), '-B', '-ntp', '-U', *command], cwd=root, env=env, stdout=log, stderr=subprocess.STDOUT)
+            result = subprocess.run([*maven, *command], cwd=root, env=env, stdout=log, stderr=subprocess.STDOUT)
         code = result.returncode
         if code:
             print(stage + ': ' + failure_category(log_path), flush=True)
@@ -479,8 +488,16 @@ def main():
         return code == 0
 
     build = ['install', '-DskipTests=false', '-Dmaven.test.skip=false', '-Dsurefire.skip=false', '-Ddependency-check.skip=true']
-    run('baseline-build', build)
-    run('baseline-scan', scan_command(policy, reports / 'baseline', database))
+
+    def phase(name):
+        command = scan_command(policy, reports / name, database)
+        if database is not None:
+            weekly.verify_phase(name, root, reports, database, maven, build, command, statuses)
+        else:
+            run(name + '-build', build)
+            run(name + '-scan', command)
+
+    phase('baseline')
     before = declared_versions(root)
     updated = run('effective-model', ['org.apache.maven.plugins:maven-help-plugin:3.5.1:effective-pom', '-N', '-Doutput=' + str(reports / 'effective-pom.xml')])
     if updated:
@@ -516,6 +533,10 @@ def main():
                     (reports / 'candidate-pins.json').write_text(json.dumps(
                         {name: list(values) for name, values in evidence.items()}, indent=2))
             validate_updates(root, policy, before, evidence)
+            if database is not None:
+                changes = weekly.upgrades(before, declared_versions(root))
+                (reports / 'changes.json').write_text(json.dumps(changes, indent=2))
+                print('Resolved version changes:', len(changes), flush=True)
             statuses['policy-validation'] = 0
         except (ValueError, OSError, ET.ParseError, KeyError, TypeError) as error:
             (reports / 'policy-validation.log').write_text(str(error))
@@ -523,11 +544,18 @@ def main():
             updated = False
     # 升级失败仍保留原依赖扫描证据，不将部分升级作为有效 PR。
     if updated:
-        run('updated-build', build)
-        run('updated-scan', scan_command(policy, reports / 'updated', database))
+        phase('updated')
     with (reports / 'dependencies.patch').open('w') as patch:
         subprocess.run(['git', 'diff', '--', '**/pom.xml', 'pom.xml'], cwd=root, stdout=patch, check=True)
     ready = updated and statuses.get('updated-build') == 0 and statuses.get('updated-scan') == 0
+    if database is not None:
+        try:
+            weekly.require_success(statuses, len(update_commands(policy)))
+        except ValueError:
+            statuses['complete'] = 1
+        ready = (ready and not any(code for stage, code in statuses.items() if stage.startswith('updated-'))
+                 and all(statuses.get(stage) == 0 for stage in weekly.required_stages(len(update_commands(policy)))
+                         if not stage.startswith('baseline-')))
     (reports / 'result.json').write_text(json.dumps({'branch': args.branch, 'stages': statuses, 'pr_ready': ready}, indent=2))
     if os.environ.get('GITHUB_OUTPUT'):
         with open(os.environ['GITHUB_OUTPUT'], 'a') as output:
