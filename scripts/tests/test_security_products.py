@@ -9,6 +9,31 @@ import security_products as products
 
 
 class ProductTest(unittest.TestCase):
+    def test_java_se_identity_requires_reviewed_jna_bytes_inventory_and_advisory(self):
+        rules = json.loads(products.RULES.read_bytes())
+        jars = {"jna-5.8.0.jar": "jna@5.8.0", "jna-jpms-5.19.1.jar": "jna-jpms@5.19.1"}
+        identities = [(digest, entry["file"]) for digest, entry in rules.items()
+                      if "sun:java_se" in entry["products"]]
+        self.assertEqual(sorted(jars), sorted(name for _, name in identities))
+        for digest, name in identities:
+            purl = "pkg:maven/net.java.dev.jna/" + jars[name] + "?type=jar"
+            inventory = {purl: dict(type="jar", sha256=digest)}
+            issue = dict(name="CVE-2009-2476", description="JMX implementation in Sun Java SE 5.0",
+                         vulnerableSoftware=[dict(software=dict(id="cpe:2.3:a:sun:java_se:*:14:*:*:*:*:*:*",
+                                                              vulnerabilityIdMatched="true"))])
+
+            def resolve(issues, jar_sha=digest, jar_name=name, items=inventory):
+                dep = dict(sha256=jar_sha, sha1="b" * 40, fileName=jar_name, vulnerabilities=issues)
+                return list(products.corrections(dict(dependencies=[dep]), items, rules))
+
+            self.assertEqual(["sun:java_se"], [entry[1] for entry in resolve([issue])])
+            self.assertFalse(resolve([issue, dict(issue, name="CVE-2099-0001")]))
+            self.assertFalse(resolve([dict(issue, description="JNA native library")]))
+            self.assertFalse(resolve([issue], items={"jdk": inventory[purl]}))
+            self.assertFalse(resolve([issue], "f" * 64, items={purl: dict(type="jar", sha256="f" * 64)}))
+            with self.assertRaisesRegex(ValueError, "Unexpected product identity"):
+                resolve([issue], jar_name="rt.jar")
+
     def test_mapping_needs_exact_file_digest_product_and_applicability(self):
         sha = "a" * 64
         dependency = dict(sha256=sha, sha1="b" * 40, fileName="api.jar")

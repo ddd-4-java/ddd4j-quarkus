@@ -24,6 +24,13 @@ def matches(finding, product):
 def distinct_product(product, issue, inventory):
     """Fail closed on new advisories where CPE alone cannot distinguish the implementation."""
     description = issue["description"]
+    if product == "sun:java_se":
+        # Only the reviewed Java SE runtime matches. Any new finding blocks this mapping.
+        return ("Sun Java SE" in description and issue["name"] in {
+            "CVE-2009-2475", "CVE-2009-2476", "CVE-2009-2676", "CVE-2009-2689", "CVE-2009-2690",
+            "CVE-2009-2716", "CVE-2009-2717", "CVE-2009-2719", "CVE-2009-2720",
+        } and all(item["software"]["id"].startswith("cpe:2.3:a:sun:java_se:")
+                  for item in issue["vulnerableSoftware"] if item["software"].get("vulnerabilityIdMatched") == "true"))
     if product == "jetbrains:kotlin":
         return ("unsafe deserialization in the build cache metadata" in description
                 and not any("kotlin-gradle-plugin" in p or "kotlin-compiler" in p for p in inventory))
@@ -54,6 +61,11 @@ def corrections(report, inventory, rules):
         if entry["file"] != dep["fileName"] or not re.fullmatch("[a-f0-9]{40}", dep["sha1"]):
             raise ValueError("Unexpected product identity for " + entry["file"])
         for product, reason in entry["products"].items():
+            if product == "sun:java_se":
+                purl = entry.get("purl", "")
+                if (not purl.startswith("pkg:maven/net.java.dev.jna/")
+                        or inventory.get(purl, {}).get("sha256") != digest):
+                    continue
             issues = [v for v in dep.get("vulnerabilities", []) if any(matches(v, product))]
             if issues and all(distinct_product(product, v, inventory) for v in issues):
                 yield dep, product, reason, issues
