@@ -1,5 +1,5 @@
 {
-  "68b203bc7fc9ae7348a8b503a30eefe7a99355d8e72965236c546b3b30614ec9": {
+  "e7efea741af47d6b07585dae146bd9e8b448d88bd2e14269c295f1a05ccf3df6": {
     "file": "ddd4j-cache-2.0.x.20260630-SNAPSHOT.jar",
     "products": {
       "redisson:redisson": "Adapter, not the Redisson implementation. The actual library is scanned independently."
@@ -313,7 +313,7 @@
       "postgresql:postgresql": "Container control library contains no PostgreSQL server."
     }
   },
-  "a32db21b8a8c06a009dc7cd36865e7054f1c5a9e6019ef6425ad5fa1aa0e06f3": {
+  "794702f460853cfe8a44b116b3340a7e7ccc3206ae1ce4a6700e2de14edb2fdd": {
     "file": "ddd4j-data-mybatis-2.0.x.20260630-SNAPSHOT.jar",
     "products": {
       "mybatis:mybatis": "Repository and mapper extensions only. MyBatis is a separate scanned dependency."
