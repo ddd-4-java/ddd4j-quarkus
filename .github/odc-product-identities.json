@@ -1,11 +1,11 @@
 {
-  "1e784d73fa13177738d8d554063f8b940b4c5f6dd1e2610619eb06b13a1fc757": {
+  "e4c97a55c4c03e0226b68e195ed2e8d33945a7c34754ea7ac1a5fbfa9c211135": {
     "file": "ddd4j-cache-3.0.x.20260630-SNAPSHOT.jar",
     "products": {
       "redisson:redisson": "Adapter, not the Redisson implementation. The actual library is scanned independently."
     }
   },
-  "d1e6530eebd9896c645cec3a6f6bc96ed8834e158ac6818b503f43e610b84d3b": {
+  "c37728ae5cb810046f75bd95910f4001c39d59b8a5a6f40307e073d049395749": {
     "file": "ddd4j-data-mybatis-3.0.x.20260630-SNAPSHOT.jar",
     "products": {
       "mybatis:mybatis": "Extension only. MyBatis is separately inventoried and scanned."
