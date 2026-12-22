@@ -140,7 +140,7 @@ jobs:
     needs: [branches, update-nvd]
     name: Dependencies (${{ matrix.branch }})
     runs-on: ubuntu-latest
-    timeout-minutes: 120
+    timeout-minutes: 210
     permissions:
       contents: read
     strategy:
@@ -214,6 +214,7 @@ jobs:
           test "$EXACT_HIT" = true
           test -s "$HOME/.cache/weekly-odc/odc.mv.db"
           echo "$DIGEST  $HOME/.cache/weekly-odc/odc.mv.db" | sha256sum --check
+          echo "WEEKLY_ODC_DIGEST=$DIGEST" >> "$GITHUB_ENV"
           echo "WEEKLY_ODC_DIR=$HOME/.cache/weekly-odc" >> "$GITHUB_ENV"
       - name: Configure branch Maven repositories
         if: matrix.canRead
@@ -229,6 +230,13 @@ jobs:
           if not os.environ.get('MAVEN_SETTINGS_XML'): raise SystemExit('Missing read-only Maven settings')
           checker.configure_settings(os.environ['MAVEN_SETTINGS_XML'], Path.home() / '.m2/settings.xml')
           PY
+      - name: Bind verification to the discovered commit and a fresh Maven repository
+        if: matrix.canRead
+        run: |
+          set -euo pipefail
+          test "$(git -C project rev-parse HEAD)" = "$TARGET_SHA"
+          test -f project/pom.xml
+          echo "DDD4J_QUARKUS_CI_REPO=$(mktemp -d "$RUNNER_TEMP/weekly-maven.XXXXXXXX")" >> "$GITHUB_ENV"
       - name: Scan baseline, apply branch policy, build and scan candidate
         id: check
         run: |
@@ -269,6 +277,17 @@ jobs:
             ${{ runner.temp }}/dependency-reports/branch.json
             ${{ runner.temp }}/dependency-reports/result.json
             ${{ runner.temp }}/dependency-reports/policy.json
+            ${{ runner.temp }}/dependency-reports/refresh.json
+            ${{ runner.temp }}/dependency-reports/candidate-pins.json
+            ${{ runner.temp }}/dependency-reports/changes.json
+            ${{ runner.temp }}/dependency-reports/*/security-manifest.json
+            ${{ runner.temp }}/dependency-reports/*/bom.txt
+            ${{ runner.temp }}/dependency-reports/*/tests.txt
+            ${{ runner.temp }}/dependency-reports/*/sbom/*/bom.xml
+            ${{ runner.temp }}/dependency-reports/*/sbom/*/bom.json
+            ${{ runner.temp }}/dependency-reports/*/dependency-check/dependency-check-report.json
+            ${{ runner.temp }}/dependency-reports/*/dependency-check/dependency-check-report.html
+            ${{ runner.temp }}/dependency-reports/*/dependency-check/dependency-check-report.sarif
             ${{ runner.temp }}/dependency-reports/*/dependency-check-report.json
             ${{ runner.temp }}/dependency-reports/*/dependency-check-report.html
           if-no-files-found: error
